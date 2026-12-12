@@ -83,7 +83,7 @@ export const api = {
     request(`/api/admin/bookings/${encodeURIComponent(bookingId)}`, { method: 'DELETE' }),
   adminBackfillPool: (bookingId) =>
     request(`/api/admin/bookings/${encodeURIComponent(bookingId)}/backfill`, { method: 'POST', body: '{}' }),
-  // Phase 4: Driver Partner Portal
+  // Driver Partner Portal
   getDriverQueue: () => request('/api/driver/queue'),
   driverArriveBay: (poolId) =>
     request(`/api/driver/pools/${encodeURIComponent(poolId)}/arrive-bay`, { method: 'POST', body: '{}' }),
@@ -94,12 +94,8 @@ export const api = {
     }),
   driverDropNext: (poolId) =>
     request(`/api/driver/pools/${encodeURIComponent(poolId)}/drop-next`, { method: 'POST', body: '{}' }),
-  // Phase 5: B2B Partnerships
-  listPolicies: () => request('/api/b2b/policies'),
-  upsertPolicy: (payload) =>
-    request('/api/b2b/policies', { method: 'POST', body: JSON.stringify(payload) }),
-  getAirlineOffer: (pnr) =>
-    request(`/api/b2b/airline-offer?pnr=${encodeURIComponent(pnr)}`),
-  createHotelDispatch: (payload) =>
-    request('/api/b2b/hotel-dispatch', { method: 'POST', body: JSON.stringify(payload) })
+  // Support & Complaints
+  listComplaints: () => request('/api/support/complaints'),
+  submitComplaint: (payload) =>
+    request('/api/support/complaints', { method: 'POST', body: JSON.stringify(payload) })
 };

@@ -1,31 +1,53 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phases 4 & 5 — Driver Partner Portal & B2B Partnerships (Non-Headless)', () => {
+test.describe('Arrivo Phase 4 — About Us, Customer Care, Complaints & Driver Portal (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
   });
 
-  test('Phase 5 B2B Hotel Concierge & Airline Add-On + Phase 4 Driver Portal OTP boarding & sequential drops', async ({ page }) => {
+  test('About Us support/complaint submission + Passenger booking -> Driver Portal OTP boarding & sequential drops', async ({ page }) => {
     await page.goto('/');
 
-    // Phase 5: Open B2B Partners from Home
-    await page.getByTestId('open-partners-btn').click();
-    await expect(page.getByTestId('page-partners')).toBeVisible();
-    await expect(page.getByTestId('b2b-policies-list')).toContainText('Acme Corp India');
+    // 1. Open About Us from slide-out menu drawer & check Customer Care + Team
+    await page.getByTestId('menu-open-btn').click();
+    await page.getByTestId('drawer-about').click();
+    await expect(page.getByTestId('page-about')).toBeVisible();
+    await expect(page.getByTestId('customer-care-card')).toContainText('1800-112-900');
+    await expect(page.getByTestId('customer-care-card')).toContainText('support@arrivo.app');
 
-    // Airline PNR add-on check
-    await page.getByTestId('b2b-pnr-btn').click();
-    await expect(page.getByTestId('b2b-airline-offer')).toContainText('AI-302');
+    // Submit a support complaint
+    await page.getByTestId('cmp-category').selectOption('Ride Experience');
+    await page.getByTestId('cmp-subject').fill('Bay signage clarity');
+    await page.getByTestId('cmp-details').fill('Need brighter sign near Pillar 14 at DEL T3.');
+    await page.getByTestId('cmp-submit-btn').click();
+    await expect(page.getByTestId('cmp-feedback')).toContainText('CMP-');
+    await expect(page.getByTestId('complaints-list')).toContainText('Bay signage clarity');
 
-    // Hotel Concierge creates real booking + pool + dispatched driver
-    await page.getByTestId('hotel-guest-input').fill('Vikramaditya Sen');
-    await page.getByTestId('hotel-flight-input').fill('AI-302');
-    await page.getByTestId('hotel-dispatch-btn').click();
-    await expect(page.getByTestId('hotel-dispatch-result')).toContainText('Vikramaditya Sen');
-    await expect(page.getByTestId('hotel-dispatch-result')).toContainText('POOL-');
+    // 2. Book a ride as passenger so Driver Portal has an active dispatched pool
+    await page.getByTestId('menu-open-btn').click();
+    await page.getByTestId('drawer-book').click();
+    await expect(page.getByTestId('page-auth')).toBeVisible();
+    await page.getByTestId('signin-identifier-input').fill('aarav.sharma@example.com');
+    await page.getByTestId('signin-password-input').fill('arrivo123');
+    await page.getByTestId('signin-submit-btn').click();
 
-    // Phase 4: Sign in as Driver Partner (driver@arrivo.app / driver123)
+    await expect(page.getByTestId('page-1')).toBeVisible();
+    await page.getByTestId('flight-query-input').fill('AI302');
+    await page.getByTestId('lookup-btn').click();
+    await page.getByTestId('destination-search-input').fill('MG Road, Gurgaon');
+    await page.getByTestId('next-page-btn').click();
+
+    await expect(page.getByTestId('page-2')).toBeVisible();
+    await page.getByTestId('confirm-drop-btn').click();
+    await page.getByTestId('confirm-booking-btn').click();
+    await expect(page.getByTestId('page-3-pool')).toBeVisible();
+
+    // Sign out via Profile
+    await page.getByTestId('bnav-account').click();
+    await page.getByTestId('signout-btn').click();
+
+    // 3. Sign in as Driver Partner (driver@arrivo.app / driver123)
     await page.getByTestId('open-profile-btn').click();
     await expect(page.getByTestId('page-auth')).toBeVisible();
     await page.getByTestId('signin-identifier-input').fill('driver@arrivo.app');

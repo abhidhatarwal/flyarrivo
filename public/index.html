@@ -9,12 +9,12 @@
 </head>
 <body>
   <div class="app-frame">
-    <!-- App Topbar (Mobile-First) -->
+    <!-- App Topbar (Mobile-First, No KYC badge on top right) -->
     <header class="topbar">
       <div class="topbar-inner">
         <div class="topbar-left">
           <button id="menu-open-btn" class="icon-btn" type="button" aria-label="Open menu" data-testid="menu-open-btn">
-            ☰
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <button id="brand-home-btn" class="brand" type="button" data-testid="brand-home-btn">
             <div class="brand-mark" aria-hidden="true">A</div>
@@ -33,14 +33,14 @@
             Admin
           </button>
           <button id="open-profile-btn" class="profile-pill" type="button" data-testid="open-profile-btn">
-            <span class="dot" id="kyc-dot"></span>
+            <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span id="profile-pill-label">Sign In</span>
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Slide-Out App Menu Drawer (Ola/Uber Style) -->
+    <!-- Slide-Out App Menu Drawer (Home, Book Ride, My Rides, Profile, About Us) -->
     <div id="drawer-backdrop" class="drawer-backdrop hidden" data-testid="drawer-backdrop"></div>
     <aside id="app-drawer" class="app-drawer hidden" aria-label="App Navigation Menu" data-testid="app-drawer">
       <div class="drawer-header">
@@ -51,33 +51,39 @@
             <div id="drawer-user-sub" class="drawer-sub">Sign in to manage rides</div>
           </div>
         </div>
-        <button id="menu-close-btn" type="button" class="icon-btn light" aria-label="Close menu" data-testid="menu-close-btn">✕</button>
+        <button id="menu-close-btn" type="button" class="icon-btn light" aria-label="Close menu" data-testid="menu-close-btn">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
       <nav class="drawer-links">
         <button type="button" class="drawer-item" data-nav="home" data-testid="drawer-home">
-          <span>🏠</span><span>Home</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Home</span>
         </button>
         <button type="button" class="drawer-item" data-nav="book" data-testid="drawer-book">
-          <span>✈</span><span>Book Airport Ride</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+          <span>Book Ride</span>
         </button>
         <button type="button" class="drawer-item" data-nav="rides" data-testid="drawer-rides">
-          <span>🚕</span><span>My Rides &amp; Active Pool</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
+          <span>My Rides</span>
         </button>
         <button type="button" class="drawer-item" data-nav="profile" data-testid="drawer-profile">
-          <span>👤</span><span>Profile &amp; Preferences</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>Profile</span>
         </button>
-        <button type="button" class="drawer-item" data-nav="account" data-testid="drawer-account">
-          <span>🛡</span><span>Account, KYC &amp; Safety</span>
-        </button>
-        <button type="button" class="drawer-item" data-nav="partners" data-testid="drawer-partners">
-          <span>🤝</span><span>B2B Partners</span>
+        <button type="button" class="drawer-item" data-nav="about" data-testid="drawer-about">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>About Us</span>
         </button>
         <button id="drawer-driver-btn" type="button" class="drawer-item hidden" data-nav="driver" data-testid="drawer-driver">
-          <span>🚘</span><span>Driver Portal</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="3" x2="12" y2="10"/><line x1="5" y1="16" x2="10.3" y2="13"/><line x1="19" y1="16" x2="13.7" y2="13"/></svg>
+          <span>Driver Portal</span>
         </button>
         <button id="drawer-admin-btn" type="button" class="drawer-item hidden" data-nav="admin" data-testid="drawer-admin">
-          <span>📊</span><span>Admin Operations</span>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span>Admin Operations</span>
         </button>
       </nav>
 
@@ -100,7 +106,7 @@
             </p>
             <div class="hero-cta-row">
               <button id="hero-get-started-btn" type="button" class="btn-hero" data-testid="hero-get-started-btn">
-                Get Started →
+                Get Started
               </button>
               <button id="hero-book-btn" type="button" class="btn-hero-ghost" data-testid="hero-book-btn">
                 Book Ride
@@ -121,22 +127,30 @@
         <div class="home-sections">
           <div class="benefits-grid" data-testid="benefits-grid">
             <article class="benefit-card b-navy">
-              <div class="benefit-icon">₹</div>
+              <div class="benefit-icon">
+                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+              </div>
               <h3>Save up to 58%</h3>
               <p>Split fares fairly with co-passengers along your corridor.</p>
             </article>
             <article class="benefit-card b-maroon">
-              <div class="benefit-icon">✈</div>
+              <div class="benefit-icon">
+                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              </div>
               <h3>Zero Queue Wait</h3>
               <p>Pre-assigned around live touchdown &amp; baggage buffer.</p>
             </article>
             <article class="benefit-card b-gold">
-              <div class="benefit-icon">🛡</div>
+              <div class="benefit-icon">
+                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
               <h3>Night Safety</h3>
               <p>Verified riders, live sharing, SOS &amp; Women-Only pools.</p>
             </article>
             <article class="benefit-card b-slate">
-              <div class="benefit-icon">✦</div>
+              <div class="benefit-icon">
+                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
+              </div>
               <h3>Economy to Luxury</h3>
               <p>Guaranteed trunk space for every cabin &amp; check-in bag.</p>
             </article>
@@ -171,16 +185,6 @@
               </div>
             </article>
           </div>
-
-          <div class="home-partner-strip">
-            <div>
-              <strong>Corporate, Airlines &amp; Hotels</strong>
-              <div class="subtle">B2B policies, PNR checkout &amp; concierge dispatch.</div>
-            </div>
-            <button id="open-partners-btn" type="button" class="btn btn-maroon-outline" data-testid="open-partners-btn">
-              B2B Partners →
-            </button>
-          </div>
         </div>
       </section>
 
@@ -205,7 +209,7 @@
             </label>
             <div id="signin-error" class="alert-error hidden" data-testid="signin-error"></div>
             <button type="submit" class="btn btn-gold btn-full" data-testid="signin-submit-btn">
-              Sign In &amp; Continue →
+              Sign In &amp; Continue
             </button>
           </form>
 
@@ -241,32 +245,47 @@
             </label>
             <div id="signup-error" class="alert-error hidden" data-testid="signup-error"></div>
             <button type="submit" class="btn btn-gold btn-full" data-testid="signup-submit-btn">
-              Create Account &amp; Set Up Profile →
+              Create Account &amp; Set Up Profile
             </button>
           </form>
         </div>
       </section>
 
-      <!-- MY RIDES PAGE (Dedicated Mobile App Screen) -->
+      <!-- MY RIDES & MY PLACES PAGE -->
       <section id="page-rides" class="mobile-pad hidden" data-testid="page-rides">
         <div class="stack-page">
           <div class="card royal-banner-card">
             <div class="card-header-tight" style="margin:0;">
               <div>
-                <h1 class="page-title light">My Rides</h1>
-                <p class="subtle light">Upcoming bookings &amp; active airport pools</p>
+                <h1 class="page-title light">My Rides &amp; Places</h1>
+                <p class="subtle light">Your ride history, active trips &amp; saved locations</p>
               </div>
               <span id="rides-page-count" class="gold-pill" data-testid="bookings-count">0</span>
             </div>
           </div>
 
-          <div class="card">
+          <div class="auth-tabs" style="margin-bottom: 0;">
+            <button id="rides-tab-btn" type="button" class="auth-tab active" data-testid="rides-tab-btn">My Rides</button>
+            <button id="places-tab-btn" type="button" class="auth-tab" data-testid="places-tab-btn">My Places</button>
+          </div>
+
+          <div id="my-rides-panel" class="card" data-testid="my-rides-panel">
             <div id="bookings-list" class="bookings-list" data-testid="bookings-list"></div>
+          </div>
+
+          <div id="my-places-panel" class="card hidden" data-testid="my-places-panel">
+            <h2 class="section-title">My Places</h2>
+            <p class="subtle">Save frequent drop locations for 1-tap ride booking.</p>
+            <div class="saved-place-add">
+              <input id="new-place-input" type="text" class="input-control" placeholder="Add place (e.g. Saket, New Delhi)" data-testid="new-place-input" />
+              <button id="add-place-btn" type="button" class="btn btn-navy-sm" data-testid="add-place-btn">Add</button>
+            </div>
+            <div id="saved-places-list" class="saved-places-list" data-testid="saved-places-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- USER PROFILE & ACCOUNT PAGE -->
+      <!-- USER PROFILE PAGE (No Saved Places or Ride History here) -->
       <section id="page-profile" class="mobile-pad hidden" data-testid="page-profile">
         <div class="stack-page">
           <div id="profile-setup-banner" class="setup-banner hidden" data-testid="profile-setup-banner">
@@ -280,7 +299,7 @@
               <div>
                 <h1 id="profile-heading-name" class="profile-name-title" data-testid="profile-heading-name">Aarav Sharma</h1>
                 <div class="profile-badges-row">
-                  <span id="profile-kyc-badge" class="status-pill confirmed" data-testid="profile-kyc-badge">KYC Verified</span>
+                  <span id="profile-kyc-badge" class="status-pill confirmed" data-testid="profile-kyc-badge">Verified</span>
                   <span id="profile-method-badge" class="meta-pill">DigiLocker + PNR</span>
                 </div>
               </div>
@@ -290,7 +309,7 @@
 
           <form id="profile-form" class="stack-page">
             <div class="card">
-              <h2 class="section-title">Account &amp; Verification</h2>
+              <h2 class="section-title">Personal Details</h2>
               <div class="stack-fields">
                 <label class="field">
                   <span>Full Name</span>
@@ -316,7 +335,7 @@
                   <input id="profile-email" type="email" class="input-control" data-testid="profile-email-input" />
                 </label>
                 <label class="switch-card">
-                  <span>Passenger KYC Verified</span>
+                  <span>Identity Verification</span>
                   <span class="switch-wrap">
                     <input id="profile-kyc" type="checkbox" class="switch-input" data-testid="profile-kyc-checkbox" />
                     <span class="switch-track"></span>
@@ -388,8 +407,8 @@
                     </select>
                   </label>
                   <label class="field">
-                    <span>Corporate Email</span>
-                    <input id="profile-corp-email" type="email" class="input-control" placeholder="name@acme.com" data-testid="profile-corp-email-input" />
+                    <span>Work Email (Optional)</span>
+                    <input id="profile-corp-email" type="email" class="input-control" placeholder="name@company.com" data-testid="profile-corp-email-input" />
                   </label>
                 </div>
                 <label class="switch-card">
@@ -406,22 +425,81 @@
               </div>
             </div>
           </form>
+        </div>
+      </section>
 
-          <div class="card">
-            <h2 class="section-title">Saved Frequent Places</h2>
-            <div class="saved-place-add">
-              <input id="new-place-input" type="text" class="input-control" placeholder="Add place (e.g. Saket, New Delhi)" data-testid="new-place-input" />
-              <button id="add-place-btn" type="button" class="btn btn-navy-sm" data-testid="add-place-btn">Add</button>
-            </div>
-            <div id="saved-places-list" class="saved-places-list" data-testid="saved-places-list"></div>
+      <!-- ABOUT US, CUSTOMER CARE & COMPLAINTS PAGE -->
+      <section id="page-about" class="mobile-pad hidden" data-testid="page-about">
+        <div class="stack-page">
+          <div class="card royal-banner-card">
+            <div class="hero-pill">ABOUT ARRIVO</div>
+            <h1 class="page-title light">Pre-Arranged Airport Mobility</h1>
+            <p class="subtle light" style="margin-top:6px;">
+              Arrivo connects travelers landing at the same airport who are heading in the same direction—delivering lower fares, faster terminal exits, and safer night commutes.
+            </p>
           </div>
 
-          <div class="card" data-testid="profile-bookings-section">
-            <div class="card-header-tight">
-              <h2 class="section-title">Ride History</h2>
-              <span id="profile-bookings-count" class="badge-count" data-testid="profile-bookings-count">0</span>
+          <div class="card" data-testid="customer-care-card">
+            <h2 class="section-title">24/7 Customer Care</h2>
+            <div class="care-list">
+              <div class="care-row">
+                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <div>
+                  <strong>Passenger Helpline (Toll-Free)</strong>
+                  <div class="subtle">1800-112-900</div>
+                </div>
+              </div>
+              <div class="care-row">
+                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <div>
+                  <strong>24/7 Night Safety &amp; SOS Desk</strong>
+                  <div class="subtle">+91 11 4000 9112</div>
+                </div>
+              </div>
+              <div class="care-row">
+                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <div>
+                  <strong>Connect With Our Team</strong>
+                  <div class="subtle">support@arrivo.app · team@arrivo.app</div>
+                </div>
+              </div>
             </div>
-            <div id="profile-bookings-list" class="bookings-list" data-testid="profile-bookings-list"></div>
+          </div>
+
+          <div class="card" data-testid="complaint-card">
+            <h2 class="section-title">Raise a Complaint</h2>
+            <p class="subtle">Share an issue with a ride, driver, billing, or safety—our team responds within 30 minutes.</p>
+            <form id="complaint-form" class="stack-fields">
+              <div class="grid-2">
+                <label class="field">
+                  <span>Category</span>
+                  <select id="cmp-category" class="input-control" data-testid="cmp-category">
+                    <option value="Ride Experience">Ride Experience</option>
+                    <option value="Driver & Cab">Driver &amp; Cab</option>
+                    <option value="Billing & Fare">Billing &amp; Fare</option>
+                    <option value="Safety Concern">Safety Concern</option>
+                    <option value="General Feedback">General Feedback</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Ride ID (Optional)</span>
+                  <input id="cmp-booking-ref" type="text" class="input-control" placeholder="ARV-..." data-testid="cmp-booking-ref" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Subject</span>
+                <input id="cmp-subject" type="text" class="input-control" placeholder="Brief summary of your issue" required data-testid="cmp-subject" />
+              </label>
+              <label class="field">
+                <span>Details</span>
+                <textarea id="cmp-details" class="input-area" rows="3" placeholder="Tell us what happened..." required data-testid="cmp-details"></textarea>
+              </label>
+              <div id="cmp-feedback" class="feedback-msg hidden" data-testid="cmp-feedback"></div>
+              <button type="submit" class="btn btn-maroon btn-full" data-testid="cmp-submit-btn">
+                Submit Complaint
+              </button>
+            </form>
+            <div id="complaints-list" class="bookings-list" style="margin-top: 12px;" data-testid="complaints-list"></div>
           </div>
         </div>
       </section>
@@ -431,7 +509,7 @@
         <div class="step-header-strip">
           <span class="step-pill active">1. Flight &amp; Ride</span>
           <span class="step-pill">2. Drop Pin</span>
-          <span class="step-pill">3. Live Pool</span>
+          <span class="step-pill">3. Live Ride</span>
         </div>
 
         <div class="card intake-card">
@@ -543,17 +621,17 @@
           <div id="page1-error" class="alert-error hidden" role="alert" data-testid="page1-error"></div>
 
           <button id="next-page-btn" type="button" class="btn btn-gold btn-full" data-testid="next-page-btn">
-            Select Drop Point →
+            Select Drop Point
           </button>
         </div>
       </section>
 
-      <!-- BOOKING STEP 2: Mobile Map + Bottom Sheet Drop Confirm & Fare Details -->
+      <!-- BOOKING STEP 2: Mobile Map + Drop Confirm & Fare Details -->
       <section id="page-2" class="mobile-pad hidden" data-testid="page-2">
         <div class="step-header-strip">
           <span class="step-pill done">1. Flight &amp; Ride</span>
           <span class="step-pill active">2. Drop Pin</span>
-          <span class="step-pill">3. Live Pool</span>
+          <span class="step-pill">3. Live Ride</span>
         </div>
 
         <div class="stack-page">
@@ -567,7 +645,9 @@
                 <button id="zoom-out-btn" type="button" class="map-ctrl-btn" data-testid="zoom-out-btn">−</button>
                 <span id="zoom-level-label" class="zoom-pill" data-testid="zoom-level-label">14z</span>
                 <button id="zoom-in-btn" type="button" class="map-ctrl-btn" data-testid="zoom-in-btn">+</button>
-                <button id="recenter-btn" type="button" class="map-ctrl-btn" data-testid="recenter-btn">⌖</button>
+                <button id="recenter-btn" type="button" class="map-ctrl-btn" aria-label="Recenter" data-testid="recenter-btn">
+                  <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+                </button>
               </div>
             </div>
 
@@ -586,7 +666,7 @@
               <div id="pin-label" class="pin-title" data-testid="pin-label">--</div>
               <div class="pin-meta-row">
                 <span id="pin-coords" class="pin-coords" data-testid="pin-coords">--</span>
-                <a id="gmaps-link" class="gmaps-link" href="#" target="_blank" rel="noopener noreferrer" data-testid="gmaps-link">Google Maps ↗</a>
+                <a id="gmaps-link" class="gmaps-link" href="#" target="_blank" rel="noopener noreferrer" data-testid="gmaps-link">Google Maps</a>
               </div>
             </div>
 
@@ -637,27 +717,26 @@
             <div id="booking-error" class="alert-error hidden" role="alert" data-testid="booking-error"></div>
 
             <div class="page2-actions">
-              <button id="back-page-btn" type="button" class="btn btn-ghost" data-testid="back-page-btn">← Back</button>
+              <button id="back-page-btn" type="button" class="btn btn-ghost" data-testid="back-page-btn">Back</button>
               <button id="confirm-booking-btn" type="button" class="btn btn-gold" disabled data-testid="confirm-booking-btn">
-                Find AI Cab Pool →
+                Confirm Shared Ride
               </button>
             </div>
           </section>
         </div>
       </section>
 
-      <!-- BOOKING STEP 3: Mobile AI Pool, Pickup Nav, Driver Info (PIN Display Only), Safety & Payment -->
+      <!-- BOOKING STEP 3: Mobile Active Ride (Driver-Only OTP, No Footer Profile/Ride Buttons) -->
       <section id="page-3-pool" class="mobile-pad hidden" data-testid="page-3-pool">
         <div id="pool-empty-state" class="card stack-page hidden" data-testid="pool-empty-state">
-          <h2 class="section-title">No Active Pool Yet</h2>
-          <p class="subtle">Book an arrival cab to get matched into an AI pool.</p>
+          <h2 class="section-title">No Active Ride Yet</h2>
+          <p class="subtle">Book an arrival cab to get matched with co-passengers.</p>
           <button id="empty-book-btn" type="button" class="btn btn-gold btn-full" data-testid="empty-book-btn">
-            Book a Ride →
+            Book a Ride
           </button>
         </div>
 
         <div id="pool-workspace" class="stack-page hidden" data-testid="pool-workspace">
-          <!-- Royal Navy Pool Banner -->
           <div class="card pool-header-card">
             <div class="pool-badges-row">
               <span id="pool-id-badge" class="gold-pill" data-testid="pool-id-badge">POOL-XXXX</span>
@@ -665,7 +744,7 @@
               <span id="pool-night-pill" class="night-badge hidden" data-testid="pool-night-pill">Night Safety</span>
               <span id="pool-women-pill" class="women-badge hidden" data-testid="pool-women-pill">Women-Only</span>
             </div>
-            <h1 id="pool-headline" class="pool-title" data-testid="pool-headline">AI Cab Pool Arranged</h1>
+            <h1 id="pool-headline" class="pool-title" data-testid="pool-headline">Shared Cab Arranged</h1>
             <div id="pool-tiers-row" class="pool-tiers-row" data-testid="pool-tiers-row"></div>
             <div class="pool-capacity-stats">
               <div class="stat-box">
@@ -683,7 +762,6 @@
             </div>
           </div>
 
-          <!-- Interactive Ride Route OR Pickup Walking Map -->
           <div class="card map-card">
             <div class="card-header-tight">
               <div>
@@ -697,7 +775,6 @@
             </div>
           </div>
 
-          <!-- Pickup Point & Minutes Left + Navigate Toggle -->
           <section class="card" data-testid="pool-meetup-card">
             <div class="card-header-tight">
               <h2 class="section-title">Pickup Point</h2>
@@ -716,11 +793,10 @@
               style="margin-top: 12px;"
               data-testid="navigate-pickup-btn"
             >
-              Navigate to Pickup Point →
+              Navigate to Pickup Point
             </button>
           </section>
 
-          <!-- Driver & Cab Card (Passenger ONLY sees Boarding PIN — NO OTP input!) -->
           <section class="card" data-testid="dispatch-card">
             <div class="card-header-tight">
               <h2 class="section-title">Your Driver &amp; Cab</h2>
@@ -729,7 +805,8 @@
 
             <div id="driver-details-box" class="driver-box" data-testid="driver-details-box">
               <div>
-                <strong id="driver-name">--</strong> · <span id="driver-rating">--</span> ★
+                <strong id="driver-name">--</strong> · <span id="driver-rating">--</span>
+                <svg class="ico xs inline-star" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 <div class="subtle" id="driver-vehicle">--</div>
                 <div class="subtle" id="driver-plate">--</div>
               </div>
@@ -744,7 +821,6 @@
             </div>
           </section>
 
-          <!-- Co-Passengers & Flight Status -->
           <div class="card">
             <div class="card-header-tight">
               <h2 class="section-title">Co-Passengers &amp; Flights</h2>
@@ -753,7 +829,6 @@
             <div id="pool-stops-list" class="stops-list" data-testid="pool-stops-list"></div>
           </div>
 
-          <!-- Safety Suite (Share + Maroon SOS) -->
           <section class="card" data-testid="safety-card">
             <h2 class="section-title">Safety &amp; Emergency</h2>
             <div class="safety-actions-row">
@@ -764,7 +839,6 @@
             <div id="sos-alert-box" class="alert-error hidden" style="margin-top: 10px;" data-testid="sos-alert-box"></div>
           </section>
 
-          <!-- Fair Split Payment & GST Receipt -->
           <section class="card" data-testid="payment-card">
             <div class="card-header-tight">
               <h2 class="section-title">Fair Split Payment</h2>
@@ -779,7 +853,7 @@
         </div>
       </section>
 
-      <!-- ADMIN OPERATIONS PAGE -->
+      <!-- ADMIN OPERATIONS PAGE (B2B tab removed) -->
       <section id="page-admin" class="mobile-pad hidden" data-testid="page-admin">
         <div class="stack-page">
           <div class="card admin-header-card">
@@ -794,21 +868,19 @@
 
           <div class="admin-tabs">
             <button type="button" class="admin-tab active" data-admin-tab="pools" data-testid="admin-tab-pools">Pools</button>
-            <button type="button" class="admin-tab" data-admin-tab="flights" data-admin-tab="flights" data-testid="admin-tab-flights">Flights</button>
+            <button type="button" class="admin-tab" data-admin-tab="flights" data-testid="admin-tab-flights">Flights</button>
             <button type="button" class="admin-tab" data-admin-tab="users" data-testid="admin-tab-users">Users</button>
             <button type="button" class="admin-tab" data-admin-tab="sos" data-testid="admin-tab-sos">SOS</button>
-            <button type="button" class="admin-tab" data-admin-tab="b2b" data-testid="admin-tab-b2b">B2B</button>
           </div>
 
           <div id="admin-panel-pools" class="card table-scroll" data-testid="admin-panel-pools"></div>
           <div id="admin-panel-flights" class="card table-scroll hidden" data-testid="admin-panel-flights"></div>
           <div id="admin-panel-users" class="card table-scroll hidden" data-testid="admin-panel-users"></div>
           <div id="admin-panel-sos" class="card table-scroll hidden" data-testid="admin-panel-sos"></div>
-          <div id="admin-panel-b2b" class="card table-scroll hidden" data-testid="admin-panel-b2b"></div>
         </div>
       </section>
 
-      <!-- DRIVER / FLEET PARTNER PORTAL (Driver-Only OTP Verification!) -->
+      <!-- DRIVER / FLEET PARTNER PORTAL -->
       <section id="page-driver" class="mobile-pad hidden" data-testid="page-driver">
         <div class="stack-page">
           <div class="card admin-header-card">
@@ -822,81 +894,25 @@
           <div id="driver-queue-list" class="driver-queue-list" data-testid="driver-queue-list"></div>
         </div>
       </section>
-
-      <!-- B2B PARTNERSHIPS -->
-      <section id="page-partners" class="mobile-pad hidden" data-testid="page-partners">
-        <div class="stack-page">
-          <div class="card admin-header-card">
-            <div>
-              <div class="hero-pill">B2B ECOSYSTEM</div>
-              <h1 class="page-title light">Partners &amp; Policies</h1>
-            </div>
-            <button id="partners-back-btn" type="button" class="btn-hero-ghost sm" data-testid="partners-back-btn">← Home</button>
-          </div>
-
-          <div class="card" data-testid="airline-widget-card">
-            <h2 class="section-title">Airline &amp; OTA Checkout Add-On</h2>
-            <div class="saved-place-add">
-              <input id="b2b-pnr-input" type="text" class="input-control" value="PNR8842AI" placeholder="PNR8842AI" data-testid="b2b-pnr-input" />
-              <button id="b2b-pnr-btn" type="button" class="btn btn-gold" data-testid="b2b-pnr-btn">Check</button>
-            </div>
-            <div id="b2b-airline-offer" class="b2b-offer-box hidden" data-testid="b2b-airline-offer"></div>
-          </div>
-
-          <div class="card" data-testid="hotel-concierge-card">
-            <h2 class="section-title">Hotel Concierge Dispatch</h2>
-            <form id="hotel-dispatch-form" class="stack-fields">
-              <label class="field">
-                <span>Partner Hotel</span>
-                <select id="hotel-name-select" class="input-control" data-testid="hotel-name-select">
-                  <option value="The Oberoi Gurgaon">The Oberoi Gurgaon</option>
-                  <option value="Taj Palace New Delhi">Taj Palace New Delhi</option>
-                  <option value="ITC Maurya New Delhi">ITC Maurya New Delhi</option>
-                  <option value="JW Marriott Aerocity">JW Marriott Aerocity</option>
-                </select>
-              </label>
-              <div class="grid-2">
-                <label class="field">
-                  <span>Guest Name</span>
-                  <input id="hotel-guest-input" type="text" class="input-control" placeholder="Vikramaditya Sen" required data-testid="hotel-guest-input" />
-                </label>
-                <label class="field">
-                  <span>Flight / PNR</span>
-                  <input id="hotel-flight-input" type="text" class="input-control" placeholder="AI-302" required data-testid="hotel-flight-input" />
-                </label>
-              </div>
-              <button type="submit" class="btn btn-navy btn-full" data-testid="hotel-dispatch-btn">
-                Dispatch Guest Transfer →
-              </button>
-            </form>
-            <div id="hotel-dispatch-result" class="b2b-offer-box hidden" data-testid="hotel-dispatch-result"></div>
-          </div>
-
-          <div class="card" data-testid="corporate-policies-card">
-            <h2 class="section-title">Corporate Travel Policies</h2>
-            <div id="b2b-policies-list" class="bookings-list" style="margin-top: 10px;" data-testid="b2b-policies-list"></div>
-          </div>
-        </div>
-      </section>
     </main>
 
-    <!-- Persistent Mobile Bottom Navigation Bar (Ola/Uber App Feel) -->
+    <!-- Persistent Mobile Bottom Navigation Bar (Minimal SVG Icons) -->
     <nav id="bottom-nav" class="bottom-nav" aria-label="Mobile navigation" data-testid="bottom-nav">
       <button type="button" class="bottom-nav-btn active" data-bnav="home" data-testid="bnav-home">
-        <span class="bnav-ico">🏠</span>
+        <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <span>Home</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-bnav="book" data-testid="bnav-book">
-        <span class="bnav-ico">✈</span>
-        <span>Book</span>
+        <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+        <span>Book Ride</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-bnav="rides" data-testid="bnav-rides">
-        <span class="bnav-ico">🚕</span>
+        <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
         <span>My Rides</span>
       </button>
       <button type="button" class="bottom-nav-btn" data-bnav="profile" data-testid="bnav-account">
-        <span class="bnav-ico">👤</span>
-        <span>Account</span>
+        <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
       </button>
     </nav>
   </div>

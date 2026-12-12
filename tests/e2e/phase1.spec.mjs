@@ -16,11 +16,21 @@ test.describe('Arrivo Phase 1 — Mobile App UI, Drawer Menu, Auth & Flights DB 
     const noOverflow = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     expect(noOverflow).toBeTruthy();
 
-    // Open slide-out app menu drawer and verify options
+    // Top-right button must not contain KYC & B2B entry must be absent
+    await expect(page.getByTestId('open-profile-btn')).not.toContainText('KYC');
+    await expect(page.locator('#kyc-dot')).toHaveCount(0);
+    await expect(page.getByTestId('open-partners-btn')).toHaveCount(0);
+
+    // Open slide-out app menu drawer and verify cleaned-up menu labels
     await page.getByTestId('menu-open-btn').click();
     await expect(page.getByTestId('app-drawer')).toBeVisible();
-    await expect(page.getByTestId('drawer-rides')).toBeVisible();
-    await expect(page.getByTestId('drawer-profile')).toBeVisible();
+    await expect(page.getByTestId('drawer-home')).toContainText('Home');
+    await expect(page.getByTestId('drawer-book')).toContainText('Book Ride');
+    await expect(page.getByTestId('drawer-rides')).toContainText('My Rides');
+    await expect(page.getByTestId('drawer-profile')).toContainText('Profile');
+    await expect(page.getByTestId('drawer-about')).toContainText('About Us');
+    await expect(page.getByTestId('drawer-account')).toHaveCount(0);
+    await expect(page.getByTestId('drawer-partners')).toHaveCount(0);
     await page.getByTestId('menu-close-btn').click();
 
     await page.getByTestId('top-get-started-btn').click();
@@ -53,9 +63,23 @@ test.describe('Arrivo Phase 1 — Mobile App UI, Drawer Menu, Auth & Flights DB 
     await page.getByTestId('lookup-btn').click();
     await expect(page.getByTestId('flight-lookup-banner')).toContainText('Emirates · DEL T3 · 21:35');
 
-    // Navigate via Bottom Nav to Account -> Sign Out -> Sign back in
+    // Top-right button displays first name without KYC
+    await expect(page.getByTestId('open-profile-btn')).toContainText('Priya');
+    await expect(page.getByTestId('open-profile-btn')).not.toContainText('KYC');
+
+    // Navigate via Bottom Nav to My Rides -> My Places (moved out of Profile)
+    await page.getByTestId('bnav-rides').click();
+    await expect(page.getByTestId('page-rides')).toBeVisible();
+    await page.getByTestId('places-tab-btn').click();
+    await expect(page.getByTestId('my-places-panel')).toBeVisible();
+    await page.getByTestId('new-place-input').fill('CyberHub, Gurgaon');
+    await page.getByTestId('add-place-btn').click();
+    await expect(page.getByTestId('saved-places-list')).toContainText('CyberHub, Gurgaon');
+
+    // Profile must no longer contain saved places or bookings history
     await page.getByTestId('bnav-account').click();
     await expect(page.getByTestId('page-profile')).toBeVisible();
+    await expect(page.getByTestId('page-profile')).not.toContainText('CyberHub, Gurgaon');
     await page.getByTestId('signout-btn').click();
     await expect(page.getByTestId('page-home')).toBeVisible();
 

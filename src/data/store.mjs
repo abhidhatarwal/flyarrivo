@@ -248,6 +248,7 @@ function createInitialState() {
     customFlights: [],
     flightDelays: {},
     sosIncidents: [],
+    complaints: [],
     corporatePolicies: [
       {
         id: 'corp-acme',
@@ -292,6 +293,7 @@ export function readStore() {
       customFlights: Array.isArray(parsed.customFlights) ? parsed.customFlights : [],
       flightDelays: parsed.flightDelays && typeof parsed.flightDelays === 'object' ? parsed.flightDelays : {},
       sosIncidents: Array.isArray(parsed.sosIncidents) ? parsed.sosIncidents : [],
+      complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
       corporatePolicies: Array.isArray(parsed.corporatePolicies)
         ? parsed.corporatePolicies
         : base.corporatePolicies,

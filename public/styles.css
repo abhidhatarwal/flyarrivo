@@ -1756,6 +1756,60 @@ body {
   color: var(--gold-light);
 }
 
-.bnav-ico {
-  font-size: 1.05rem;
+/* Minimal Inline SVG Icons & About Us / Complaints */
+.ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.ico.sm {
+  width: 16px;
+  height: 16px;
+}
+
+.ico.xs {
+  width: 13px;
+  height: 13px;
+}
+
+.inline-star {
+  color: var(--gold);
+  vertical-align: -2px;
+}
+
+.care-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.care-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--ivory);
+  font-size: 0.86rem;
+}
+
+.input-area {
+  width: 100%;
+  padding: 10px 11px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  background: #fff;
+  resize: vertical;
+}
+
+.btn-maroon {
+  background: linear-gradient(135deg, var(--maroon), var(--maroon-mid));
+  color: var(--ivory);
 }

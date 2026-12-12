@@ -47,10 +47,12 @@ test.describe('Arrivo Phase 3 — Passenger PIN Display (No OTP Input), Safety S
     await expect(page.getByTestId('payment-status-pill')).toHaveText('PAID');
     await expect(page.getByTestId('receipt-box')).toContainText('INV-');
 
-    // Check My Rides via Bottom Nav
+    // Check My Rides via Bottom Nav (no 'AI Pool' label shown)
     await page.getByTestId('bnav-rides').click();
     await expect(page.getByTestId('page-rides')).toBeVisible();
     await expect(page.getByTestId('bookings-count')).toHaveText('1');
+    await expect(page.getByTestId('bookings-list')).not.toContainText('AI Pool');
+    await expect(page.getByTestId('bookings-list')).toContainText('Track');
 
     // Sign Out via Account Bottom Nav -> Sign In as Admin
     await page.getByTestId('bnav-account').click();
@@ -63,6 +65,7 @@ test.describe('Arrivo Phase 3 — Passenger PIN Display (No OTP Input), Safety S
 
     await expect(page.getByTestId('page-admin')).toBeVisible();
     await expect(page.getByTestId('admin-kpi-bookings')).toHaveText('1');
+    await expect(page.getByTestId('admin-tab-b2b')).toHaveCount(0);
 
     await page.getByTestId('admin-tab-flights').click();
     await page.getByTestId('af-num').fill('AI-999');

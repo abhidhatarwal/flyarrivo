@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,7 @@ import {
   LUGGAGE_WEIGHTS,
   VEHICLE_CATEGORIES
 } from './data/catalog.mjs';
-import { resetStore } from './data/store.mjs';
+import { readStore, resetStore, writeStore } from './data/store.mjs';
 import {
   getProfileForRequest,
   resolveSessionUser,
@@ -538,6 +539,46 @@ export function createAppServer() {
           return;
         }
         sendJson(res, result.status, result.data);
+        return;
+      }
+
+      // Support / Complaints (About Us)
+      if (pathname === '/api/support/complaints' && req.method === 'GET') {
+        const store = readStore();
+        const { user } = resolveSessionUser(req);
+        const list = user
+          ? (user.role === 'admin' ? (store.complaints || []) : (store.complaints || []).filter((c) => c.userId === user.id))
+          : (store.complaints || []).filter((c) => !c.userId);
+        sendJson(res, 200, { complaints: list });
+        return;
+      }
+
+      if (pathname === '/api/support/complaints' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const subject = String(body.subject || '').trim();
+        const details = String(body.details || '').trim();
+        const contactEmail = String(body.contactEmail || '').trim();
+        if (!subject || !details) {
+          sendJson(res, 400, { error: 'Please provide both a subject and complaint details.' });
+          return;
+        }
+        const store = readStore();
+        const { user } = resolveSessionUser(req);
+        const ticket = {
+          id: `CMP-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+          userId: user?.id || null,
+          userName: user?.fullName || body.name || 'Guest',
+          contactEmail: contactEmail || user?.email || '',
+          category: String(body.category || 'Ride Experience'),
+          bookingRef: String(body.bookingRef || '').trim(),
+          subject,
+          details,
+          status: 'OPEN',
+          createdAt: new Date().toISOString()
+        };
+        store.complaints.unshift(ticket);
+        writeStore(store);
+        sendJson(res, 201, ticket);
         return;
       }
 
