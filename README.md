@@ -34,6 +34,17 @@ Open `http://127.0.0.1:3000` in your browser.
 
 ---
 
+## Hosting on Vercel & Custom Domain
+
+Arrivo includes Vercel deployment configuration (`vercel.json`, `api/index.mjs`, `scripts/build-public.mjs` for Leaflet static assets, serverless `/tmp` safe fallback, and optional **Upstash Redis** REST persistence):
+
+1. Push `/Users/abhishekdhatarwal/Documents/Apps/Arrivo` to GitHub (or install Vercel CLI: `npm i -g vercel`).
+2. Import the repository at **vercel.com/new** (or run `vercel --prod` from this directory).
+3. **(Recommended for persistent multi-user production data)** Open Project **Storage / Marketplace → Upstash Redis** and connect a database so `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are automatically configured.
+4. Open **Project Settings → Domains**, add your custom domain, and add the exact DNS records (`A` / `CNAME` / `TXT`) shown by Vercel at your domain registrar.
+
+---
+
 ## Testing
 
 ```bash

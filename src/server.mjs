@@ -9,7 +9,7 @@ import {
   LUGGAGE_WEIGHTS,
   VEHICLE_CATEGORIES
 } from './data/catalog.mjs';
-import { readStore, resetStore, writeStore } from './data/store.mjs';
+import { getStorageMode, readStore, resetStore, writeStore } from './data/store.mjs';
 import {
   getProfileForRequest,
   resolveSessionUser,
@@ -85,6 +85,14 @@ function sendJson(res, statusCode, payload, extraHeaders = {}) {
 }
 
 async function readJsonBody(req) {
+  if (req.body !== undefined && req.body !== null) {
+    if (typeof req.body === 'string') {
+      return req.body.trim() ? JSON.parse(req.body) : {};
+    }
+    if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+      return req.body;
+    }
+  }
   const chunks = [];
   for await (const chunk of req) {
     chunks.push(chunk);
@@ -144,16 +152,20 @@ function requireDriver(req, res) {
   return user;
 }
 
-export function createAppServer() {
-  return http.createServer(async (req, res) => {
-    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-    const pathname = url.pathname;
+export async function handleAppRequest(req, res) {
+  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
 
-    try {
-      if (pathname === '/api/health' && req.method === 'GET') {
-        sendJson(res, 200, { ok: true, service: 'arrivo', phase: 5 });
-        return;
-      }
+  try {
+    if (pathname === '/api/health' && req.method === 'GET') {
+      sendJson(res, 200, {
+        ok: true,
+        service: 'arrivo',
+        phase: 5,
+        storage: getStorageMode()
+      });
+      return;
+    }
 
       if (pathname === '/api/config' && req.method === 'GET') {
         sendJson(res, 200, {
@@ -614,7 +626,10 @@ export function createAppServer() {
       }
       sendJson(res, 500, { error: 'Internal server error', detail: err.message });
     }
-  });
+}
+
+export function createAppServer() {
+  return http.createServer((req, res) => handleAppRequest(req, res));
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;

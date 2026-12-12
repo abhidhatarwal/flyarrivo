@@ -4,6 +4,8 @@
   "description": "Arrivo — AI-powered airport cab-pooling platform",
   "type": "module",
   "scripts": {
+    "build": "node scripts/build-public.mjs",
+    "vercel-build": "npm run build",
     "start": "node src/server.mjs",
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
