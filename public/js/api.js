@@ -24,10 +24,10 @@ export const api = {
     request('/api/profile', { method: 'PUT', body: JSON.stringify(payload) }),
   lookupFlight: (query, date) =>
     request(`/api/flights/lookup?query=${encodeURIComponent(query)}&date=${encodeURIComponent(date || '')}`),
-  searchFlights: (q, airportCode) =>
-    request(`/api/flights/search?q=${encodeURIComponent(q || '')}&airportCode=${encodeURIComponent(airportCode || '')}`),
+  searchFlights: (q, airportCode, date) =>
+    request(`/api/flights/search?q=${encodeURIComponent(q || '')}&airportCode=${encodeURIComponent(airportCode || '')}&date=${encodeURIComponent(date || '')}`),
   searchDestinations: (q, airportCode) =>
-    request(`/api/destinations/search?q=${encodeURIComponent(q || '')}&airportCode=${encodeURIComponent(airportCode || 'DEL')}`),
+    request(`/api/destinations/search?q=${encodeURIComponent(q || '')}&airportCode=${encodeURIComponent(airportCode || '')}`),
   reverseGeocode: (lat, lng, fallbackLabel) =>
     request(`/api/destinations/reverse?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}&fallbackLabel=${encodeURIComponent(fallbackLabel || '')}`),
   getQuote: (payload) =>
@@ -85,6 +85,8 @@ export const api = {
     request(`/api/admin/bookings/${encodeURIComponent(bookingId)}/backfill`, { method: 'POST', body: '{}' }),
   // Driver Partner Portal
   getDriverQueue: () => request('/api/driver/queue'),
+  driverAcceptPool: (poolId) =>
+    request(`/api/driver/pools/${encodeURIComponent(poolId)}/accept`, { method: 'POST', body: '{}' }),
   driverArriveBay: (poolId) =>
     request(`/api/driver/pools/${encodeURIComponent(poolId)}/arrive-bay`, { method: 'POST', body: '{}' }),
   driverBoard: (poolId, otp) =>

@@ -25,7 +25,7 @@ import {
   listBookings,
   lookupFlightOrPnr
 } from './services/bookingService.mjs';
-import { searchFlights } from './services/flightService.mjs';
+import { searchFlightsAsync } from './services/flightService.mjs';
 import { reverseGeocodeAsync, searchLocationsAsync } from './services/geoService.mjs';
 import { listPools, matchBookingIntoPool } from './services/poolService.mjs';
 import {
@@ -46,6 +46,7 @@ import {
   getAdminOverview
 } from './services/adminService.mjs';
 import {
+  driverAcceptPool,
   driverArriveAtBay,
   driverDropNextStop,
   driverVerifyBoard,
@@ -243,7 +244,9 @@ export function createAppServer() {
       if (pathname === '/api/flights/search' && req.method === 'GET') {
         const q = url.searchParams.get('q') || '';
         const airportCode = url.searchParams.get('airportCode') || '';
-        sendJson(res, 200, { flights: searchFlights(q, airportCode) });
+        const date = url.searchParams.get('date') || '';
+        const flights = await searchFlightsAsync(q, airportCode, date);
+        sendJson(res, 200, { flights });
         return;
       }
 
@@ -482,7 +485,7 @@ export function createAppServer() {
         return;
       }
 
-      const driverActionMatch = /^\/api\/driver\/pools\/([^/]+)\/(arrive-bay|board|drop-next)$/.exec(pathname);
+      const driverActionMatch = /^\/api\/driver\/pools\/([^/]+)\/(accept|arrive-bay|board|drop-next)$/.exec(pathname);
       if (driverActionMatch && req.method === 'POST') {
         const driver = requireDriver(req, res);
         if (!driver) return;
@@ -490,7 +493,8 @@ export function createAppServer() {
         const action = driverActionMatch[2];
         const body = await readJsonBody(req);
         let result;
-        if (action === 'arrive-bay') result = driverArriveAtBay(poolId);
+        if (action === 'accept') result = driverAcceptPool(poolId, driver);
+        else if (action === 'arrive-bay') result = driverArriveAtBay(poolId);
         else if (action === 'board') result = driverVerifyBoard(poolId, body.otp);
         else if (action === 'drop-next') result = driverDropNextStop(poolId);
         if (result.error) {

@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { AIRPORT_ACCESS_FEE, AIRPORTS, VEHICLE_CATEGORIES } from '../data/catalog.mjs';
 import { readStore, writeStore } from '../data/store.mjs';
 import { computeCurbsideEta } from './bookingService.mjs';
+import { getAirportMetadata } from './flightService.mjs';
 
 const MAX_DETOUR_RATIO = 1.25; // Hard constraint: max +25% detour overhead
 
@@ -298,7 +299,7 @@ export function scoreCandidateMatch(primary, candidate, airport, currentMembers)
   };
 }
 
-function normalizeBookingAsMember(booking, flightDelays = {}) {
+function normalizeBookingAsMember(booking, flightDelays = {}, isPrimaryUser = true) {
   const delayMin = Number(flightDelays[booking.flightNumber] || 0);
   const effectiveEta = computeCurbsideEta({
     scheduledArrivalTime: addMinutes(booking.eta.scheduledArrivalTime, delayMin),
@@ -307,10 +308,11 @@ function normalizeBookingAsMember(booking, flightDelays = {}) {
   });
   return {
     id: booking.id,
-    isPrimaryUser: true,
+    userId: booking.userId || null,
+    isPrimaryUser,
     passenger: booking.passenger,
     flightNumber: booking.flightNumber,
-    flightStatus: delayMin > 0 ? `Delayed +${delayMin}m` : 'Landed · Baggage Claim',
+    flightStatus: delayMin > 0 ? `Delayed +${delayMin}m` : 'Scheduled · Live Match',
     flightType: booking.flightType,
     airportCode: booking.airportCode,
     terminal: booking.terminal,
@@ -372,19 +374,33 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
     return { error: `Booking ${bookingId} not found.`, status: 404 };
   }
 
-  const airport = AIRPORTS.find((a) => a.code === booking.airportCode) || AIRPORTS[0];
+  const airport =
+    getAirportMetadata(booking.airportCode) ||
+    AIRPORTS.find((a) => a.code === booking.airportCode) || {
+      code: booking.airportCode,
+      name: `${booking.airportCode} Airport`,
+      city: booking.airportCode,
+      lat: booking.dropPin?.lat || 28.5562,
+      lng: booking.dropPin?.lng || 77.1
+    };
   const vehicle = VEHICLE_CATEGORIES.find((v) => v.id === booking.vehicleCategory) || VEHICLE_CATEGORIES[1];
-  const primary = normalizeBookingAsMember(booking, store.flightDelays);
+  const primary = normalizeBookingAsMember(booking, store.flightDelays, true);
 
-  const candidates = store.poolCandidates
-    .map((c) => normalizeCandidateWithDelay(c, store.flightDelays))
-    .filter((c) => c.id !== primary.id);
+  // Match ONLY against real active passenger bookings in store.bookings (no synthetic demo riders)
+  const candidates = (store.bookings || [])
+    .filter(
+      (b) =>
+        b.id !== primary.id &&
+        b.status !== 'CANCELLED' &&
+        b.status !== 'COMPLETED' &&
+        (!b.userId || b.userId !== booking.userId)
+    )
+    .map((b) => normalizeBookingAsMember(b, store.flightDelays, false));
 
   const members = [primary];
   const matchedTiersMap = new Map();
   const rejectionNotes = [];
 
-  // Greedy best-first selection using 5-tier Priority Matching Hierarchy
   const scoredPool = candidates
     .map((cand) => ({ cand, evalRes: scoreCandidateMatch(primary, cand, airport, [primary]) }))
     .sort((a, b) => (b.evalRes.score || 0) - (a.evalRes.score || 0));
@@ -405,7 +421,6 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
   const routePlan = optimizeStopSequence(airport, members);
   const fares = computePoolFares(vehicle, routePlan, booking.fare.guaranteedMaxFare);
 
-  // Pool pickup window = latest curbside ready time among matched riders
   const primaryTouchdownMin = toMinutes(primary.scheduledArrivalTime);
   const poolReadyMin = Math.max(...members.map((m) => toMinutes(m.curbsideReadyTime)));
   let minutesUntilPickup = poolReadyMin - primaryTouchdownMin;
@@ -419,14 +434,26 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
   const totalSeatsUsed = members.reduce((s, m) => s + m.passengers, 0);
   const totalLuggageUsed = members.reduce((s, m) => s + m.totalLuggageScore, 0);
 
-  const existingIdx = store.pools.findIndex((p) => p.primaryBookingId === booking.id);
+  const memberBookingIds = members.map((m) => m.id);
+  const memberUserIds = [...new Set(members.map((m) => m.userId).filter(Boolean))];
+
+  const existingIdx = store.pools.findIndex(
+    (p) => p.primaryBookingId === booking.id || (p.memberBookingIds || []).includes(booking.id)
+  );
   const previousPool = existingIdx >= 0 ? store.pools[existingIdx] : null;
 
   const pool = {
     id: previousPool?.id || `POOL-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
     userId: booking.userId || null,
     primaryBookingId: booking.id,
-    status: members.length > 1 ? 'POOL_MATCHED' : 'SOLO_FALLBACK_PROTECTED',
+    memberBookingIds,
+    memberUserIds,
+    status:
+      members.length > 1
+        ? 'POOL_MATCHED'
+        : booking.soloFallbackConsent
+          ? 'SOLO_FALLBACK_PROTECTED'
+          : 'WAITING_FOR_POOL',
     airportCode: airport.code,
     terminal: booking.terminal,
     meetupPoint: getMeetupPoint(airport, booking.terminal),
@@ -451,11 +478,12 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
       return {
         stopNumber: idx + 1,
         memberId: m.id,
+        memberUserId: m.userId || null,
         isPrimaryUser: Boolean(m.isPrimaryUser),
         displayName: maskDisplayName(m.passenger.fullName),
         kycVerified: Boolean(m.passenger.kycVerified),
         flightNumber: m.flightNumber,
-        flightStatus: m.flightStatus || 'On Time',
+        flightStatus: m.flightStatus || 'Scheduled',
         delayMinutes: m.delayMinutes || 0,
         curbsideReadyTime: m.curbsideReadyTime,
         dropAreaLabel: m.destinationLabel,
@@ -478,13 +506,13 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
             timestamp: new Date().toISOString(),
             message:
               members.length > 1
-                ? `Matched ${members.length} passengers (${vehicle.name}) · Max detour +${routePlan.maxDetourPct}%`
-                : 'No overlapping pool rider found; Solo Fallback price protection active.'
+                ? `Matched ${members.length} travelers (${vehicle.name}) · Max detour +${routePlan.maxDetourPct}%`
+                : 'Ride booked live. Open for verified co-passengers landing along your corridor.'
           }
         ],
     dispatch: previousPool?.dispatch || null,
     trip: previousPool?.trip || {
-      stage: 'PRE_LANDING', // PRE_LANDING -> DRIVER_ASSIGNED -> IN_TRIP -> COMPLETED
+      stage: 'PRE_LANDING',
       otpVerified: false,
       currentStopIndex: 0,
       shareToken: null,
@@ -506,8 +534,22 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
     store.pools.push(pool);
   }
 
-  booking.status = pool.status;
-  booking.poolId = pool.id;
+  // Merge any co-matched solo pool records into this live shared pool
+  if (memberBookingIds.length > 1) {
+    store.pools = store.pools.filter(
+      (p) => p.id === pool.id || !memberBookingIds.includes(p.primaryBookingId)
+    );
+    for (const b of store.bookings) {
+      if (memberBookingIds.includes(b.id)) {
+        b.status = pool.status;
+        b.poolId = pool.id;
+      }
+    }
+  } else {
+    booking.status = pool.status;
+    booking.poolId = pool.id;
+  }
+
   writeStore(store);
 
   return { status: 200, data: pool };
@@ -516,7 +558,9 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
 export function listPools(userId = null) {
   const store = readStore();
   const filtered = userId
-    ? store.pools.filter((p) => p.userId === userId)
+    ? store.pools.filter(
+        (p) => p.userId === userId || (p.memberUserIds || []).includes(userId)
+      )
     : store.pools;
   return {
     pools: [...filtered].sort(

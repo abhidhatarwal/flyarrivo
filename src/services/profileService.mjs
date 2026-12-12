@@ -108,25 +108,47 @@ export function signUpUser(payload = {}) {
     return { error: 'An account with this email or phone already exists. Please sign in.', status: 409 };
   }
 
+  const role = payload.role === 'driver' ? 'driver' : 'passenger';
+  const airportCode = String(payload.airportCode || 'DEL').trim().toUpperCase();
+  const vehicleCategory = ALLOWED_CABS.has(payload.vehicleCategory) ? payload.vehicleCategory : 'sedan';
+  const vehicleModel = String(payload.vehicleModel || '').trim();
+  const licensePlate = String(payload.licensePlate || '').trim().toUpperCase();
+
+  if (role === 'driver' && (!vehicleModel || !licensePlate)) {
+    return { error: 'Driver Partners must provide both vehicle model and license plate.', status: 400 };
+  }
+
   const now = new Date().toISOString();
   const newUser = {
     id: `usr-${crypto.randomBytes(4).toString('hex')}`,
-    role: 'passenger',
+    role,
+    ...(role === 'driver'
+      ? {
+          driverId: `DRV-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+          airportCode,
+          vehicleCategory,
+          vehicleModel,
+          licensePlate,
+          femaleDriver: gender === 'female',
+          rating: 5.0,
+          tripsCompleted: 0
+        }
+      : {}),
     fullName,
     phone,
     email,
     passwordHash: hashPassword(password),
     gender,
-    profileCompleted: false, // Prompts profile setup right after signup!
+    profileCompleted: role === 'driver' ? true : false,
     kycVerified: true,
-    kycMethod: 'Phone + Email Verified',
+    kycMethod: role === 'driver' ? 'Commercial DL + RC Registered' : 'Phone + Email Verified',
     womenOnlyPreferred: gender === 'female',
     emergencyContactName: '',
     emergencyContactPhone: '',
     autoShareNightTrips: true,
-    preferredCabCategory: 'sedan',
+    preferredCabCategory: vehicleCategory,
     maxWaitMinutes: 20,
-    defaultSoloFallback: true,
+    defaultSoloFallback: false,
     preferredPaymentMethod: 'upi',
     corporateEmail: '',
     savedPlaces: [],

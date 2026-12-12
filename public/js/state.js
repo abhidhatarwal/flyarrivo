@@ -25,29 +25,34 @@ export const appState = {
     pnr: null,
     flightNumber: '',
     travelDate: new Date().toISOString().slice(0, 10),
-    airportCode: 'DEL',
-    terminal: 'T3',
-    flightType: 'international',
-    scheduledArrivalTime: '22:15',
+    airportCode: '',
+    airportName: '',
+    airportCity: '',
+    airportLat: null,
+    airportLng: null,
+    terminal: '',
+    flightType: '',
+    scheduledArrivalTime: '',
+    googleFlightsUrl: '',
     destinationId: '',
     destinationLabel: '',
-    areaLat: 28.4807,
-    areaLng: 77.0802,
+    areaLat: null,
+    areaLng: null,
     dropPin: {
-      lat: 28.4807,
-      lng: 77.0802,
+      lat: null,
+      lng: null,
       label: '',
       confirmed: false
     },
     customAddressNote: '',
     passengers: 1,
     luggage: {
-      cabin: 1,
-      checkin: 1,
+      cabin: 0,
+      checkin: 0,
       oversized: 0
     },
     vehicleCategory: 'sedan',
     womenOnly: false,
-    soloFallbackConsent: true
+    soloFallbackConsent: false
   }
 };

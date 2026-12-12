@@ -7,7 +7,7 @@ process.env.DB_PATH = './data/unit-test-phase3-db.json';
 process.env.DISABLE_REMOTE_GEO = '1';
 
 const { resetStore } = await import('../../src/data/store.mjs');
-const { signInUser } = await import('../../src/services/profileService.mjs');
+const { signInUser, signUpUser } = await import('../../src/services/profileService.mjs');
 const { createBooking } = await import('../../src/services/bookingService.mjs');
 const { matchBookingIntoPool } = await import('../../src/services/poolService.mjs');
 const {
@@ -33,14 +33,34 @@ test.after(() => {
   if (fs.existsSync(p)) fs.unlinkSync(p);
 });
 
-test('Phase 3 end-to-end: Dispatch cab, verify OTP, live trip, share, SOS, payment & Admin Ops', () => {
-  const user = signInUser({ identifier: 'aarav.sharma@example.com', password: 'arrivo123' }).data;
+test('Phase 3 end-to-end: Dispatch registered driver, verify OTP, live trip, share, SOS, payment & Admin Ops', () => {
+  const user = signUpUser({
+    fullName: 'Ananya Flyer',
+    phone: '+91 98100 55501',
+    email: 'ananya@example.com',
+    gender: 'female',
+    password: 'pass123'
+  }).data;
+
+  // Register a real driver partner
+  signUpUser({
+    role: 'driver',
+    fullName: 'Rajesh Partner',
+    phone: '+91 98100 55502',
+    email: 'rajesh.drv@example.com',
+    airportCode: 'DEL',
+    vehicleCategory: 'sedan',
+    vehicleModel: 'Maruti Dzire',
+    licensePlate: 'DL1ZC4821',
+    password: 'drv123'
+  });
+
   const booking = createBooking({
     airportCode: 'DEL',
     terminal: 'T3',
-    flightNumber: 'AI-302',
+    flightNumber: 'EK-512',
     flightType: 'international',
-    scheduledArrivalTime: '22:15',
+    scheduledArrivalTime: '02:10',
     destinationLabel: 'MG Road, Gurgaon',
     areaLat: 28.4807,
     areaLng: 77.0802,
@@ -52,46 +72,41 @@ test('Phase 3 end-to-end: Dispatch cab, verify OTP, live trip, share, SOS, payme
 
   const pool = matchBookingIntoPool(booking.id).data;
   const dispatched = dispatchPoolCab(pool.id, user.id).data;
-  assert.ok(dispatched.dispatch.driverName);
+  assert.equal(dispatched.dispatch.driverName, 'Rajesh Partner');
   assert.match(dispatched.dispatch.boardingOtp, /^\d{4}$/);
 
-  // Wrong OTP rejected
   const badOtp = verifyBoardingOtp(pool.id, '0000', user.id);
   assert.equal(badOtp.status, 400);
 
-  // Correct OTP starts live trip
   const started = verifyBoardingOtp(pool.id, dispatched.dispatch.boardingOtp, user.id);
   assert.equal(started.status, 200);
   assert.equal(started.data.trip.stage, 'IN_TRIP');
 
-  // Share link
   const shared = createTripShare(pool.id, user.id);
   assert.equal(shared.status, 200);
   assert.match(shared.data.shareUrl, /arrivo\.app\/track\//);
 
-  // Trigger SOS & verify Admin sees and resolves it
   const sos = triggerSosAlert(pool.id, 'Test SOS alert', user);
   assert.equal(sos.status, 201);
   assert.equal(sos.data.incident.status, 'ACTIVE');
 
-  // Advance stops to completion
   let cur = started.data;
   for (let i = 0; i < cur.stops.length; i++) {
     cur = advanceTripProgress(pool.id, user.id).data;
   }
   assert.equal(cur.trip.stage, 'COMPLETED');
 
-  // Payment & GST invoice
   const paid = payPoolShare(pool.id, 'upi', user);
   assert.equal(paid.status, 200);
   assert.equal(paid.data.payment.status, 'PAID');
   assert.match(paid.data.payment.receiptId, /^INV-/);
 
-  // Admin Ops overview + Flight DB add + Resolve SOS
+  const admin = signInUser({ identifier: 'admin@arrivo.app', password: 'admin123' }).data;
+  assert.equal(admin.role, 'admin');
+
   const overview = getAdminOverview();
   assert.equal(overview.metrics.activeSosCount, 1);
   assert.ok(overview.metrics.totalRevenue > 0);
-  assert.ok(overview.flights.length >= 35);
 
   const addedFlight = adminAddOrUpdateFlight({
     flightNumber: 'AI-999',

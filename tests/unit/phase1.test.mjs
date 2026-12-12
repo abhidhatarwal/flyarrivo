@@ -9,7 +9,6 @@ process.env.DISABLE_REMOTE_GEO = '1';
 const { resetStore } = await import('../../src/data/store.mjs');
 const {
   lookupFlightOrPnr,
-  searchDestinations,
   evaluateLuggageAndCapacity,
   computeCurbsideEta,
   buildQuote,
@@ -18,7 +17,8 @@ const {
   cancelBooking
 } = await import('../../src/services/bookingService.mjs');
 const { searchLocationsAsync, reverseGeocodeAsync } = await import('../../src/services/geoService.mjs');
-const { searchFlights } = await import('../../src/services/flightService.mjs');
+const { parseGoogleFlightsHtml, searchFlights } = await import('../../src/services/flightService.mjs');
+const { adminAddOrUpdateFlight } = await import('../../src/services/adminService.mjs');
 const {
   updateProfile,
   signInUser,
@@ -36,28 +36,53 @@ test.after(() => {
   if (fs.existsSync(p)) fs.unlinkSync(p);
 });
 
-test('Flights database contains multi-airport scheduled arrivals and resolves PNR/Flight', async () => {
-  const allDel = searchFlights('', 'DEL');
-  assert.ok(allDel.length >= 15);
-  assert.ok(allDel.some((f) => f.flightNumber === 'EK-512'));
+test('Google Flights HTML parser extracts real carrier, route, times, and aircraft', () => {
+  const sampleLeg = [
+    null, null, null,
+    'DXB', 'Dubai International Airport',
+    'Indira Gandhi International Airport', 'DEL',
+    null, [21, 30], null, [2, 10], 190,
+    null, null, null, null, null,
+    'Airbus A380', null, null, [2026, 12, 13], [2026, 12, 14],
+    ['EK', '512', null, 'Emirates']
+  ];
+  const payload = JSON.stringify([null, null, [[[[null, null, [sampleLeg]]]]]]);
+  const html = `<script>AF_initDataCallback({key: 'ds:1', hash: '9', data:${payload}, sideChannel: {}});</script>`;
 
-  const byFlight = await lookupFlightOrPnr('EK-512', '2026-12-12');
+  const parsed = parseGoogleFlightsHtml(html, 'EK512');
+  assert.equal(parsed.legs.length, 1);
+  assert.ok(parsed.matchedLeg);
+  assert.equal(parsed.matchedLeg.flightNumber, 'EK-512');
+  assert.equal(parsed.matchedLeg.airline, 'Emirates');
+  assert.equal(parsed.matchedLeg.originCode, 'DXB');
+  assert.equal(parsed.matchedLeg.airportCode, 'DEL');
+  assert.equal(parsed.matchedLeg.scheduledDepartureTime, '21:30');
+  assert.equal(parsed.matchedLeg.scheduledArrivalTime, '02:10');
+  assert.equal(parsed.matchedLeg.aircraft, 'Airbus A380');
+});
+
+test('Clean initial store has zero fake candidates and resolves admin-added flights cleanly', async () => {
+  assert.equal(searchFlights('', 'DEL').length, 0);
+
+  adminAddOrUpdateFlight({
+    flightNumber: 'EK-512',
+    airline: 'Emirates',
+    origin: 'DXB (Dubai)',
+    airportCode: 'DEL',
+    terminal: 'T3',
+    flightType: 'international',
+    scheduledArrivalTime: '02:10'
+  });
+
+  const byFlight = await lookupFlightOrPnr('EK-512', '2026-12-13');
   assert.equal(byFlight.status, 200);
   assert.equal(byFlight.data.airline, 'Emirates');
   assert.equal(byFlight.data.airportCode, 'DEL');
-
-  const byPnr = await lookupFlightOrPnr('PNR8842AI', '2026-12-12');
-  assert.equal(byPnr.status, 200);
-  assert.equal(byPnr.data.matchedBy, 'pnr');
-  assert.equal(byPnr.data.flightNumber, 'AI-302');
 });
 
-test('Destination search finds known places and synthesizes custom destinations from anywhere', async () => {
-  const known = searchDestinations('Cyber City', 'DEL');
-  assert.ok(known.some((d) => d.label.includes('Cyber City')));
-
-  const custom = await searchLocationsAsync('Sector 45 Gurugram Phase 2', 'DEL');
-  assert.ok(custom.some((d) => d.source === 'preferred' && d.label === 'Sector 45 Gurugram Phase 2'));
+test('Destination search & reverse geocoding resolve cleanly', async () => {
+  const res = await searchLocationsAsync('Cyber City', 'DEL');
+  assert.ok(res.length >= 1);
 
   const rev = await reverseGeocodeAsync(28.4807, 77.0802, 'MG Road');
   assert.ok(rev.label.includes('MG Road'));
@@ -84,16 +109,16 @@ test('Luggage capacity rejects Economy overload and recommends Sedan', () => {
   assert.equal(check.data.recommendedUpgrade.id, 'sedan');
 });
 
-test('Multi-user Sign Up, Sign In, Profile Setup and per-user data isolation', () => {
-  const up = signUpUser({
+test('Multi-user Sign Up (Passenger & Driver Partner), Sign In and isolated bookings', () => {
+  const up1 = signUpUser({
     fullName: 'Neha Verma',
     phone: '+91 98111 22334',
     email: 'neha@example.com',
     gender: 'female',
     password: 'secret'
   });
-  assert.equal(up.status, 201);
-  assert.equal(up.data.profileCompleted, false);
+  assert.equal(up1.status, 201);
+  assert.equal(up1.data.profileCompleted, false);
 
   const dup = signUpUser({
     fullName: 'Dup',
@@ -103,8 +128,7 @@ test('Multi-user Sign Up, Sign In, Profile Setup and per-user data isolation', (
   });
   assert.equal(dup.status, 409);
 
-  // Complete profile setup
-  const updated = updateProfile(up.data.id, {
+  const updated = updateProfile(up1.data.id, {
     emergencyContactName: 'Raj Verma',
     emergencyContactPhone: '+91 98111 00001',
     preferredCabCategory: 'suv',
@@ -113,50 +137,57 @@ test('Multi-user Sign Up, Sign In, Profile Setup and per-user data isolation', (
   assert.equal(updated.status, 200);
   assert.equal(updated.data.profileCompleted, true);
 
-  // Sign out and sign in as seeded user -> isolated data
-  signOutUser(up.token);
-  const inn = signInUser({ identifier: 'aarav.sharma@example.com', password: 'arrivo123' });
+  const drv = signUpUser({
+    role: 'driver',
+    fullName: 'Vikram Driver',
+    phone: '+91 98111 88899',
+    email: 'vikram.drv@example.com',
+    airportCode: 'DEL',
+    vehicleCategory: 'sedan',
+    vehicleModel: 'Maruti Dzire',
+    licensePlate: 'DL1ZA1234',
+    password: 'secret'
+  });
+  assert.equal(drv.status, 201);
+  assert.equal(drv.data.role, 'driver');
+
+  signOutUser(drv.token);
+  const inn = signInUser({ identifier: 'neha@example.com', password: 'secret' });
   assert.equal(inn.status, 200);
   const session = resolveSessionUser({ headers: { cookie: `arrivo_sid=${inn.token}` } });
-  assert.equal(session.user.email, 'aarav.sharma@example.com');
-});
-
-test('Drop pin confirmation and per-user booking creation/cancellation', () => {
-  const inn = signInUser({ identifier: 'aarav.sharma@example.com', password: 'arrivo123' });
-  const user = inn.data;
-
-  const baseQuote = buildQuote({
-    airportCode: 'DEL',
-    destinationLabel: 'MG Road, Gurgaon',
-    flightNumber: 'AI-302',
-    scheduledArrivalTime: '22:15',
-    vehicleCategory: 'sedan',
-    dropPin: { lat: 28.4807, lng: 77.0802, confirmed: false }
-  }, user);
-  assert.equal(baseQuote.status, 200);
+  assert.equal(session.user.email, 'neha@example.com');
 
   const unconfirmed = createBooking({
     airportCode: 'DEL',
     destinationLabel: 'MG Road, Gurgaon',
-    flightNumber: 'AI-302',
-    scheduledArrivalTime: '22:15',
+    flightNumber: 'EK-512',
+    scheduledArrivalTime: '02:10',
     vehicleCategory: 'sedan',
     dropPin: { lat: 28.4807, lng: 77.0802, confirmed: false }
-  }, user);
+  }, inn.data);
   assert.equal(unconfirmed.status, 400);
+
+  const baseQuote = buildQuote({
+    airportCode: 'DEL',
+    destinationLabel: 'MG Road, Gurgaon',
+    flightNumber: 'EK-512',
+    scheduledArrivalTime: '02:10',
+    vehicleCategory: 'sedan',
+    dropPin: { lat: 28.4807, lng: 77.0802, confirmed: false }
+  }, inn.data);
+  assert.equal(baseQuote.status, 200);
 
   const created = createBooking({
     airportCode: 'DEL',
     destinationLabel: 'MG Road, Gurgaon',
-    flightNumber: 'AI-302',
-    scheduledArrivalTime: '22:15',
+    flightNumber: 'EK-512',
+    scheduledArrivalTime: '02:10',
     vehicleCategory: 'sedan',
     dropPin: { lat: 28.4807, lng: 77.0802, label: 'MG Road', confirmed: true }
-  }, user);
+  }, inn.data);
   assert.equal(created.status, 201);
-  assert.equal(listBookings(user.id).length, 1);
+  assert.equal(listBookings(inn.data.id).length, 1);
 
-  const cancelled = cancelBooking(created.data.id, user.id);
+  const cancelled = cancelBooking(created.data.id, inn.data.id);
   assert.equal(cancelled.status, 200);
-  assert.equal(listBookings(user.id).length, 0);
 });

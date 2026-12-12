@@ -8,7 +8,7 @@ import {
 } from '../data/catalog.mjs';
 import { readStore, writeStore } from '../data/store.mjs';
 import { synthesizeCustomPlace } from './geoService.mjs';
-import { lookupFlightOrPnrAsync } from './flightService.mjs';
+import { getAirportMetadata, lookupFlightOrPnrAsync } from './flightService.mjs';
 import { evaluateCorporatePolicyForEmail } from './b2bService.mjs';
 
 function addMinutesToTime(hhmm, minutesToAdd) {
@@ -205,7 +205,21 @@ export function buildQuote(payload = {}, user = null) {
   const store = readStore();
   const profile = user || store.users[0];
 
-  const airport = AIRPORTS.find((a) => a.code === payload.airportCode) || AIRPORTS[0];
+  const reqCode = String(payload.airportCode || '').trim().toUpperCase();
+  const cachedOrKnown = (reqCode ? getAirportMetadata(reqCode) : null) || AIRPORTS.find((a) => a.code === reqCode);
+  const airport =
+    cachedOrKnown ||
+    (reqCode && Number.isFinite(Number(payload.airportLat ?? payload.areaLat))
+      ? {
+          code: reqCode,
+          name: payload.airportName || `${reqCode} International Airport`,
+          city: payload.airportCity || reqCode,
+          terminals: [payload.terminal || 'T1'],
+          lat: Number(payload.airportLat ?? payload.areaLat),
+          lng: Number(payload.airportLng ?? payload.areaLng)
+        }
+      : AIRPORTS[0]);
+
   const destination = resolveDestination(payload, airport);
   if (!destination) {
     return { error: 'Please select or enter a destination.', status: 400 };
@@ -213,17 +227,17 @@ export function buildQuote(payload = {}, user = null) {
 
   const flightNumber = String(payload.flightNumber || '').trim().toUpperCase();
   if (!flightNumber) {
-    return { error: 'Flight number or PNR is required.', status: 400 };
+    return { error: 'Flight number is required.', status: 400 };
   }
 
-  const scheduledArrivalTime = String(payload.scheduledArrivalTime || '22:15').trim();
+  const scheduledArrivalTime = String(payload.scheduledArrivalTime || '').trim();
   if (!/^\d{2}:\d{2}$/.test(scheduledArrivalTime)) {
     return { error: 'Valid scheduled arrival time (HH:MM) is required.', status: 400 };
   }
 
   const capacityCheck = evaluateLuggageAndCapacity({
     passengers: payload.passengers ?? 1,
-    luggage: payload.luggage || { cabin: 1, checkin: 0, oversized: 0 },
+    luggage: payload.luggage || { cabin: 0, checkin: 0, oversized: 0 },
     vehicleCategory: payload.vehicleCategory || 'sedan'
   });
 
@@ -264,8 +278,11 @@ export function buildQuote(payload = {}, user = null) {
     confirmed: Boolean(payload.dropPin?.confirmed)
   };
 
-  const rawKm = haversineKm(airport.lat, airport.lng, dropPin.lat, dropPin.lng) * 1.25;
-  const distanceKm = Math.max(4, Math.min(85, rawKm));
+  const rawKm =
+    Number.isFinite(airport?.lat) && Number.isFinite(airport?.lng)
+      ? haversineKm(airport.lat, airport.lng, dropPin.lat, dropPin.lng) * 1.25
+      : 14;
+  const distanceKm = Math.max(4, Math.min(85, Number.isFinite(rawKm) ? rawKm : 14));
 
   const fare = computeUpfrontFare({
     distanceKm,
@@ -399,7 +416,9 @@ export function cancelBooking(bookingId, userId = null, isAdmin = false) {
   }
   const [removed] = store.bookings.splice(idx, 1);
   if (Array.isArray(store.pools)) {
-    store.pools = store.pools.filter((p) => p.primaryBookingId !== bookingId);
+    store.pools = store.pools.filter(
+      (p) => p.primaryBookingId !== bookingId && !(p.memberBookingIds || []).includes(bookingId)
+    );
   }
   writeStore(store);
   return { status: 200, data: { cancelled: removed } };

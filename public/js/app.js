@@ -10,6 +10,7 @@ let googleMarker = null;
 let poolMap = null;
 let poolLayerGroup = null;
 let searchDebounceTimer = null;
+let flightSearchDebounceTimer = null;
 
 function formatInr(amount) {
   return `₹${Number(amount).toLocaleString('en-IN')}`;
@@ -157,7 +158,7 @@ function renderProfile() {
   el('profile-wait').value = String(p.maxWaitMinutes || 20);
   el('profile-payment').value = p.preferredPaymentMethod || 'upi';
   el('profile-corp-email').value = p.corporateEmail || '';
-  el('profile-solo-default').checked = p.defaultSoloFallback !== false;
+  el('profile-solo-default').checked = Boolean(p.defaultSoloFallback);
 
   renderSavedPlaces();
 }
@@ -168,7 +169,7 @@ function applyProfileDefaultsToBooking() {
   if (p.preferredCabCategory) {
     appState.form.vehicleCategory = p.preferredCabCategory;
   }
-  appState.form.soloFallbackConsent = p.defaultSoloFallback !== false;
+  appState.form.soloFallbackConsent = Boolean(p.defaultSoloFallback);
   appState.form.womenOnly = Boolean(p.womenOnlyPreferred && p.kycVerified);
   el('solo-fallback-toggle').checked = appState.form.soloFallbackConsent;
   el('women-only-toggle').checked = appState.form.womenOnly;
@@ -295,6 +296,10 @@ function sourceLabel(source) {
 
 async function openDestinationSuggestions(query) {
   const menu = el('destination-results');
+  if (!String(query || '').trim() || String(query).trim().length < 2) {
+    menu.classList.add('hidden');
+    return;
+  }
   const results = await api
     .searchDestinations(query, appState.form.airportCode)
     .then((r) => r.results)
@@ -548,9 +553,88 @@ function renderPage2() {
 
 const PLANE_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`;
 
+function applyMatchedFlight(info) {
+  appState.form.flightNumber = info.flightNumber;
+  appState.form.pnr = info.pnr || null;
+  appState.form.airportCode = info.airportCode;
+  appState.form.airportName = info.airportName || '';
+  appState.form.airportCity = info.airportCity || '';
+  appState.form.airportLat = Number.isFinite(Number(info.airportLat)) ? Number(info.airportLat) : null;
+  appState.form.airportLng = Number.isFinite(Number(info.airportLng)) ? Number(info.airportLng) : null;
+  appState.form.terminal = info.terminal || 'T3';
+  appState.form.flightType = info.flightType || 'international';
+  appState.form.scheduledArrivalTime = info.scheduledArrivalTime;
+  appState.form.travelDate = info.travelDate || el('travel-date').value;
+  appState.form.googleFlightsUrl = info.googleFlightsUrl || '';
+
+  if (el('flight-query').value.trim() !== info.flightNumber) {
+    el('flight-query').value = info.flightNumber;
+  }
+
+  const hint = el('flight-resolved-pill');
+  hint.classList.remove('hidden', 'error');
+  const timeText = info.scheduledDepartureTime
+    ? `${info.scheduledDepartureTime} → ${info.scheduledArrivalTime}`
+    : info.scheduledArrivalTime;
+  const gfLinkHtml = info.googleFlightsUrl
+    ? `<a class="gf-link" href="${info.googleFlightsUrl}" target="_blank" rel="noopener">Google Flights ↗</a>`
+    : '';
+  hint.innerHTML = `${info.airline} · ${info.airportCode} ${appState.form.terminal} · ${timeText} ${gfLinkHtml}`;
+  el('flight-results').classList.add('hidden');
+  el('page1-error').classList.add('hidden');
+  refreshQuote();
+}
+
+async function openFlightSuggestions(query) {
+  const menu = el('flight-results');
+  const clean = String(query || '').trim();
+  if (clean.length < 2) {
+    menu.classList.add('hidden');
+    return;
+  }
+  const date = el('travel-date').value;
+  const res = await api.searchFlights(clean, '', date).catch(() => ({ flights: [] }));
+  const items = res.flights || [];
+  if (items.length === 0) {
+    menu.classList.add('hidden');
+    return;
+  }
+
+  menu.innerHTML = items
+    .map(
+      (f, idx) => `
+      <button type="button" class="autocomplete-item" data-gf-idx="${idx}" data-testid="flight-option-${idx}">
+        <div>
+          <strong>${f.flightNumber} · ${f.airline}</strong>
+          <small style="display:block;">${f.origin || ''} → ${f.airportCode} · Arrives ${f.scheduledArrivalTime}${f.aircraft ? ` · ${f.aircraft}` : ''}</small>
+        </div>
+        <span class="source-badge">${f.source === 'google_flights' ? 'Google Flights' : 'Live'}</span>
+      </button>
+    `
+    )
+    .join('');
+
+  menu.classList.remove('hidden');
+  menu.querySelectorAll('[data-gf-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const picked = items[Number(btn.getAttribute('data-gf-idx'))];
+      if (picked) applyMatchedFlight(picked);
+    });
+  });
+}
+
 function renderPoolMap(pool) {
   if (!window.L || !pool) return;
-  const airport = appState.catalog.airports.find((a) => a.code === pool.airportCode);
+  const matchedCatalog = appState.catalog.airports.find((a) => a.code === pool.airportCode);
+  const airport =
+    matchedCatalog ||
+    (Number.isFinite(pool.meetupPoint?.pickupLat)
+      ? {
+          code: pool.airportCode,
+          lat: pool.meetupPoint.pickupLat,
+          lng: pool.meetupPoint.pickupLng
+        }
+      : null);
   if (!airport) return;
 
   if (!poolMap) {
@@ -651,22 +735,25 @@ function renderPoolPage() {
 
   el('pool-id-badge').textContent = pool.id;
   const isMatched = pool.status === 'POOL_MATCHED';
+  const isWaiting = pool.status === 'WAITING_FOR_POOL';
   el('pool-status-pill').textContent = isMatched
     ? `Pool Matched · ${pool.stops.length} Riders`
-    : 'Solo Fallback Protected';
+    : isWaiting
+      ? 'Open Pool · Waiting for Co-Passengers'
+      : 'Solo Fallback Protected';
   el('pool-night-pill').classList.toggle('hidden', !pool.isNightArrival);
   el('pool-women-pill').classList.toggle('hidden', !pool.womenOnly);
 
   el('pool-headline').textContent = isMatched
     ? `${pool.vehicleName} Pool Arranged (${pool.airportCode} ${pool.terminal})`
-    : `${pool.vehicleName} Reserved with Max Fare Cap`;
+    : `${pool.vehicleName} Reserved (${pool.airportCode} ${pool.terminal})`;
 
   el('pool-tiers-row').innerHTML =
     pool.priorityTiersMatched.length > 0
       ? pool.priorityTiersMatched
           .map((t) => `<span class="tier-chip">Tier ${t.tier}: ${t.label}</span>`)
           .join('')
-      : `<span class="tier-chip">No overlap within wait window · Solo price protected</span>`;
+      : `<span class="tier-chip">Waiting for matching co-passenger bookings on ${pool.airportCode}</span>`;
 
   el('pool-seats-stat').textContent = `${pool.seatsUsed}/${pool.maxSeats}`;
   el('pool-luggage-stat').textContent = `${pool.luggageUsed}/${pool.maxLuggageScore}`;
@@ -730,6 +817,12 @@ function renderPoolPage() {
     el('driver-vehicle').textContent = `${d.vehicleModel} · ${d.tripsCompleted} trips`;
     el('driver-plate').textContent = `${d.licensePlate} · ${d.phoneMasked}`;
     el('boarding-otp-display').textContent = d.boardingOtp;
+  } else {
+    el('driver-name').textContent = 'Awaiting Online Driver';
+    el('driver-rating').textContent = '5.0';
+    el('driver-vehicle').textContent = 'Open pickup request broadcast to Drivers';
+    el('driver-plate').textContent = 'PIN appears when a Driver accepts';
+    el('boarding-otp-display').textContent = '----';
   }
 
   const tripBar = el('live-trip-bar');
@@ -1066,23 +1159,36 @@ function renderDriverPortal() {
 
           <div class="driver-actions-row">
             ${
-              !arrivedAtBay
-                ? `<button type="button" class="btn btn-navy" data-drv-bay="${p.id}" data-testid="drv-bay-${p.id}">Arrive at ${p.meetupPoint.bay}</button>`
-                : `<span class="status-pill confirmed">At Pickup Bay</span>`
-            }
-            ${
-              !otpVerified
-                ? `<input type="text" class="input-control" style="max-width:140px;" placeholder="OTP (${p.dispatch?.boardingOtp || '----'})" data-drv-otp-input="${p.id}" data-testid="drv-otp-input-${p.id}" />
-                   <button type="button" class="btn btn-gold" data-drv-board="${p.id}" data-testid="drv-board-${p.id}">Verify OTP &amp; Board</button>`
-                : stage !== 'COMPLETED'
-                ? `<button type="button" class="btn btn-gold" data-drv-drop="${p.id}" data-testid="drv-drop-${p.id}">Complete Next Drop</button>`
-                : `<span class="status-pill confirmed">All Stops Completed</span>`
+              !p.dispatch
+                ? `<button type="button" class="btn btn-gold" data-drv-accept="${p.id}" data-testid="drv-accept-${p.id}">Accept Ride &amp; Dispatch</button>`
+                : `
+                  ${
+                    !arrivedAtBay
+                      ? `<button type="button" class="btn btn-navy" data-drv-bay="${p.id}" data-testid="drv-bay-${p.id}">Arrive at ${p.meetupPoint.bay}</button>`
+                      : `<span class="status-pill confirmed">At Pickup Bay</span>`
+                  }
+                  ${
+                    !otpVerified
+                      ? `<input type="text" class="input-control" style="max-width:140px;" placeholder="OTP (${p.dispatch?.boardingOtp || '----'})" data-drv-otp-input="${p.id}" data-testid="drv-otp-input-${p.id}" />
+                         <button type="button" class="btn btn-gold" data-drv-board="${p.id}" data-testid="drv-board-${p.id}">Verify OTP &amp; Board</button>`
+                      : stage !== 'COMPLETED'
+                      ? `<button type="button" class="btn btn-gold" data-drv-drop="${p.id}" data-testid="drv-drop-${p.id}">Complete Next Drop</button>`
+                      : `<span class="status-pill confirmed">All Stops Completed</span>`
+                  }
+                `
             }
           </div>
         </div>
       `;
     })
     .join('');
+
+  list.querySelectorAll('[data-drv-accept]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.driverAcceptPool(btn.getAttribute('data-drv-accept'));
+      await loadAndRenderDriver();
+    });
+  });
 
   list.querySelectorAll('[data-drv-bay]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -1195,7 +1301,7 @@ async function syncUserDataAfterAuth() {
 async function refreshQuote() {
   el('page1-error').classList.add('hidden');
   el('booking-error').classList.add('hidden');
-  if (!appState.form.flightNumber || !appState.form.destinationLabel) {
+  if (!appState.form.flightNumber || !appState.form.scheduledArrivalTime || !appState.form.destinationLabel) {
     return;
   }
   try {
@@ -1222,17 +1328,7 @@ async function performFlightLookup(queryInput) {
   }
   try {
     const info = await api.lookupFlight(query, date);
-    appState.form.flightNumber = info.flightNumber;
-    appState.form.pnr = info.pnr || null;
-    appState.form.airportCode = info.airportCode;
-    appState.form.terminal = info.terminal;
-    appState.form.flightType = info.flightType;
-    appState.form.scheduledArrivalTime = info.scheduledArrivalTime;
-    appState.form.travelDate = info.travelDate;
-
-    hint.classList.remove('hidden', 'error');
-    hint.textContent = `${info.airline} · ${info.airportCode} ${info.terminal} · ${info.scheduledArrivalTime}`;
-    await refreshQuote();
+    applyMatchedFlight(info);
     return true;
   } catch (err) {
     hint.classList.remove('hidden');
@@ -1292,6 +1388,7 @@ function wireEvents() {
   el('top-get-started-btn').addEventListener('click', () => navigateToProtected(1));
   el('hero-get-started-btn').addEventListener('click', () => navigateToProtected(1));
   el('hero-book-btn').addEventListener('click', () => navigateToProtected(1));
+  el('home-concierge-btn')?.addEventListener('click', () => navigateToProtected(1));
   el('open-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
   el('open-admin-btn').addEventListener('click', () => setPage('admin'));
   el('open-driver-btn').addEventListener('click', () => setPage('driver'));
@@ -1328,21 +1425,34 @@ function wireEvents() {
     }
   });
 
+  el('signup-role').addEventListener('change', (e) => {
+    const isDriver = e.target.value === 'driver';
+    el('signup-driver-fields').classList.toggle('hidden', !isDriver);
+    el('signup-vehicle-model').required = isDriver;
+    el('signup-license-plate').required = isDriver;
+  });
+
   el('signup-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = el('signup-error');
     errEl.classList.add('hidden');
     try {
+      const role = el('signup-role').value;
       appState.profile = await api.signUp({
+        role,
         fullName: el('signup-name').value,
         phone: el('signup-phone').value,
         email: el('signup-email').value,
         gender: el('signup-gender').value,
+        airportCode: el('signup-airport').value,
+        vehicleCategory: el('signup-vehicle-cat').value,
+        vehicleModel: el('signup-vehicle-model').value,
+        licensePlate: el('signup-license-plate').value,
         password: el('signup-password').value
       });
-      appState.needsProfileSetup = true;
+      appState.needsProfileSetup = role !== 'driver';
       await syncUserDataAfterAuth();
-      setPage('profile');
+      setPage(role === 'driver' ? 'driver' : 'profile');
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
@@ -1428,14 +1538,16 @@ function wireEvents() {
   });
 
   el('lookup-btn').addEventListener('click', () => performFlightLookup());
+  el('flight-query').addEventListener('input', (e) => {
+    const val = e.target.value;
+    clearTimeout(flightSearchDebounceTimer);
+    flightSearchDebounceTimer = setTimeout(() => openFlightSuggestions(val), 280);
+  });
   el('flight-query').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       performFlightLookup();
     }
-  });
-  el('flight-query').addEventListener('blur', () => {
-    if (el('flight-query').value.trim()) performFlightLookup();
   });
 
   el('travel-date').addEventListener('change', (e) => {
@@ -1455,6 +1567,7 @@ function wireEvents() {
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.autocomplete-wrap')) {
       el('destination-results').classList.add('hidden');
+      el('flight-results').classList.add('hidden');
     }
   });
 
@@ -1490,17 +1603,22 @@ function wireEvents() {
     errEl.classList.add('hidden');
 
     if (!el('flight-query').value.trim()) {
-      errEl.textContent = 'Please enter your Flight Number or PNR.';
+      errEl.textContent = 'Please search and select a flight from Google Flights.';
       errEl.classList.remove('hidden');
       return;
     }
 
-    const okFlight = await performFlightLookup();
-    if (!okFlight) return;
+    if (
+      !appState.form.flightNumber ||
+      el('flight-query').value.trim().toUpperCase() !== appState.form.flightNumber.toUpperCase()
+    ) {
+      const okFlight = await performFlightLookup();
+      if (!okFlight) return;
+    }
 
     const destVal = el('destination-search').value.trim();
     if (!destVal) {
-      errEl.textContent = 'Please enter your destination.';
+      errEl.textContent = 'Please enter your drop destination.';
       errEl.classList.remove('hidden');
       return;
     }
@@ -1511,8 +1629,16 @@ function wireEvents() {
         const best = matches.find((m) => m.label.toLowerCase() === destVal.toLowerCase()) || matches[0];
         selectDestination(best);
       } else {
-        appState.form.destinationLabel = destVal;
+        errEl.textContent = 'Could not locate that address on the map. Please pick a suggested address.';
+        errEl.classList.remove('hidden');
+        return;
       }
+    }
+
+    if (!Number.isFinite(appState.form.areaLat) || !Number.isFinite(appState.form.areaLng)) {
+      errEl.textContent = 'Please select a valid geocoded destination from the suggestions.';
+      errEl.classList.remove('hidden');
+      return;
     }
 
     await refreshQuote();

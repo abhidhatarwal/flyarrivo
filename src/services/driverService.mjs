@@ -1,5 +1,5 @@
 import { readStore, writeStore } from '../data/store.mjs';
-import { advanceTripProgress, verifyBoardingOtp } from './dispatchService.mjs';
+import { advanceTripProgress, assignDriverToPool, verifyBoardingOtp } from './dispatchService.mjs';
 
 export function getDriverQueue(driverUser) {
   const store = readStore();
@@ -7,29 +7,42 @@ export function getDriverQueue(driverUser) {
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
   );
 
-  const assignedToMe = pools.filter(
-    (p) => p.dispatch?.driverId === driverUser?.driverId
-  );
-  const fleetPools = pools.filter(
-    (p) => p.dispatch?.driverId !== driverUser?.driverId
+  const myDriverId = driverUser?.driverId || driverUser?.id;
+  const assignedToMe = pools.filter((p) => p.dispatch?.driverId === myDriverId);
+  const waitingPools = pools.filter((p) => !p.dispatch);
+  const otherFleetPools = pools.filter(
+    (p) => p.dispatch && p.dispatch.driverId !== myDriverId
   );
 
   return {
     driver: {
-      id: driverUser?.driverId || 'DRV-101',
-      name: driverUser?.fullName || 'Rajesh Kumar',
-      email: driverUser?.email || 'driver@arrivo.app'
+      id: myDriverId || 'DRV',
+      name: driverUser?.fullName || 'Driver Partner',
+      email: driverUser?.email || '',
+      vehicleModel: driverUser?.vehicleModel || '',
+      licensePlate: driverUser?.licensePlate || ''
     },
-    assignedPools: [...assignedToMe, ...fleetPools],
+    assignedPools: [...assignedToMe, ...waitingPools, ...otherFleetPools],
     flightDelays: store.flightDelays || {}
   };
+}
+
+export function driverAcceptPool(poolId, driverUser) {
+  const store = readStore();
+  const pool = store.pools.find((p) => p.id === poolId);
+  if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
+  if (pool.dispatch) return { status: 200, data: pool };
+  const userRecord = store.users.find((u) => u.id === driverUser?.id) || driverUser;
+  assignDriverToPool(pool, userRecord, store);
+  writeStore(store);
+  return { status: 200, data: pool };
 }
 
 export function driverArriveAtBay(poolId) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
-  if (!pool.dispatch) return { error: 'Cab is not dispatched yet.', status: 400 };
+  if (!pool.dispatch) return { error: 'Cab has not been accepted/dispatched yet.', status: 400 };
 
   pool.dispatch.arrivedAtBay = true;
   pool.dispatch.arrivedAtBayAt = new Date().toISOString();

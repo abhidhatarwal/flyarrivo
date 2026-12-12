@@ -16,40 +16,11 @@ export function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(check, 'hex'));
 }
 
-const SEED_PASS_USER = hashPassword('arrivo123', 'seeduser1');
 const SEED_PASS_ADMIN = hashPassword('admin123', 'seedadmin');
-const SEED_PASS_DRIVER = hashPassword('driver123', 'seeddriver');
 
-function createSeedUsers() {
+function createBootstrapUsers() {
   const now = new Date().toISOString();
   return [
-    {
-      id: 'usr-primary',
-      role: 'passenger',
-      fullName: 'Aarav Sharma',
-      phone: '+91 98100 44210',
-      email: 'aarav.sharma@example.com',
-      passwordHash: SEED_PASS_USER,
-      gender: 'prefer_not_to_say',
-      profileCompleted: true,
-      kycVerified: true,
-      kycMethod: 'DigiLocker + PNR Match',
-      womenOnlyPreferred: false,
-      emergencyContactName: 'Meera Sharma',
-      emergencyContactPhone: '+91 98100 99112',
-      autoShareNightTrips: true,
-      preferredCabCategory: 'sedan',
-      maxWaitMinutes: 20,
-      defaultSoloFallback: true,
-      preferredPaymentMethod: 'upi',
-      corporateEmail: '',
-      savedPlaces: [
-        { id: 'sp-home', label: 'Home · MG Road, Gurgaon', address: 'MG Road, Gurgaon' },
-        { id: 'sp-work', label: 'Work · Cyber City, Gurgaon', address: 'Cyber City, Gurgaon' }
-      ],
-      createdAt: now,
-      updatedAt: now
-    },
     {
       id: 'usr-admin',
       role: 'admin',
@@ -60,35 +31,10 @@ function createSeedUsers() {
       gender: 'prefer_not_to_say',
       profileCompleted: true,
       kycVerified: true,
-      kycMethod: 'Internal Admin Verified',
+      kycMethod: 'System Administrator',
       womenOnlyPreferred: false,
-      emergencyContactName: 'Arrivo Safety Desk',
-      emergencyContactPhone: '+91 1800 112 911',
-      autoShareNightTrips: true,
-      preferredCabCategory: 'sedan',
-      maxWaitMinutes: 20,
-      defaultSoloFallback: true,
-      preferredPaymentMethod: 'corporate',
-      corporateEmail: 'ops@arrivo.app',
-      savedPlaces: [],
-      createdAt: now,
-      updatedAt: now
-    },
-    {
-      id: 'usr-driver',
-      role: 'driver',
-      driverId: 'DRV-101',
-      fullName: 'Rajesh Kumar',
-      phone: '+91 98100 77412',
-      email: 'driver@arrivo.app',
-      passwordHash: SEED_PASS_DRIVER,
-      gender: 'male',
-      profileCompleted: true,
-      kycVerified: true,
-      kycMethod: 'Commercial DL + Police Verified',
-      womenOnlyPreferred: false,
-      emergencyContactName: 'Fleet Dispatch',
-      emergencyContactPhone: '+91 1800 112 911',
+      emergencyContactName: '',
+      emergencyContactPhone: '',
       autoShareNightTrips: true,
       preferredCabCategory: 'sedan',
       maxWaitMinutes: 20,
@@ -102,165 +48,20 @@ function createSeedUsers() {
   ];
 }
 
-function createSeedCandidates() {
-  return [
-    {
-      id: 'CAND-ROHAN-AI302',
-      isCandidate: true,
-      passenger: { id: 'usr-c1', fullName: 'Rohan Verma', kycVerified: true, gender: 'male' },
-      flightNumber: 'AI-302',
-      flightStatus: 'Landed · Baggage Belt 4',
-      flightType: 'international',
-      airportCode: 'DEL',
-      terminal: 'T3',
-      scheduledArrivalTime: '22:15',
-      delayMinutes: 0,
-      curbsideReadyTime: '22:58',
-      destinationLabel: 'Cyber City, Gurgaon',
-      corridorId: 'gurgaon',
-      dropPin: { lat: 28.495, lng: 77.089, label: 'Cyber City, Gurgaon', confirmed: true },
-      passengers: 1,
-      luggage: { cabin: 1, checkin: 1, oversized: 0 },
-      totalLuggageScore: 3,
-      vehicleCategory: 'sedan',
-      maxWaitMinutes: 25,
-      womenOnly: false
-    },
-    {
-      id: 'CAND-ANANYA-AI302',
-      isCandidate: true,
-      passenger: { id: 'usr-c2', fullName: 'Ananya Kapoor', kycVerified: true, gender: 'female' },
-      flightNumber: 'AI-302',
-      flightStatus: 'Landed · Walking to Exit',
-      flightType: 'international',
-      airportCode: 'DEL',
-      terminal: 'T3',
-      scheduledArrivalTime: '22:15',
-      delayMinutes: 0,
-      curbsideReadyTime: '22:40',
-      destinationLabel: 'Golf Course Road, Gurgaon',
-      corridorId: 'gurgaon',
-      dropPin: { lat: 28.4595, lng: 77.099, label: 'Golf Course Road, Gurgaon', confirmed: true },
-      passengers: 1,
-      luggage: { cabin: 1, checkin: 0, oversized: 0 },
-      totalLuggageScore: 1,
-      vehicleCategory: 'sedan',
-      maxWaitMinutes: 25,
-      womenOnly: false
-    },
-    {
-      id: 'CAND-NEHA-AI302-W',
-      isCandidate: true,
-      passenger: { id: 'usr-c3', fullName: 'Neha Singh', kycVerified: true, gender: 'female' },
-      flightNumber: 'AI-302',
-      flightStatus: 'Landed · Baggage Belt 4',
-      flightType: 'international',
-      airportCode: 'DEL',
-      terminal: 'T3',
-      scheduledArrivalTime: '22:15',
-      delayMinutes: 0,
-      curbsideReadyTime: '22:58',
-      destinationLabel: 'Cyber City, Gurgaon',
-      corridorId: 'gurgaon',
-      dropPin: { lat: 28.494, lng: 77.088, label: 'DLF CyberHub, Gurgaon', confirmed: true },
-      passengers: 1,
-      luggage: { cabin: 1, checkin: 1, oversized: 0 },
-      totalLuggageScore: 3,
-      vehicleCategory: 'sedan',
-      maxWaitMinutes: 25,
-      womenOnly: true
-    },
-    {
-      id: 'CAND-MEERA-6E214-W',
-      isCandidate: true,
-      passenger: { id: 'usr-c4', fullName: 'Meera Joshi', kycVerified: true, gender: 'female' },
-      flightNumber: '6E-214',
-      flightStatus: 'On Approach · On Time',
-      flightType: 'domestic',
-      airportCode: 'DEL',
-      terminal: 'T1',
-      scheduledArrivalTime: '22:30',
-      delayMinutes: 0,
-      curbsideReadyTime: '22:58',
-      destinationLabel: 'Golf Course Road, Gurgaon',
-      corridorId: 'gurgaon',
-      dropPin: { lat: 28.461, lng: 77.097, label: 'Golf Course Road, Gurgaon', confirmed: true },
-      passengers: 1,
-      luggage: { cabin: 1, checkin: 1, oversized: 0 },
-      totalLuggageScore: 3,
-      vehicleCategory: 'sedan',
-      maxWaitMinutes: 30,
-      womenOnly: true
-    },
-    {
-      id: 'CAND-KABIR-UK835',
-      isCandidate: true,
-      passenger: { id: 'usr-c5', fullName: 'Kabir Malhotra', kycVerified: true, gender: 'male' },
-      flightNumber: 'UK-835',
-      flightStatus: 'In Flight · On Time',
-      flightType: 'domestic',
-      airportCode: 'DEL',
-      terminal: 'T3',
-      scheduledArrivalTime: '22:40',
-      delayMinutes: 0,
-      curbsideReadyTime: '22:50',
-      destinationLabel: 'MG Road, Gurgaon',
-      corridorId: 'gurgaon',
-      dropPin: { lat: 28.4807, lng: 77.0802, label: 'MG Road, Gurgaon', confirmed: true },
-      passengers: 1,
-      luggage: { cabin: 1, checkin: 0, oversized: 0 },
-      totalLuggageScore: 1,
-      vehicleCategory: 'sedan',
-      maxWaitMinutes: 25,
-      womenOnly: false
-    },
-    {
-      id: 'CAND-DEV-AI804',
-      isCandidate: true,
-      passenger: { id: 'usr-c6', fullName: 'Dev Patel', kycVerified: true, gender: 'male' },
-      flightNumber: 'AI-804',
-      flightStatus: 'Landed · Immigration',
-      flightType: 'international',
-      airportCode: 'BOM',
-      terminal: 'T2',
-      scheduledArrivalTime: '21:50',
-      delayMinutes: 0,
-      curbsideReadyTime: '22:33',
-      destinationLabel: 'Bandra Kurla Complex (BKC)',
-      corridorId: 'bandra-south',
-      dropPin: { lat: 19.0652, lng: 72.8686, label: 'BKC, Mumbai', confirmed: true },
-      passengers: 1,
-      luggage: { cabin: 1, checkin: 1, oversized: 0 },
-      totalLuggageScore: 3,
-      vehicleCategory: 'sedan',
-      maxWaitMinutes: 25,
-      womenOnly: false
-    }
-  ];
-}
-
 function createInitialState() {
   return {
-    users: createSeedUsers(),
+    users: createBootstrapUsers(),
     sessions: {},
     bookings: [],
     pools: [],
     customFlights: [],
+    airportsCache: {},
     flightDelays: {},
     sosIncidents: [],
     complaints: [],
-    corporatePolicies: [
-      {
-        id: 'corp-acme',
-        companyName: 'Acme Corp India',
-        domain: 'acme.com',
-        minCabCategory: 'sedan',
-        enforceWomenOnlyAtNight: true,
-        consolidatedBilling: true
-      }
-    ],
+    corporatePolicies: [],
     b2bDispatches: [],
-    poolCandidates: createSeedCandidates()
+    poolCandidates: []
   };
 }
 
@@ -291,17 +92,15 @@ export function readStore() {
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
       pools: Array.isArray(parsed.pools) ? parsed.pools : [],
       customFlights: Array.isArray(parsed.customFlights) ? parsed.customFlights : [],
-      flightDelays: parsed.flightDelays && typeof parsed.flightDelays === 'object' ? parsed.flightDelays : {},
+      airportsCache:
+        parsed.airportsCache && typeof parsed.airportsCache === 'object' ? parsed.airportsCache : {},
+      flightDelays:
+        parsed.flightDelays && typeof parsed.flightDelays === 'object' ? parsed.flightDelays : {},
       sosIncidents: Array.isArray(parsed.sosIncidents) ? parsed.sosIncidents : [],
       complaints: Array.isArray(parsed.complaints) ? parsed.complaints : [],
-      corporatePolicies: Array.isArray(parsed.corporatePolicies)
-        ? parsed.corporatePolicies
-        : base.corporatePolicies,
+      corporatePolicies: Array.isArray(parsed.corporatePolicies) ? parsed.corporatePolicies : [],
       b2bDispatches: Array.isArray(parsed.b2bDispatches) ? parsed.b2bDispatches : [],
-      poolCandidates:
-        Array.isArray(parsed.poolCandidates) && parsed.poolCandidates.length > 0
-          ? parsed.poolCandidates
-          : base.poolCandidates
+      poolCandidates: []
     };
   } catch {
     const initial = createInitialState();

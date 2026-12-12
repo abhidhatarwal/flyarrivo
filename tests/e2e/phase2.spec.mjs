@@ -1,41 +1,97 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phase 2 — AI Pool, Pickup Countdown, Navigation Toggle & Flight Status (Non-Headless)', () => {
+test.describe('Arrivo Phase 2 — Real Co-Passenger Pooling, Pickup Countdown & Nav Toggle (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
+
+    await request.post('/api/auth/signin', {
+      data: { identifier: 'admin@arrivo.app', password: 'admin123' }
+    });
+    await request.post('/api/admin/flights', {
+      data: {
+        flightNumber: 'EK-512',
+        airline: 'Emirates',
+        origin: 'DXB (Dubai)',
+        airportCode: 'DEL',
+        terminal: 'T3',
+        flightType: 'international',
+        scheduledArrivalTime: '02:10'
+      }
+    });
+    await request.post('/api/auth/signout');
+
+    // Real Passenger 1 signs up and books EK-512 -> Cyber City, Gurgaon
+    await request.post('/api/auth/signup', {
+      data: {
+        fullName: 'Ananya Kapoor',
+        phone: '+91 98100 11111',
+        email: 'ananya@example.com',
+        gender: 'female',
+        password: 'pass1'
+      }
+    });
+    const b1 = await request.post('/api/bookings', {
+      data: {
+        airportCode: 'DEL',
+        terminal: 'T3',
+        flightNumber: 'EK-512',
+        flightType: 'international',
+        scheduledArrivalTime: '02:10',
+        destinationLabel: 'Cyber City, Gurgaon',
+        areaLat: 28.495,
+        areaLng: 77.089,
+        dropPin: { lat: 28.495, lng: 77.089, label: 'Cyber City, Gurgaon', confirmed: true },
+        passengers: 1,
+        luggage: { cabin: 1, checkin: 1, oversized: 0 },
+        vehicleCategory: 'sedan',
+        womenOnly: false
+      }
+    });
+    const b1Data = await b1.json();
+    await request.post('/api/pools/match', { data: { bookingId: b1Data.id } });
+    await request.post('/api/auth/signout');
   });
 
-  test('Shows pickup point, minutes left, co-passenger flight statuses, and toggles map between Ride Route and Pickup Navigation', async ({ page }) => {
+  test('Second real traveler matches live with first traveler, views pickup countdown & toggles map navigation', async ({ page }) => {
     await page.goto('/');
 
-    // Home -> Book Ride -> Sign In with seeded user -> Page 1
+    // Real Passenger 2 signs up via UI -> Profile Setup -> Book Ride
     await page.getByTestId('hero-book-btn').click();
     await expect(page.getByTestId('page-auth')).toBeVisible();
-    await page.getByTestId('signin-identifier-input').fill('aarav.sharma@example.com');
-    await page.getByTestId('signin-password-input').fill('arrivo123');
-    await page.getByTestId('signin-submit-btn').click();
-    await expect(page.getByTestId('page-1')).toBeVisible();
+    await page.getByTestId('tab-signup').click();
+    await page.getByTestId('signup-name-input').fill('Rohan Verma');
+    await page.getByTestId('signup-phone-input').fill('+91 98100 22222');
+    await page.getByTestId('signup-gender-select').selectOption('male');
+    await page.getByTestId('signup-email-input').fill('rohan@example.com');
+    await page.getByTestId('signup-password-input').fill('pass2');
+    await page.getByTestId('signup-submit-btn').click();
 
-    // Page 1: AI302 + MG Road
-    await page.getByTestId('flight-query-input').fill('AI302');
+    await expect(page.getByTestId('page-profile')).toBeVisible();
+    await page.getByTestId('save-profile-btn').click();
+
+    // Book Ride
+    await expect(page.getByTestId('page-1')).toBeVisible();
+    await page.getByTestId('flight-query-input').fill('EK-512');
     await page.getByTestId('lookup-btn').click();
+    await expect(page.getByTestId('flight-lookup-banner')).toContainText('Emirates');
     await page.getByTestId('destination-search-input').fill('MG Road, Gurgaon');
     await page.getByTestId('next-page-btn').click();
 
-    // Page 2: Drop confirm -> AI Pool
+    // Page 2: Drop confirm -> Live Pool
     await expect(page.getByTestId('page-2')).toBeVisible();
     await page.getByTestId('confirm-drop-btn').click();
     await page.getByTestId('confirm-booking-btn').click();
 
-    // Page 3: AI Pool
+    // Page 3: Real 2-Rider Pool Matched with Ananya K.
     await expect(page.getByTestId('page-3-pool')).toBeVisible();
+    await expect(page.getByTestId('pool-status-pill')).toContainText('2 Riders');
+    await expect(page.getByTestId('pool-stops-list')).toContainText('Ananya K.');
 
     await expect(page.getByTestId('pool-meetup-card')).toBeVisible();
     await expect(page.getByTestId('pickup-minutes-left')).toContainText('min left');
     await expect(page.getByTestId('pool-meetup-bay')).toContainText('Arrivo Smart Bay A4');
     await expect(page.getByTestId('stop-flight-status-1')).toBeVisible();
-    await expect(page.getByTestId('pool-stops-list')).toContainText('Landed');
 
     await expect(page.getByTestId('pool-map-title')).toHaveText('Your Shared Ride Route');
     await page.getByTestId('navigate-pickup-btn').click();

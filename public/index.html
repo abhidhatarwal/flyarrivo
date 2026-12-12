@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Arrivo — Royal Airport Cab Pooling</title>
+  <title>Arrivo | Airport Cab Pooling</title>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -95,14 +95,20 @@
     </aside>
 
     <main class="main-shell">
-      <!-- HOME PAGE -->
+      <!-- PREMIUM HOME PAGE (Royal Navy, Ivory & Champagne Gold, Zero Em-Dashes) -->
       <section id="page-home" data-testid="page-home">
         <div class="hero-band">
           <div class="hero-copy">
-            <div class="hero-pill">ROYAL AIRPORT CAB POOLING</div>
-            <h1>Land. Collect luggage.<br />Your shared cab awaits.</h1>
+            <div class="hero-pill">
+              <span class="hero-pill-dot" aria-hidden="true"></span>
+              <span>AIRPORT CHAUFFEUR POOLING</span>
+            </div>
+            <h1>
+              Land smoothly.<br />
+              <span class="hero-accent">Your shared cab awaits.</span>
+            </h1>
             <p class="hero-vision">
-              Arrivo matches verified flyers landing at the same airport and travelling along your route—pre-arranged before touchdown.
+              Arrivo syncs with live flights from Google Flights and matches verified flyers heading along the same airport corridor before touchdown.
             </p>
             <div class="hero-cta-row">
               <button id="hero-get-started-btn" type="button" class="btn-hero" data-testid="hero-get-started-btn">
@@ -121,39 +127,40 @@
               class="hero-photo"
               data-testid="hero-photo"
             />
+            <div class="hero-photo-overlay">
+              <span class="hero-photo-caption">Curbside Priority Pickup</span>
+              <span class="hero-photo-badge">Live Flight Sync</span>
+            </div>
           </div>
         </div>
 
         <div class="home-sections">
-          <div class="benefits-grid" data-testid="benefits-grid">
-            <article class="benefit-card b-navy">
-              <div class="benefit-icon">
-                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
-              </div>
-              <h3>Save up to 58%</h3>
-              <p>Split fares fairly with co-passengers along your corridor.</p>
-            </article>
-            <article class="benefit-card b-maroon">
-              <div class="benefit-icon">
-                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
-              </div>
-              <h3>Zero Queue Wait</h3>
-              <p>Pre-assigned around live touchdown &amp; baggage buffer.</p>
-            </article>
-            <article class="benefit-card b-gold">
-              <div class="benefit-icon">
-                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              </div>
-              <h3>Night Safety</h3>
-              <p>Verified riders, live sharing, SOS &amp; Women-Only pools.</p>
-            </article>
-            <article class="benefit-card b-slate">
-              <div class="benefit-icon">
-                <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2"/><circle cx="6.5" cy="16.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>
-              </div>
-              <h3>Economy to Luxury</h3>
-              <p>Guaranteed trunk space for every cabin &amp; check-in bag.</p>
-            </article>
+          <div>
+            <div class="section-eyebrow">Concierge Flow</div>
+            <h2 class="section-heading">Pre-arranged arrival mobility</h2>
+            <div class="experience-list" data-testid="benefits-grid">
+              <article class="exp-card">
+                <div class="exp-step">01</div>
+                <div class="exp-body">
+                  <h3>Live Google Flights Match</h3>
+                  <p>Look up any flight or route in real time to lock terminal arrival and curbside buffer windows.</p>
+                </div>
+              </article>
+              <article class="exp-card">
+                <div class="exp-step">02</div>
+                <div class="exp-body">
+                  <h3>Exact Map Pin &amp; Transparent Fare</h3>
+                  <p>Search any address worldwide, drop an exact pin, and review capacity-checked fares before booking.</p>
+                </div>
+              </article>
+              <article class="exp-card">
+                <div class="exp-step">03</div>
+                <div class="exp-body">
+                  <h3>Corridor Pooling &amp; 24/7 Safety</h3>
+                  <p>Share routes with verified travelers, opt into Women-Only pools, or keep 1-tap SOS on standby.</p>
+                </div>
+              </article>
+            </div>
           </div>
 
           <div class="showcase-grid">
@@ -165,9 +172,9 @@
                 data-testid="showcase-photo-1"
               />
               <div class="showcase-body">
-                <span class="showcase-tag">Smart Corridor Matching</span>
-                <h3>Same Flight or Nearby Landing</h3>
-                <p>Share along sequential corridor stops with minimal detour.</p>
+                <span class="showcase-tag">Corridor Intelligence</span>
+                <h3>Aligned Flights, Minimal Detour</h3>
+                <p>Sequential drop routing groups travelers heading toward nearby neighborhoods.</p>
               </div>
             </article>
 
@@ -179,11 +186,19 @@
                 data-testid="showcase-photo-2"
               />
               <div class="showcase-body">
-                <span class="showcase-tag maroon">24/7 Verified Trust</span>
+                <span class="showcase-tag sapphire">Night Arrival Shield</span>
                 <h3>Built for Late-Night Arrivals</h3>
-                <p>Verified co-passengers, private addresses, and 1-tap SOS.</p>
+                <p>Driver PIN verification, live trip share links, and direct safety support.</p>
               </div>
             </article>
+          </div>
+
+          <div class="home-concierge-cta">
+            <h3>Ready for your next arrival?</h3>
+            <p>Search your live flight schedule and reserve your shared or solo airport cab in minutes.</p>
+            <button id="home-concierge-btn" type="button" class="btn-hero" data-testid="home-concierge-btn">
+              Check Live Flight &amp; Fare
+            </button>
           </div>
         </div>
       </section>
@@ -215,15 +230,14 @@
 
           <form id="signup-form" class="stack-fields hidden" data-testid="signup-form">
             <h1 class="page-title">Create your account</h1>
-            <p class="subtle">Quick signup before your profile setup.</p>
-            <label class="field">
-              <span>Full Name</span>
-              <input id="signup-name" type="text" class="input-control" placeholder="Priya Nair" required data-testid="signup-name-input" />
-            </label>
+            <p class="subtle">Register as a Passenger or Driver Partner.</p>
             <div class="grid-2">
               <label class="field">
-                <span>Phone</span>
-                <input id="signup-phone" type="text" class="input-control" placeholder="+91 98200 11223" required data-testid="signup-phone-input" />
+                <span>Account Type</span>
+                <select id="signup-role" class="input-control" data-testid="signup-role-select">
+                  <option value="passenger">Passenger</option>
+                  <option value="driver">Driver Partner</option>
+                </select>
               </label>
               <label class="field">
                 <span>Gender</span>
@@ -236,16 +250,53 @@
               </label>
             </div>
             <label class="field">
-              <span>Email</span>
-              <input id="signup-email" type="email" class="input-control" placeholder="priya@example.com" required data-testid="signup-email-input" />
+              <span>Full Name</span>
+              <input id="signup-name" type="text" class="input-control" placeholder="Your full name" required data-testid="signup-name-input" />
             </label>
+            <div class="grid-2">
+              <label class="field">
+                <span>Phone</span>
+                <input id="signup-phone" type="text" class="input-control" placeholder="Mobile number" required data-testid="signup-phone-input" />
+              </label>
+              <label class="field">
+                <span>Email</span>
+                <input id="signup-email" type="email" class="input-control" placeholder="Email address" required data-testid="signup-email-input" />
+              </label>
+            </div>
+            <div id="signup-driver-fields" class="stack-fields hidden">
+              <div class="grid-2">
+                <label class="field">
+                  <span>Airport Hub (IATA)</span>
+                  <input id="signup-airport" type="text" class="input-control" placeholder="e.g. DEL, BOM, DXB" data-testid="signup-airport-input" />
+                </label>
+                <label class="field">
+                  <span>Cab Category</span>
+                  <select id="signup-vehicle-cat" class="input-control" data-testid="signup-vehicle-cat-select">
+                    <option value="sedan">Sedan</option>
+                    <option value="economy">Economy</option>
+                    <option value="suv">SUV</option>
+                    <option value="luxury">Luxury</option>
+                  </select>
+                </label>
+              </div>
+              <div class="grid-2">
+                <label class="field">
+                  <span>Vehicle Model</span>
+                  <input id="signup-vehicle-model" type="text" class="input-control" placeholder="e.g. Toyota Innova" data-testid="signup-vehicle-model-input" />
+                </label>
+                <label class="field">
+                  <span>License Plate</span>
+                  <input id="signup-license-plate" type="text" class="input-control" placeholder="Plate number" data-testid="signup-license-plate-input" />
+                </label>
+              </div>
+            </div>
             <label class="field">
               <span>Password</span>
               <input id="signup-password" type="password" class="input-control" placeholder="Min 4 characters" required data-testid="signup-password-input" />
             </label>
             <div id="signup-error" class="alert-error hidden" data-testid="signup-error"></div>
             <button type="submit" class="btn btn-gold btn-full" data-testid="signup-submit-btn">
-              Create Account &amp; Set Up Profile
+              Create Account &amp; Continue
             </button>
           </form>
         </div>
@@ -304,7 +355,7 @@
                 </div>
               </div>
             </div>
-            <button id="signout-btn" type="button" class="btn btn-maroon-outline sm" data-testid="signout-btn">Sign Out</button>
+            <button id="signout-btn" type="button" class="btn btn-navy-outline sm" data-testid="signout-btn">Sign Out</button>
           </div>
 
           <form id="profile-form" class="stack-page">
@@ -435,7 +486,7 @@
             <div class="hero-pill">ABOUT ARRIVO</div>
             <h1 class="page-title light">Pre-Arranged Airport Mobility</h1>
             <p class="subtle light" style="margin-top:6px;">
-              Arrivo connects travelers landing at the same airport who are heading in the same direction—delivering lower fares, faster terminal exits, and safer night commutes.
+              Arrivo connects travelers landing at the same airport who are heading in the same direction, delivering lower fares, faster terminal exits, and safer night commutes.
             </p>
           </div>
 
@@ -468,7 +519,7 @@
 
           <div class="card" data-testid="complaint-card">
             <h2 class="section-title">Raise a Complaint</h2>
-            <p class="subtle">Share an issue with a ride, driver, billing, or safety—our team responds within 30 minutes.</p>
+            <p class="subtle">Share an issue with a ride, driver, billing, or safety and our team will respond promptly.</p>
             <form id="complaint-form" class="stack-fields">
               <div class="grid-2">
                 <label class="field">
@@ -495,7 +546,7 @@
                 <textarea id="cmp-details" class="input-area" rows="3" placeholder="Tell us what happened..." required data-testid="cmp-details"></textarea>
               </label>
               <div id="cmp-feedback" class="feedback-msg hidden" data-testid="cmp-feedback"></div>
-              <button type="submit" class="btn btn-maroon btn-full" data-testid="cmp-submit-btn">
+              <button type="submit" class="btn btn-navy btn-full" data-testid="cmp-submit-btn">
                 Submit Complaint
               </button>
             </form>
@@ -517,18 +568,21 @@
 
           <div class="grid-2">
             <div class="field">
-              <label for="flight-query">Flight / PNR</label>
-              <div class="input-shell">
-                <input
-                  id="flight-query"
-                  type="text"
-                  placeholder="AI-302 / PNR"
-                  autocomplete="off"
-                  data-testid="flight-query-input"
-                />
-                <button id="lookup-btn" type="button" class="inline-action" data-testid="lookup-btn">
-                  Find
-                </button>
+              <label for="flight-query">Flight / Route (Google Flights)</label>
+              <div class="autocomplete-wrap">
+                <div class="input-shell">
+                  <input
+                    id="flight-query"
+                    type="text"
+                    placeholder="Flight (e.g. EK-512) or route"
+                    autocomplete="off"
+                    data-testid="flight-query-input"
+                  />
+                  <button id="lookup-btn" type="button" class="inline-action" data-testid="lookup-btn">
+                    Match
+                  </button>
+                </div>
+                <div id="flight-results" class="autocomplete-menu hidden" data-testid="flight-results"></div>
               </div>
               <div id="flight-resolved-pill" class="resolved-hint hidden" data-testid="flight-lookup-banner"></div>
             </div>
@@ -571,7 +625,7 @@
                   <span>Cabin</span>
                   <div class="mini-step">
                     <button type="button" class="step-btn-sm" data-target="cabin" data-delta="-1" data-testid="cabin-dec">−</button>
-                    <strong id="val-cabin" data-testid="cabin-value">1</strong>
+                    <strong id="val-cabin" data-testid="cabin-value">0</strong>
                     <button type="button" class="step-btn-sm" data-target="cabin" data-delta="1" data-testid="cabin-inc">+</button>
                   </div>
                 </div>
@@ -579,7 +633,7 @@
                   <span>Check-in</span>
                   <div class="mini-step">
                     <button type="button" class="step-btn-sm" data-target="checkin" data-delta="-1" data-testid="checkin-dec">−</button>
-                    <strong id="val-checkin" data-testid="checkin-value">1</strong>
+                    <strong id="val-checkin" data-testid="checkin-value">0</strong>
                     <button type="button" class="step-btn-sm" data-target="checkin" data-delta="1" data-testid="checkin-inc">+</button>
                   </div>
                 </div>
@@ -605,7 +659,7 @@
             <label class="switch-card">
               <span>Solo Fallback</span>
               <span class="switch-wrap">
-                <input id="solo-fallback-toggle" type="checkbox" class="switch-input" checked data-testid="solo-fallback-toggle" />
+                <input id="solo-fallback-toggle" type="checkbox" class="switch-input" data-testid="solo-fallback-toggle" />
                 <span class="switch-track"></span>
               </span>
             </label>

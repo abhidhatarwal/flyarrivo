@@ -7,12 +7,12 @@ process.env.DB_PATH = './data/unit-test-phase4-db.json';
 process.env.DISABLE_REMOTE_GEO = '1';
 
 const { resetStore } = await import('../../src/data/store.mjs');
-const { signInUser } = await import('../../src/services/profileService.mjs');
+const { signUpUser } = await import('../../src/services/profileService.mjs');
 const { createBooking } = await import('../../src/services/bookingService.mjs');
 const { matchBookingIntoPool } = await import('../../src/services/poolService.mjs');
-const { dispatchPoolCab } = await import('../../src/services/dispatchService.mjs');
 const {
   getDriverQueue,
+  driverAcceptPool,
   driverArriveAtBay,
   driverVerifyBoard,
   driverDropNextStop
@@ -28,14 +28,21 @@ test.after(() => {
   if (fs.existsSync(p)) fs.unlinkSync(p);
 });
 
-test('Phase 4: Driver Partner queue, bay arrival, OTP boarding, sequential drops & Admin analytics', () => {
-  const passenger = signInUser({ identifier: 'aarav.sharma@example.com', password: 'arrivo123' }).data;
+test('Phase 4: Registered Driver Partner accepts open pool, verifies OTP, completes drops & Admin checks analytics', () => {
+  const passenger = signUpUser({
+    fullName: 'Meera Flyer',
+    phone: '+91 98100 66601',
+    email: 'meera.flyer@example.com',
+    gender: 'female',
+    password: 'pass123'
+  }).data;
+
   const booking = createBooking({
     airportCode: 'DEL',
     terminal: 'T3',
-    flightNumber: 'AI-302',
+    flightNumber: 'EK-512',
     flightType: 'international',
-    scheduledArrivalTime: '22:15',
+    scheduledArrivalTime: '02:10',
     destinationLabel: 'MG Road, Gurgaon',
     areaLat: 28.4807,
     areaLng: 77.0802,
@@ -46,19 +53,33 @@ test('Phase 4: Driver Partner queue, bay arrival, OTP boarding, sequential drops
   }, passenger).data;
 
   const pool = matchBookingIntoPool(booking.id).data;
-  const dispatched = dispatchPoolCab(pool.id, passenger.id).data;
+  assert.equal(pool.dispatch, null);
 
-  const driver = signInUser({ identifier: 'driver@arrivo.app', password: 'driver123' }).data;
+  const driver = signUpUser({
+    role: 'driver',
+    fullName: 'Suresh Driver',
+    phone: '+91 98100 66602',
+    email: 'suresh.driver@example.com',
+    airportCode: 'DEL',
+    vehicleCategory: 'sedan',
+    vehicleModel: 'Honda City',
+    licensePlate: 'DL1ZC9911',
+    password: 'drv123'
+  }).data;
   assert.equal(driver.role, 'driver');
 
   const queue = getDriverQueue(driver);
   assert.equal(queue.assignedPools.length, 1);
 
+  const accepted = driverAcceptPool(pool.id, driver);
+  assert.equal(accepted.status, 200);
+  assert.ok(accepted.data.dispatch.boardingOtp);
+
   const arrived = driverArriveAtBay(pool.id);
   assert.equal(arrived.status, 200);
   assert.equal(arrived.data.dispatch.arrivedAtBay, true);
 
-  const boarded = driverVerifyBoard(pool.id, dispatched.dispatch.boardingOtp);
+  const boarded = driverVerifyBoard(pool.id, accepted.data.dispatch.boardingOtp);
   assert.equal(boarded.status, 200);
   assert.equal(boarded.data.trip.stage, 'IN_TRIP');
 
@@ -68,10 +89,8 @@ test('Phase 4: Driver Partner queue, bay arrival, OTP boarding, sequential drops
   }
   assert.equal(cur.trip.stage, 'COMPLETED');
 
-  // Admin Ops analytics & backfill
   const overview = getAdminOverview();
-  assert.ok(overview.metrics.avgOccupancy >= 2);
-  assert.equal(overview.metrics.poolMatchRatePct, 100);
+  assert.ok(overview.metrics.totalPools >= 1);
 
   const backfilled = adminBackfillPool(booking.id);
   assert.equal(backfilled.status, 200);

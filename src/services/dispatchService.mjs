@@ -1,41 +1,50 @@
 import crypto from 'node:crypto';
-import { DRIVERS } from '../data/catalog.mjs';
 import { readStore, writeStore } from '../data/store.mjs';
 
-function selectDriverForPool(pool) {
-  const airportDrivers = DRIVERS.filter((d) => d.airportCode === pool.airportCode);
-  const candidates = airportDrivers.length > 0 ? airportDrivers : DRIVERS;
-
-  if (pool.womenOnly) {
-    const female = candidates.find((d) => d.femaleDriver);
-    if (female) return female;
-  }
-
-  return (
-    candidates.find((d) => d.vehicleCategory === pool.vehicleCategory) ||
-    candidates[0]
-  );
+function buildDriverObject(user) {
+  if (!user) return null;
+  const maskedPhone = user.phone
+    ? String(user.phone).replace(/(\d{2})\d+(\d{3})/, '$1***$2')
+    : 'Verified Driver';
+  return {
+    id: user.driverId || user.id,
+    userId: user.id,
+    name: user.fullName,
+    phoneMasked: maskedPhone,
+    rating: user.rating || 5.0,
+    tripsCompleted: user.tripsCompleted || 0,
+    airportCode: user.airportCode || 'DEL',
+    vehicleCategory: user.vehicleCategory || 'sedan',
+    vehicleModel: user.vehicleModel || 'Verified Airport Cab',
+    licensePlate: user.licensePlate || 'Verified Plate',
+    verified: Boolean(user.kycVerified),
+    femaleDriver: Boolean(user.femaleDriver || user.gender === 'female')
+  };
 }
 
-export function dispatchPoolCab(poolId, userId = null, isAdmin = false) {
-  const store = readStore();
-  const pool = store.pools.find((p) => p.id === poolId);
-  if (!pool) {
-    return { error: `Pool ${poolId} not found.`, status: 404 };
-  }
-  if (!isAdmin && userId && pool.userId && pool.userId !== userId) {
-    return { error: 'Not authorized to access this pool.', status: 403 };
+function selectDriverForPool(pool, store) {
+  const registeredDrivers = (store.users || []).filter((u) => u.role === 'driver');
+  if (registeredDrivers.length === 0) return null;
+
+  const airportDrivers = registeredDrivers.filter((d) => d.airportCode === pool.airportCode);
+  const candidates = airportDrivers.length > 0 ? airportDrivers : registeredDrivers;
+
+  if (pool.womenOnly) {
+    const female = candidates.find((d) => d.femaleDriver || d.gender === 'female');
+    if (female) return buildDriverObject(female);
   }
 
-  if (pool.dispatch) {
-    return { status: 200, data: pool };
-  }
+  const catMatch = candidates.find((d) => d.vehicleCategory === pool.vehicleCategory) || candidates[0];
+  return buildDriverObject(catMatch);
+}
 
-  const driver = selectDriverForPool(pool);
-  const otp = String(Math.floor(1000 + Math.random() * 9000));
+export function assignDriverToPool(pool, driverUser, store) {
+  const driver = buildDriverObject(driverUser);
+  const otp = pool.dispatch?.boardingOtp || String(Math.floor(1000 + Math.random() * 9000));
 
   pool.dispatch = {
     driverId: driver.id,
+    driverUserId: driver.userId,
     driverName: driver.name,
     driverRating: driver.rating,
     tripsCompleted: driver.tripsCompleted,
@@ -58,14 +67,50 @@ export function dispatchPoolCab(poolId, userId = null, isAdmin = false) {
     ...(pool.events || []),
     {
       timestamp: new Date().toISOString(),
-      message: `Cab pre-assigned: ${driver.name} (${driver.vehicleModel} · ${driver.licensePlate})`
+      message: `Cab assigned: ${driver.name} (${driver.vehicleModel} · ${driver.licensePlate})`
     }
   ];
   pool.updatedAt = new Date().toISOString();
 
-  const booking = store.bookings.find((b) => b.id === pool.primaryBookingId);
-  if (booking) booking.status = 'CAB_DISPATCHED';
+  for (const b of store.bookings || []) {
+    if (b.id === pool.primaryBookingId || (pool.memberBookingIds || []).includes(b.id)) {
+      b.status = 'CAB_DISPATCHED';
+    }
+  }
+  return pool;
+}
 
+export function dispatchPoolCab(poolId, userId = null, isAdmin = false) {
+  const store = readStore();
+  const pool = store.pools.find((p) => p.id === poolId);
+  if (!pool) {
+    return { error: `Pool ${poolId} not found.`, status: 404 };
+  }
+  const hasAccess =
+    isAdmin ||
+    !userId ||
+    !pool.userId ||
+    pool.userId === userId ||
+    (pool.memberUserIds || []).includes(userId);
+  if (!hasAccess) {
+    return { error: 'Not authorized to access this pool.', status: 403 };
+  }
+
+  if (pool.dispatch) {
+    return { status: 200, data: pool };
+  }
+
+  const registeredDriver = selectDriverForPool(pool, store);
+  if (!registeredDriver) {
+    return {
+      error:
+        'No live Driver Partners are registered at this airport yet. Register a Driver Partner account to claim waiting pools in the Driver Portal.',
+      status: 409
+    };
+  }
+
+  const userRecord = store.users.find((u) => u.id === registeredDriver.userId);
+  assignDriverToPool(pool, userRecord, store);
   writeStore(store);
   return { status: 200, data: pool };
 }
@@ -74,7 +119,12 @@ export function verifyBoardingOtp(poolId, otpInput, userId = null) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
-  if (userId && pool.userId && pool.userId !== userId) {
+  if (
+    userId &&
+    pool.userId &&
+    pool.userId !== userId &&
+    !(pool.memberUserIds || []).includes(userId)
+  ) {
     return { error: 'Not authorized.', status: 403 };
   }
   if (!pool.dispatch) {
@@ -98,8 +148,11 @@ export function verifyBoardingOtp(poolId, otpInput, userId = null) {
   ];
   pool.updatedAt = new Date().toISOString();
 
-  const booking = store.bookings.find((b) => b.id === pool.primaryBookingId);
-  if (booking) booking.status = 'IN_TRIP';
+  for (const b of store.bookings || []) {
+    if (b.id === pool.primaryBookingId || (pool.memberBookingIds || []).includes(b.id)) {
+      b.status = 'IN_TRIP';
+    }
+  }
 
   writeStore(store);
   return { status: 200, data: pool };
@@ -109,7 +162,12 @@ export function advanceTripProgress(poolId, userId = null) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
-  if (userId && pool.userId && pool.userId !== userId) {
+  if (
+    userId &&
+    pool.userId &&
+    pool.userId !== userId &&
+    !(pool.memberUserIds || []).includes(userId)
+  ) {
     return { error: 'Not authorized.', status: 403 };
   }
   if (!pool.trip?.otpVerified) {
@@ -124,17 +182,21 @@ export function advanceTripProgress(poolId, userId = null) {
   pool.trip.stage = completed ? 'COMPLETED' : 'IN_TRIP';
   if (completed) {
     pool.trip.completedAt = new Date().toISOString();
-    const booking = store.bookings.find((b) => b.id === pool.primaryBookingId);
-    if (booking) booking.status = 'COMPLETED';
+    for (const b of store.bookings || []) {
+      if (b.id === pool.primaryBookingId || (pool.memberBookingIds || []).includes(b.id)) {
+        b.status = 'COMPLETED';
+      }
+    }
   }
 
+  const droppedStop = pool.stops[Math.min(nextStop - 2, totalStops - 1)];
   pool.events = [
     ...(pool.events || []),
     {
       timestamp: new Date().toISOString(),
       message: completed
-        ? 'All drop-offs completed safely.'
-        : `En route to Stop ${nextStop}: ${pool.stops[nextStop - 1]?.dropAreaLabel}`
+        ? 'All passengers dropped off safely · Trip completed.'
+        : `Completed drop stop #${nextStop - 1} (${droppedStop?.dropAreaLabel || 'Stop'}).`
     }
   ];
   pool.updatedAt = new Date().toISOString();
@@ -147,62 +209,69 @@ export function createTripShare(poolId, userId = null) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
-  if (userId && pool.userId && pool.userId !== userId) {
+  if (
+    userId &&
+    pool.userId &&
+    pool.userId !== userId &&
+    !(pool.memberUserIds || []).includes(userId)
+  ) {
     return { error: 'Not authorized.', status: 403 };
   }
 
-  const token = pool.trip?.shareToken || crypto.randomBytes(6).toString('hex');
-  const shareUrl = `https://arrivo.app/track/${token}`;
-  pool.trip = {
-    ...(pool.trip || {}),
-    shareToken: token,
-    shareUrl,
-    sharedAt: new Date().toISOString()
-  };
-  pool.events = [
-    ...(pool.events || []),
-    { timestamp: new Date().toISOString(), message: `Live trip tracking link generated (${shareUrl})` }
-  ];
-  pool.updatedAt = new Date().toISOString();
+  if (!pool.trip) pool.trip = {};
+  if (!pool.trip.shareToken) {
+    pool.trip.shareToken = crypto.randomBytes(4).toString('hex').toUpperCase();
+    pool.trip.shareUrl = `https://arrivo.app/track/${pool.trip.shareToken}`;
+    pool.events = [
+      ...(pool.events || []),
+      { timestamp: new Date().toISOString(), message: `Live trip sharing link activated (${pool.trip.shareUrl}).` }
+    ];
+    pool.updatedAt = new Date().toISOString();
+    writeStore(store);
+  }
 
-  writeStore(store);
-  return { status: 200, data: { shareUrl, pool } };
+  return { status: 200, data: { pool, shareUrl: pool.trip.shareUrl } };
 }
 
 export function triggerSosAlert(poolId, note = '', user = null) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
-  if (user && pool.userId && pool.userId !== user.id) {
+  if (
+    user &&
+    pool.userId &&
+    pool.userId !== user.id &&
+    !(pool.memberUserIds || []).includes(user.id)
+  ) {
     return { error: 'Not authorized.', status: 403 };
   }
 
+  const profile = user || store.users.find((u) => u.id === pool.userId) || store.users[0];
   const incident = {
     id: `SOS-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
     poolId: pool.id,
-    userId: user?.id || pool.userId,
-    passengerName: user?.fullName || 'Passenger',
-    passengerPhone: user?.phone || '',
-    emergencyContact: user?.emergencyContactName
-      ? `${user.emergencyContactName} (${user.emergencyContactPhone})`
-      : 'Safety Operations Desk',
-    flightNumber: pool.stops.find((s) => s.isPrimaryUser)?.flightNumber || '',
-    driverName: pool.dispatch?.driverName || 'Pre-Dispatch',
-    licensePlate: pool.dispatch?.licensePlate || 'Pending',
-    note: String(note || 'Emergency SOS triggered from live trip').trim(),
+    userId: profile?.id || null,
+    passengerName: profile?.fullName || 'Passenger',
+    emergencyContact: profile?.emergencyContactName
+      ? `${profile.emergencyContactName} (${profile.emergencyContactPhone})`
+      : 'Not specified',
+    airportCode: pool.airportCode,
+    note: String(note || 'Emergency SOS triggered from live trip console.').trim(),
     status: 'ACTIVE',
-    createdAt: new Date().toISOString(),
-    resolvedAt: null
+    createdAt: new Date().toISOString()
   };
 
   store.sosIncidents.unshift(incident);
   pool.events = [
     ...(pool.events || []),
-    { timestamp: new Date().toISOString(), message: `SOS Alert ${incident.id} escalated to 24/7 Safety Ops.` }
+    {
+      timestamp: new Date().toISOString(),
+      message: `EMERGENCY SOS ${incident.id} triggered · Escalated to Arrivo Safety Ops & ${incident.emergencyContact}.`
+    }
   ];
   pool.updatedAt = new Date().toISOString();
-
   writeStore(store);
+
   return { status: 201, data: { incident, pool } };
 }
 
@@ -210,46 +279,38 @@ export function payPoolShare(poolId, paymentMethod = 'upi', user = null) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
-  if (user && pool.userId && pool.userId !== user.id) {
+  if (
+    user &&
+    pool.userId &&
+    pool.userId !== user.id &&
+    !(pool.memberUserIds || []).includes(user.id)
+  ) {
     return { error: 'Not authorized.', status: 403 };
   }
 
-  const youStop = pool.stops.find((s) => s.isPrimaryUser) || pool.stops[0];
-  const booking = store.bookings.find((b) => b.id === pool.primaryBookingId);
-  const pooledShare = youStop?.fareShare || booking?.fare?.estimatedPool3Fare || 450;
-  const platformFee = 25;
-  const subtotal = pooledShare + platformFee;
-  const gst = Math.round(subtotal * 0.05);
-  const totalPaid = subtotal + gst;
-  const soloBenchmark = booking?.fare?.soloBenchmarkFare || totalPaid;
-  const savings = Math.max(0, soloBenchmark - totalPaid);
+  const myStop = pool.stops.find((s) => s.memberUserId === user?.id || s.isPrimaryUser) || pool.stops[0];
+  const amount = myStop?.fareShare || pool.totalPoolFare;
+  const gst = Math.round(amount * 0.05);
+  const totalPaid = amount + gst;
 
-  const receiptId = `INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   pool.payment = {
     status: 'PAID',
-    method: paymentMethod || user?.preferredPaymentMethod || 'upi',
-    receiptId,
-    pooledShare,
-    platformFee,
-    gst,
+    method: paymentMethod || 'upi',
+    baseShare: amount,
+    gstAmount: gst,
     totalPaid,
-    soloBenchmark,
-    savings,
-    corporateEmail: user?.corporateEmail || '',
+    receiptId: `INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
     paidAt: new Date().toISOString()
   };
-
-  if (booking) {
-    booking.paymentStatus = 'PAID';
-    booking.receiptId = receiptId;
-  }
-
   pool.events = [
     ...(pool.events || []),
-    { timestamp: new Date().toISOString(), message: `Payment ₹${totalPaid} settled (${pool.payment.method.toUpperCase()}) · Receipt ${receiptId}` }
+    {
+      timestamp: new Date().toISOString(),
+      message: `Fare settled via ${String(paymentMethod).toUpperCase()} · Receipt ${pool.payment.receiptId} (₹${totalPaid}).`
+    }
   ];
   pool.updatedAt = new Date().toISOString();
-
   writeStore(store);
+
   return { status: 200, data: pool };
 }

@@ -1,5 +1,3 @@
-import { SCHEDULED_FLIGHTS_DB, FLEET_DRIVERS } from './flightsCatalog.mjs';
-
 export const LUGGAGE_WEIGHTS = {
   cabin: 1,
   checkin: 2,
@@ -25,17 +23,10 @@ export const AIRPORTS = [
   { code: 'GOI', name: 'Goa International Airport', city: 'Goa', terminals: ['T1'], lat: 15.3808, lng: 73.8314 }
 ];
 
-export const FLIGHTS = SCHEDULED_FLIGHTS_DB;
-export const DRIVERS = FLEET_DRIVERS;
+export const FLIGHTS = [];
+export const DRIVERS = [];
 
-export const PNR_REGISTRY = {
-  PNR8842AI: { pnr: 'PNR8842AI', flightNumber: 'AI-302', passengerName: 'Aarav Sharma' },
-  PNR4419AI: { pnr: 'PNR4419AI', flightNumber: 'AI-302', passengerName: 'Priya Nair' },
-  PNR99216E: { pnr: 'PNR99216E', flightNumber: '6E-214', passengerName: 'Rohan Mehta' },
-  PNR7710UK: { pnr: 'PNR7710UK', flightNumber: 'UK-835', passengerName: 'Ananya Verma' },
-  PNR5120EK: { pnr: 'PNR5120EK', flightNumber: 'EK-512', passengerName: 'Kabir Malhotra' },
-  PNR6604SQ: { pnr: 'PNR6604SQ', flightNumber: 'SQ-406', passengerName: 'Neha Singh' }
-};
+export const PNR_REGISTRY = {};
 
 export const KNOWN_PLACES = [
   { id: 'del-gurgaon-cyber', airportCode: 'DEL', corridorId: 'gurgaon', label: 'Cyber City, Gurgaon', area: 'Gurugram, Haryana', lat: 28.495, lng: 77.089 },
