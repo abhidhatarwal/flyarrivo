@@ -9,7 +9,14 @@ import {
   VEHICLE_CATEGORIES
 } from './data/catalog.mjs';
 import { resetStore } from './data/store.mjs';
-import { getProfile, signInUser, signOutUser, signUpUser, updateProfile } from './services/profileService.mjs';
+import {
+  getProfileForRequest,
+  resolveSessionUser,
+  signInUser,
+  signOutUser,
+  signUpUser,
+  updateProfile
+} from './services/profileService.mjs';
 import {
   buildQuote,
   cancelBooking,
@@ -17,8 +24,38 @@ import {
   listBookings,
   lookupFlightOrPnr
 } from './services/bookingService.mjs';
+import { searchFlights } from './services/flightService.mjs';
 import { reverseGeocodeAsync, searchLocationsAsync } from './services/geoService.mjs';
-import { listPools, matchBookingIntoPool, simulateFlightDelay } from './services/poolService.mjs';
+import { listPools, matchBookingIntoPool } from './services/poolService.mjs';
+import {
+  advanceTripProgress,
+  createTripShare,
+  dispatchPoolCab,
+  payPoolShare,
+  triggerSosAlert,
+  verifyBoardingOtp
+} from './services/dispatchService.mjs';
+import {
+  adminAddOrUpdateFlight,
+  adminBackfillPool,
+  adminDispatchPool,
+  adminResolveSos,
+  adminToggleUserKyc,
+  adminUpdateFlightDelay,
+  getAdminOverview
+} from './services/adminService.mjs';
+import {
+  driverArriveAtBay,
+  driverDropNextStop,
+  driverVerifyBoard,
+  getDriverQueue
+} from './services/driverService.mjs';
+import {
+  createHotelConciergeTransfer,
+  getAirlineTransferOffer,
+  listCorporatePolicies,
+  upsertCorporatePolicy
+} from './services/b2bService.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,8 +74,11 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg'
 };
 
-function sendJson(res, statusCode, payload) {
-  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+function sendJson(res, statusCode, payload, extraHeaders = {}) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    ...extraHeaders
+  });
   res.end(JSON.stringify(payload));
 }
 
@@ -73,6 +113,35 @@ function serveFileFromDir(baseDir, reqSubPath, res, fallbackToIndex = false) {
   fs.createReadStream(resolved).pipe(res);
 }
 
+function requireUser(req, res) {
+  const { user } = resolveSessionUser(req);
+  if (!user) {
+    sendJson(res, 401, { error: 'Please sign in to continue.' });
+    return null;
+  }
+  return user;
+}
+
+function requireAdmin(req, res) {
+  const user = requireUser(req, res);
+  if (!user) return null;
+  if (user.role !== 'admin') {
+    sendJson(res, 403, { error: 'Admin access required.' });
+    return null;
+  }
+  return user;
+}
+
+function requireDriver(req, res) {
+  const user = requireUser(req, res);
+  if (!user) return null;
+  if (user.role !== 'driver' && user.role !== 'admin') {
+    sendJson(res, 403, { error: 'Driver partner access required.' });
+    return null;
+  }
+  return user;
+}
+
 export function createAppServer() {
   return http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
@@ -80,7 +149,7 @@ export function createAppServer() {
 
     try {
       if (pathname === '/api/health' && req.method === 'GET') {
-        sendJson(res, 200, { ok: true, service: 'arrivo', phase: 2 });
+        sendJson(res, 200, { ok: true, service: 'arrivo', phase: 5 });
         return;
       }
 
@@ -99,6 +168,81 @@ export function createAppServer() {
           vehicleCategories: VEHICLE_CATEGORIES,
           luggageWeights: LUGGAGE_WEIGHTS
         });
+        return;
+      }
+
+      // Auth Routes
+      if (pathname === '/api/auth/signin' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = signInUser(body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data, {
+          'Set-Cookie': `arrivo_sid=${result.token}; Path=/; HttpOnly; SameSite=Lax`
+        });
+        return;
+      }
+
+      if (pathname === '/api/auth/signup' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = signUpUser(body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data, {
+          'Set-Cookie': `arrivo_sid=${result.token}; Path=/; HttpOnly; SameSite=Lax`
+        });
+        return;
+      }
+
+      if (pathname === '/api/auth/signout' && req.method === 'POST') {
+        const { token } = resolveSessionUser(req);
+        const result = signOutUser(token);
+        sendJson(res, result.status, result.data, {
+          'Set-Cookie': 'arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
+        });
+        return;
+      }
+
+      // Profile
+      if (pathname === '/api/profile' && req.method === 'GET') {
+        sendJson(res, 200, getProfileForRequest(req));
+        return;
+      }
+
+      if (pathname === '/api/profile' && req.method === 'PUT') {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const body = await readJsonBody(req);
+        const result = updateProfile(user.id, body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      // Flights & Geo Search
+      if (pathname === '/api/flights/lookup' && req.method === 'GET') {
+        const query = url.searchParams.get('query') || '';
+        const date = url.searchParams.get('date') || '';
+        const result = await lookupFlightOrPnr(query, date);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/flights/search' && req.method === 'GET') {
+        const q = url.searchParams.get('q') || '';
+        const airportCode = url.searchParams.get('airportCode') || '';
+        sendJson(res, 200, { flights: searchFlights(q, airportCode) });
         return;
       }
 
@@ -123,65 +267,11 @@ export function createAppServer() {
         return;
       }
 
-      if (pathname === '/api/flights/lookup' && req.method === 'GET') {
-        const query = url.searchParams.get('query') || '';
-        const date = url.searchParams.get('date') || '';
-        const result = lookupFlightOrPnr(query, date);
-        if (result.error) {
-          sendJson(res, result.status, { error: result.error });
-          return;
-        }
-        sendJson(res, result.status, result.data);
-        return;
-      }
-
-      if (pathname === '/api/auth/signin' && req.method === 'POST') {
-        const body = await readJsonBody(req);
-        const result = signInUser(body);
-        if (result.error) {
-          sendJson(res, result.status, { error: result.error });
-          return;
-        }
-        sendJson(res, result.status, result.data);
-        return;
-      }
-
-      if (pathname === '/api/auth/signup' && req.method === 'POST') {
-        const body = await readJsonBody(req);
-        const result = signUpUser(body);
-        if (result.error) {
-          sendJson(res, result.status, { error: result.error });
-          return;
-        }
-        sendJson(res, result.status, result.data);
-        return;
-      }
-
-      if (pathname === '/api/auth/signout' && req.method === 'POST') {
-        const result = signOutUser();
-        sendJson(res, result.status, result.data);
-        return;
-      }
-
-      if (pathname === '/api/profile' && req.method === 'GET') {
-        sendJson(res, 200, getProfile());
-        return;
-      }
-
-      if (pathname === '/api/profile' && req.method === 'PUT') {
-        const body = await readJsonBody(req);
-        const result = updateProfile(body);
-        if (result.error) {
-          sendJson(res, result.status, { error: result.error });
-          return;
-        }
-        sendJson(res, result.status, result.data);
-        return;
-      }
-
+      // Bookings
       if (pathname === '/api/bookings/quote' && req.method === 'POST') {
+        const { user } = resolveSessionUser(req);
         const body = await readJsonBody(req);
-        const result = buildQuote(body);
+        const result = buildQuote(body, user);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
@@ -191,13 +281,20 @@ export function createAppServer() {
       }
 
       if (pathname === '/api/bookings' && req.method === 'GET') {
-        sendJson(res, 200, { bookings: listBookings() });
+        const { user } = resolveSessionUser(req);
+        if (!user) {
+          sendJson(res, 200, { bookings: [] });
+          return;
+        }
+        sendJson(res, 200, { bookings: listBookings(user.id) });
         return;
       }
 
       if (pathname === '/api/bookings' && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
         const body = await readJsonBody(req);
-        const result = createBooking(body);
+        const result = createBooking(body, user);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
@@ -207,8 +304,10 @@ export function createAppServer() {
       }
 
       if (pathname.startsWith('/api/bookings/') && req.method === 'DELETE') {
+        const user = requireUser(req, res);
+        if (!user) return;
         const id = decodeURIComponent(pathname.replace('/api/bookings/', ''));
-        const result = cancelBooking(id);
+        const result = cancelBooking(id, user.id, user.role === 'admin');
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
@@ -217,25 +316,223 @@ export function createAppServer() {
         return;
       }
 
+      // Pools (Phase 2) & Dispatch / Safety / Payment (Phase 3)
       if (pathname === '/api/pools' && req.method === 'GET') {
-        sendJson(res, 200, listPools());
+        const { user } = resolveSessionUser(req);
+        if (!user) {
+          sendJson(res, 200, { pools: [], flightDelays: {} });
+          return;
+        }
+        sendJson(res, 200, listPools(user.id));
         return;
       }
 
       if (pathname === '/api/pools/match' && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
         const body = await readJsonBody(req);
         const result = matchBookingIntoPool(body.bookingId);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
         }
+        // Automatically pre-assign cab before landing (Phase 3!)
+        const dispatched = dispatchPoolCab(result.data.id, user.id, user.role === 'admin');
+        sendJson(res, 200, dispatched.data || result.data);
+        return;
+      }
+
+      const poolActionMatch = /^\/api\/pools\/([^/]+)\/(dispatch|verify-otp|advance-trip|share|sos|pay)$/.exec(pathname);
+      if (poolActionMatch && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const poolId = decodeURIComponent(poolActionMatch[1]);
+        const action = poolActionMatch[2];
+        const body = await readJsonBody(req);
+
+        let result;
+        if (action === 'dispatch') {
+          result = dispatchPoolCab(poolId, user.id, user.role === 'admin');
+        } else if (action === 'verify-otp') {
+          result = verifyBoardingOtp(poolId, body.otp, user.id);
+        } else if (action === 'advance-trip') {
+          result = advanceTripProgress(poolId, user.id);
+        } else if (action === 'share') {
+          result = createTripShare(poolId, user.id);
+        } else if (action === 'sos') {
+          result = triggerSosAlert(poolId, body.note, user);
+        } else if (action === 'pay') {
+          result = payPoolShare(poolId, body.paymentMethod, user);
+        }
+
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
         sendJson(res, result.status, result.data);
         return;
       }
 
-      if (pathname === '/api/pools/simulate-delay' && req.method === 'POST') {
+      // Admin Operations Endpoints
+      if (pathname === '/api/admin/overview' && req.method === 'GET') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        sendJson(res, 200, getAdminOverview());
+        return;
+      }
+
+      const adminKycMatch = /^\/api\/admin\/users\/([^/]+)\/kyc$/.exec(pathname);
+      if (adminKycMatch && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
         const body = await readJsonBody(req);
-        const result = simulateFlightDelay(body.flightNumber, body.delayMinutes);
+        const result = adminToggleUserKyc(decodeURIComponent(adminKycMatch[1]), body.kycVerified);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/admin/flights' && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const body = await readJsonBody(req);
+        const result = adminAddOrUpdateFlight(body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/admin/flights/delay' && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const body = await readJsonBody(req);
+        const result = adminUpdateFlightDelay(body.flightNumber, body.delayMinutes);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      const adminDispatchMatch = /^\/api\/admin\/pools\/([^/]+)\/dispatch$/.exec(pathname);
+      if (adminDispatchMatch && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const result = adminDispatchPool(decodeURIComponent(adminDispatchMatch[1]));
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      const adminSosMatch = /^\/api\/admin\/sos\/([^/]+)\/resolve$/.exec(pathname);
+      if (adminSosMatch && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const result = adminResolveSos(decodeURIComponent(adminSosMatch[1]));
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      const adminBookDelMatch = /^\/api\/admin\/bookings\/([^/]+)$/.exec(pathname);
+      if (adminBookDelMatch && req.method === 'DELETE') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const result = cancelBooking(decodeURIComponent(adminBookDelMatch[1]), null, true);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      const adminBackfillMatch = /^\/api\/admin\/bookings\/([^/]+)\/backfill$/.exec(pathname);
+      if (adminBackfillMatch && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const result = adminBackfillPool(decodeURIComponent(adminBackfillMatch[1]));
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      // Phase 4: Driver Partner Portal Routes
+      if (pathname === '/api/driver/queue' && req.method === 'GET') {
+        const driver = requireDriver(req, res);
+        if (!driver) return;
+        sendJson(res, 200, getDriverQueue(driver));
+        return;
+      }
+
+      const driverActionMatch = /^\/api\/driver\/pools\/([^/]+)\/(arrive-bay|board|drop-next)$/.exec(pathname);
+      if (driverActionMatch && req.method === 'POST') {
+        const driver = requireDriver(req, res);
+        if (!driver) return;
+        const poolId = decodeURIComponent(driverActionMatch[1]);
+        const action = driverActionMatch[2];
+        const body = await readJsonBody(req);
+        let result;
+        if (action === 'arrive-bay') result = driverArriveAtBay(poolId);
+        else if (action === 'board') result = driverVerifyBoard(poolId, body.otp);
+        else if (action === 'drop-next') result = driverDropNextStop(poolId);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      // Phase 5: B2B Partnerships (Corporate, Airline/OTA, Hotel Concierge)
+      if (pathname === '/api/b2b/policies' && req.method === 'GET') {
+        sendJson(res, 200, { policies: listCorporatePolicies() });
+        return;
+      }
+
+      if (pathname === '/api/b2b/policies' && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const body = await readJsonBody(req);
+        const result = upsertCorporatePolicy(body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/b2b/airline-offer' && req.method === 'GET') {
+        const pnr = url.searchParams.get('pnr') || 'PNR8842AI';
+        const result = await getAirlineTransferOffer(pnr);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/b2b/hotel-dispatch' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = await createHotelConciergeTransfer(body);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
@@ -246,7 +543,9 @@ export function createAppServer() {
 
       if (pathname === '/api/test/reset' && req.method === 'POST') {
         const fresh = resetStore();
-        sendJson(res, 200, fresh);
+        sendJson(res, 200, { ok: true, users: fresh.users.length }, {
+          'Set-Cookie': 'arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
+        });
         return;
       }
 
@@ -279,6 +578,6 @@ if (isDirectRun) {
   const host = process.env.HOST || '127.0.0.1';
   const server = createAppServer();
   server.listen(port, host, () => {
-    console.log(`Arrivo Phase 1 server listening at http://${host}:${port}`);
+    console.log(`Arrivo Phase 3 server listening at http://${host}:${port}`);
   });
 }

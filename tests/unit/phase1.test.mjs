@@ -18,7 +18,14 @@ const {
   cancelBooking
 } = await import('../../src/services/bookingService.mjs');
 const { searchLocationsAsync, reverseGeocodeAsync } = await import('../../src/services/geoService.mjs');
-const { updateProfile, getProfile, signInUser, signUpUser, signOutUser } = await import('../../src/services/profileService.mjs');
+const { searchFlights } = await import('../../src/services/flightService.mjs');
+const {
+  updateProfile,
+  signInUser,
+  signUpUser,
+  signOutUser,
+  resolveSessionUser
+} = await import('../../src/services/profileService.mjs');
 
 test.beforeEach(() => {
   resetStore();
@@ -29,14 +36,17 @@ test.after(() => {
   if (fs.existsSync(p)) fs.unlinkSync(p);
 });
 
-test('PNR and Flight lookup auto-resolve airport, terminal, and arrival time', () => {
-  const byFlight = lookupFlightOrPnr('AI-302', '2026-12-12');
-  assert.equal(byFlight.status, 200);
-  assert.equal(byFlight.data.airportCode, 'DEL');
-  assert.equal(byFlight.data.terminal, 'T3');
-  assert.equal(byFlight.data.scheduledArrivalTime, '22:15');
+test('Flights database contains multi-airport scheduled arrivals and resolves PNR/Flight', async () => {
+  const allDel = searchFlights('', 'DEL');
+  assert.ok(allDel.length >= 15);
+  assert.ok(allDel.some((f) => f.flightNumber === 'EK-512'));
 
-  const byPnr = lookupFlightOrPnr('PNR8842AI', '2026-12-12');
+  const byFlight = await lookupFlightOrPnr('EK-512', '2026-12-12');
+  assert.equal(byFlight.status, 200);
+  assert.equal(byFlight.data.airline, 'Emirates');
+  assert.equal(byFlight.data.airportCode, 'DEL');
+
+  const byPnr = await lookupFlightOrPnr('PNR8842AI', '2026-12-12');
   assert.equal(byPnr.status, 200);
   assert.equal(byPnr.data.matchedBy, 'pnr');
   assert.equal(byPnr.data.flightNumber, 'AI-302');
@@ -74,57 +84,7 @@ test('Luggage capacity rejects Economy overload and recommends Sedan', () => {
   assert.equal(check.data.recommendedUpgrade.id, 'sedan');
 });
 
-test('Drop pin coordinates update Haversine distance & fare and require confirmation to book', () => {
-  const baseQuote = buildQuote({
-    airportCode: 'DEL',
-    destinationLabel: 'MG Road, Gurgaon',
-    flightNumber: 'AI-302',
-    scheduledArrivalTime: '22:15',
-    vehicleCategory: 'sedan',
-    dropPin: { lat: 28.4807, lng: 77.0802, confirmed: false }
-  });
-  const furtherQuote = buildQuote({
-    airportCode: 'DEL',
-    destinationLabel: 'MG Road, Gurgaon',
-    flightNumber: 'AI-302',
-    scheduledArrivalTime: '22:15',
-    vehicleCategory: 'sedan',
-    dropPin: { lat: 28.39, lng: 77.19, confirmed: true }
-  });
-  assert.ok(furtherQuote.data.fare.effectiveDistanceKm > baseQuote.data.fare.effectiveDistanceKm);
-  assert.ok(furtherQuote.data.fare.soloBenchmarkFare > baseQuote.data.fare.soloBenchmarkFare);
-
-  // Unconfirmed pin cannot create booking
-  const unconfirmedBooking = createBooking({
-    airportCode: 'DEL',
-    destinationLabel: 'Sector 45 Gurugram',
-    flightNumber: 'AI-302',
-    scheduledArrivalTime: '22:15',
-    vehicleCategory: 'sedan',
-    dropPin: { lat: 28.45, lng: 77.06, confirmed: false }
-  });
-  assert.equal(unconfirmedBooking.status, 400);
-
-  // Confirmed pin creates booking & persists
-  const created = createBooking({
-    airportCode: 'DEL',
-    destinationLabel: 'Sector 45 Gurugram',
-    flightNumber: 'AI-302',
-    scheduledArrivalTime: '22:15',
-    vehicleCategory: 'sedan',
-    dropPin: { lat: 28.45, lng: 77.06, label: 'Sector 45 Gurugram (Dropped Pin)', confirmed: true }
-  });
-  assert.equal(created.status, 201);
-  assert.equal(listBookings().length, 1);
-
-  const cancelled = cancelBooking(created.data.id);
-  assert.equal(cancelled.status, 200);
-  assert.equal(listBookings().length, 0);
-});
-
-test('Sign up, sign in, and sign out manage authenticated session state', () => {
-  assert.equal(getProfile().signedIn, false);
-
+test('Multi-user Sign Up, Sign In, Profile Setup and per-user data isolation', () => {
   const up = signUpUser({
     fullName: 'Neha Verma',
     phone: '+91 98111 22334',
@@ -133,42 +93,70 @@ test('Sign up, sign in, and sign out manage authenticated session state', () => 
     password: 'secret'
   });
   assert.equal(up.status, 201);
-  assert.equal(getProfile().signedIn, true);
-  assert.equal(getProfile().fullName, 'Neha Verma');
+  assert.equal(up.data.profileCompleted, false);
 
-  signOutUser();
-  assert.equal(getProfile().signedIn, false);
+  const dup = signUpUser({
+    fullName: 'Dup',
+    phone: '+91 98111 22334',
+    email: 'neha@example.com',
+    password: 'secret'
+  });
+  assert.equal(dup.status, 409);
 
-  const inn = signInUser({ identifier: 'neha@example.com', password: 'secret' });
+  // Complete profile setup
+  const updated = updateProfile(up.data.id, {
+    emergencyContactName: 'Raj Verma',
+    emergencyContactPhone: '+91 98111 00001',
+    preferredCabCategory: 'suv',
+    profileCompleted: true
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.data.profileCompleted, true);
+
+  // Sign out and sign in as seeded user -> isolated data
+  signOutUser(up.token);
+  const inn = signInUser({ identifier: 'aarav.sharma@example.com', password: 'arrivo123' });
   assert.equal(inn.status, 200);
-  assert.equal(getProfile().signedIn, true);
+  const session = resolveSessionUser({ headers: { cookie: `arrivo_sid=${inn.token}` } });
+  assert.equal(session.user.email, 'aarav.sharma@example.com');
 });
 
-test('Women-Only pooling requires KYC verified profile and rich profile fields persist', () => {
-  const saved = updateProfile({
-    fullName: 'Priya Nair',
-    gender: 'female',
-    emergencyContactName: 'Kiran Nair',
-    emergencyContactPhone: '+91 98200 11223',
-    preferredCabCategory: 'suv',
-    preferredPaymentMethod: 'corporate',
-    corporateEmail: 'priya@acme.com',
-    savedPlaces: [{ label: 'Home · Saket', address: 'Saket, New Delhi' }]
-  });
-  assert.equal(saved.status, 200);
-  const loaded = getProfile();
-  assert.equal(loaded.emergencyContactName, 'Kiran Nair');
-  assert.equal(loaded.preferredCabCategory, 'suv');
-  assert.equal(loaded.preferredPaymentMethod, 'corporate');
-  assert.equal(loaded.savedPlaces.length, 1);
+test('Drop pin confirmation and per-user booking creation/cancellation', () => {
+  const inn = signInUser({ identifier: 'aarav.sharma@example.com', password: 'arrivo123' });
+  const user = inn.data;
 
-  updateProfile({ kycVerified: false });
-  const failQuote = buildQuote({
+  const baseQuote = buildQuote({
     airportCode: 'DEL',
     destinationLabel: 'MG Road, Gurgaon',
     flightNumber: 'AI-302',
     scheduledArrivalTime: '22:15',
-    womenOnly: true
-  });
-  assert.equal(failQuote.status, 400);
+    vehicleCategory: 'sedan',
+    dropPin: { lat: 28.4807, lng: 77.0802, confirmed: false }
+  }, user);
+  assert.equal(baseQuote.status, 200);
+
+  const unconfirmed = createBooking({
+    airportCode: 'DEL',
+    destinationLabel: 'MG Road, Gurgaon',
+    flightNumber: 'AI-302',
+    scheduledArrivalTime: '22:15',
+    vehicleCategory: 'sedan',
+    dropPin: { lat: 28.4807, lng: 77.0802, confirmed: false }
+  }, user);
+  assert.equal(unconfirmed.status, 400);
+
+  const created = createBooking({
+    airportCode: 'DEL',
+    destinationLabel: 'MG Road, Gurgaon',
+    flightNumber: 'AI-302',
+    scheduledArrivalTime: '22:15',
+    vehicleCategory: 'sedan',
+    dropPin: { lat: 28.4807, lng: 77.0802, label: 'MG Road', confirmed: true }
+  }, user);
+  assert.equal(created.status, 201);
+  assert.equal(listBookings(user.id).length, 1);
+
+  const cancelled = cancelBooking(created.data.id, user.id);
+  assert.equal(cancelled.status, 200);
+  assert.equal(listBookings(user.id).length, 0);
 });

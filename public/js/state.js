@@ -1,7 +1,11 @@
 export const appState = {
   currentPage: 'home',
   postAuthTarget: 1,
+  needsProfileSetup: false,
   navigatingToPickup: false,
+  adminTab: 'pools',
+  adminData: null,
+  driverData: null,
   config: {
     googleMapsApiKey: null,
     mapMode: 'leaflet-google-tiles'
@@ -17,7 +21,6 @@ export const appState = {
   pools: [],
   activePool: null,
   quote: null,
-  lastConfirmedBooking: null,
   form: {
     pnr: null,
     flightNumber: '',

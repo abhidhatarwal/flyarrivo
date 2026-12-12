@@ -424,6 +424,7 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
 
   const pool = {
     id: previousPool?.id || `POOL-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+    userId: booking.userId || null,
     primaryBookingId: booking.id,
     status: members.length > 1 ? 'POOL_MATCHED' : 'SOLO_FALLBACK_PROTECTED',
     airportCode: airport.code,
@@ -467,17 +468,34 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
         fareShare: fares.shares[m.id]
       };
     }),
-    events: [
-      ...(previousPool?.events || []),
-      {
-        timestamp: new Date().toISOString(),
-        message:
-          reasonLog ||
-          (members.length > 1
-            ? `Matched ${members.length} passengers (${vehicle.name}) · Max detour +${routePlan.maxDetourPct}%`
-            : 'No overlapping pool rider found; Solo Fallback price protection active.')
-      }
-    ],
+    events: reasonLog
+      ? [
+          ...(previousPool?.events || []),
+          { timestamp: new Date().toISOString(), message: reasonLog }
+        ]
+      : previousPool?.events || [
+          {
+            timestamp: new Date().toISOString(),
+            message:
+              members.length > 1
+                ? `Matched ${members.length} passengers (${vehicle.name}) · Max detour +${routePlan.maxDetourPct}%`
+                : 'No overlapping pool rider found; Solo Fallback price protection active.'
+          }
+        ],
+    dispatch: previousPool?.dispatch || null,
+    trip: previousPool?.trip || {
+      stage: 'PRE_LANDING', // PRE_LANDING -> DRIVER_ASSIGNED -> IN_TRIP -> COMPLETED
+      otpVerified: false,
+      currentStopIndex: 0,
+      shareToken: null,
+      shareUrl: null
+    },
+    payment: previousPool?.payment || {
+      status: 'UNPAID',
+      method: null,
+      receiptId: null,
+      paidAt: null
+    },
     excludedCandidates: rejectionNotes.slice(0, 4),
     updatedAt: new Date().toISOString()
   };
@@ -495,10 +513,13 @@ export function matchBookingIntoPool(bookingId, reasonLog = null) {
   return { status: 200, data: pool };
 }
 
-export function listPools() {
+export function listPools(userId = null) {
   const store = readStore();
+  const filtered = userId
+    ? store.pools.filter((p) => p.userId === userId)
+    : store.pools;
   return {
-    pools: [...store.pools].sort(
+    pools: [...filtered].sort(
       (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
     ),
     flightDelays: store.flightDelays || {}

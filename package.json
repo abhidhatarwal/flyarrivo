@@ -8,7 +8,10 @@
     "test:unit": "node --test tests/unit/*.test.mjs",
     "test:e2e": "playwright test",
     "test:phase1": "node --test tests/unit/phase1.test.mjs && playwright test tests/e2e/phase1.spec.mjs",
-    "test:phase2": "node --test tests/unit/phase2.test.mjs && playwright test tests/e2e/phase2.spec.mjs"
+    "test:phase2": "node --test tests/unit/phase2.test.mjs && playwright test tests/e2e/phase2.spec.mjs",
+    "test:phase3": "node --test tests/unit/phase3.test.mjs && playwright test tests/e2e/phase3.spec.mjs",
+    "test:phase4": "node --test tests/unit/phase4.test.mjs && playwright test tests/e2e/phase4-5.spec.mjs",
+    "test:phase5": "node --test tests/unit/phase5.test.mjs && playwright test tests/e2e/phase4-5.spec.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0"

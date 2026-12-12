@@ -2,14 +2,14 @@ import crypto from 'node:crypto';
 import {
   AIRPORT_ACCESS_FEE,
   AIRPORTS,
-  FLIGHTS,
   KNOWN_PLACES,
   LUGGAGE_WEIGHTS,
-  PNR_REGISTRY,
   VEHICLE_CATEGORIES
 } from '../data/catalog.mjs';
 import { readStore, writeStore } from '../data/store.mjs';
 import { synthesizeCustomPlace } from './geoService.mjs';
+import { lookupFlightOrPnrAsync } from './flightService.mjs';
+import { evaluateCorporatePolicyForEmail } from './b2bService.mjs';
 
 function addMinutesToTime(hhmm, minutesToAdd) {
   const match = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
@@ -47,6 +47,10 @@ function hashString(str) {
     h = Math.imul(h, 16777619);
   }
   return Math.abs(h);
+}
+
+export async function lookupFlightOrPnr(rawQuery, travelDate) {
+  return lookupFlightOrPnrAsync(rawQuery, travelDate);
 }
 
 export function searchDestinations(rawQuery, airportCode) {
@@ -98,90 +102,10 @@ function resolveDestination(payload, airport) {
     };
   }
 
-  const exact = KNOWN_PLACES.find(
-    (d) => d.label.toLowerCase() === label.toLowerCase()
-  );
+  const exact = KNOWN_PLACES.find((d) => d.label.toLowerCase() === label.toLowerCase());
   if (exact) return exact;
 
   return synthesizeCustomPlace(label, airport);
-}
-
-export function lookupFlightOrPnr(rawQuery, travelDate) {
-  const query = String(rawQuery || '').trim().toUpperCase();
-  if (!query) {
-    return { error: 'Enter a PNR number or Flight Number.', status: 400 };
-  }
-
-  const date =
-    travelDate && /^\d{4}-\d{2}-\d{2}$/.test(travelDate)
-      ? travelDate
-      : new Date().toISOString().slice(0, 10);
-
-  const pnrEntry = PNR_REGISTRY[query];
-  if (pnrEntry) {
-    const flight = FLIGHTS.find((f) => f.flightNumber === pnrEntry.flightNumber);
-    const airport = AIRPORTS.find((a) => a.code === flight.airportCode);
-    return {
-      status: 200,
-      data: {
-        matchedBy: 'pnr',
-        pnr: pnrEntry.pnr,
-        travelDate: date,
-        airportName: airport?.name || flight.airportCode,
-        ...flight
-      }
-    };
-  }
-
-  const normalizedFlight = query.replace(/\s+/g, '-');
-  const exactFlight = FLIGHTS.find(
-    (f) =>
-      f.flightNumber.toUpperCase() === normalizedFlight ||
-      f.flightNumber.replace('-', '') === query.replace('-', '')
-  );
-
-  if (exactFlight) {
-    const airport = AIRPORTS.find((a) => a.code === exactFlight.airportCode);
-    return {
-      status: 200,
-      data: {
-        matchedBy: 'flight',
-        pnr: null,
-        travelDate: date,
-        airportName: airport?.name || exactFlight.airportCode,
-        ...exactFlight
-      }
-    };
-  }
-
-  if (/^[A-Z0-9]{2,3}-?\d{2,4}$/.test(normalizedFlight)) {
-    const formatted = normalizedFlight.includes('-')
-      ? normalizedFlight
-      : `${normalizedFlight.slice(0, 2)}-${normalizedFlight.slice(2)}`;
-    const airport = AIRPORTS[0];
-    return {
-      status: 200,
-      data: {
-        matchedBy: 'custom_flight',
-        pnr: null,
-        flightNumber: formatted,
-        airline: 'Scheduled Carrier',
-        origin: 'Scheduled',
-        airportCode: airport.code,
-        terminal: 'T3',
-        flightType: 'domestic',
-        scheduledArrivalTime: '22:20',
-        status: 'On Time',
-        travelDate: date,
-        airportName: airport.name
-      }
-    };
-  }
-
-  return {
-    error: `Flight or PNR "${query}" not recognized (e.g. AI-302 or PNR8842AI).`,
-    status: 404
-  };
 }
 
 export function evaluateLuggageAndCapacity({ passengers, luggage, vehicleCategory }) {
@@ -259,7 +183,6 @@ export function computeCurbsideEta({ scheduledArrivalTime, flightType, luggage }
 }
 
 export function computeUpfrontFare({ distanceKm, vehicle }) {
-  // Base ₹160 + ₹34/km scaled by vehicle tier + ₹80 airport access fee
   const rawDistanceFare = Math.max(220, Math.round(160 + distanceKm * 34));
   const soloFare = Math.round(rawDistanceFare * vehicle.fareMultiplier) + AIRPORT_ACCESS_FEE;
   const estimatedPool2 = Math.round(soloFare * 0.58);
@@ -278,9 +201,9 @@ export function computeUpfrontFare({ distanceKm, vehicle }) {
   };
 }
 
-export function buildQuote(payload = {}) {
+export function buildQuote(payload = {}, user = null) {
   const store = readStore();
-  const profile = store.profile;
+  const profile = user || store.users[0];
 
   const airport = AIRPORTS.find((a) => a.code === payload.airportCode) || AIRPORTS[0];
   const destination = resolveDestination(payload, airport);
@@ -309,7 +232,7 @@ export function buildQuote(payload = {}) {
   }
 
   const womenOnly = Boolean(payload.womenOnly);
-  if (womenOnly && !profile.kycVerified) {
+  if (womenOnly && !profile?.kycVerified) {
     return {
       error: 'Women-Only pooling requires a KYC-verified passenger profile.',
       status: 400
@@ -323,6 +246,12 @@ export function buildQuote(payload = {}) {
     luggage: capacityCheck.data.luggage
   });
 
+  const corporatePolicy = evaluateCorporatePolicyForEmail(
+    profile?.corporateEmail,
+    eta.isNightArrival
+  );
+  const effectiveWomenOnly = corporatePolicy?.nightSafetyEnforced ? true : womenOnly;
+
   const pinLat =
     typeof payload.dropPin?.lat === 'number' ? payload.dropPin.lat : destination.lat;
   const pinLng =
@@ -335,7 +264,6 @@ export function buildQuote(payload = {}) {
     confirmed: Boolean(payload.dropPin?.confirmed)
   };
 
-  // Road distance ~1.25x straight-line Haversine distance
   const rawKm = haversineKm(airport.lat, airport.lng, dropPin.lat, dropPin.lng) * 1.25;
   const distanceKm = Math.max(4, Math.min(85, rawKm));
 
@@ -370,30 +298,35 @@ export function buildQuote(payload = {}) {
         recommendedUpgrade: capacityCheck.data.recommendedUpgrade
       },
       soloFallbackConsent: payload.soloFallbackConsent !== false,
-      womenOnly,
+      womenOnly: effectiveWomenOnly,
+      corporatePolicy,
       eta,
       fare
     }
   };
 }
 
-export function listBookings() {
+export function listBookings(userId = null) {
   const store = readStore();
-  return [...store.bookings].sort(
+  const filtered = userId
+    ? store.bookings.filter((b) => b.userId === userId)
+    : store.bookings;
+  return [...filtered].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
 }
 
-export function createBooking(payload = {}) {
+export function createBooking(payload = {}, user = null) {
   const store = readStore();
-  if (!store.profile.kycVerified) {
+  const profile = user || store.users[0];
+  if (!profile?.kycVerified) {
     return {
       error: 'Please complete passenger KYC verification in your profile before booking.',
       status: 400
     };
   }
 
-  const quoteResult = buildQuote(payload);
+  const quoteResult = buildQuote(payload, profile);
   if (quoteResult.error) {
     return quoteResult;
   }
@@ -418,12 +351,13 @@ export function createBooking(payload = {}) {
 
   const booking = {
     id: `ARV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+    userId: profile.id,
     status: 'READY_FOR_AI_POOL_MATCHING',
     passenger: {
-      id: store.profile.id,
-      fullName: store.profile.fullName,
-      phone: store.profile.phone,
-      kycVerified: store.profile.kycVerified
+      id: profile.id,
+      fullName: profile.fullName,
+      phone: profile.phone,
+      kycVerified: profile.kycVerified
     },
     pnr: quote.pnr,
     flightNumber: quote.flightNumber,
@@ -439,6 +373,7 @@ export function createBooking(payload = {}) {
     totalLuggageScore: quote.totalLuggageScore,
     vehicleCategory: quote.vehicleCategory,
     vehicleName: quote.vehicleName,
+    maxWaitMinutes: profile.maxWaitMinutes || 20,
     soloFallbackConsent: quote.soloFallbackConsent,
     womenOnly: quote.womenOnly,
     eta: quote.eta,
@@ -452,11 +387,15 @@ export function createBooking(payload = {}) {
   return { status: 201, data: booking };
 }
 
-export function cancelBooking(bookingId) {
+export function cancelBooking(bookingId, userId = null, isAdmin = false) {
   const store = readStore();
   const idx = store.bookings.findIndex((b) => b.id === bookingId);
   if (idx === -1) {
     return { error: `Booking ${bookingId} not found.`, status: 404 };
+  }
+  const target = store.bookings[idx];
+  if (!isAdmin && userId && target.userId && target.userId !== userId) {
+    return { error: 'Not authorized to cancel this booking.', status: 403 };
   }
   const [removed] = store.bookings.splice(idx, 1);
   if (Array.isArray(store.pools)) {

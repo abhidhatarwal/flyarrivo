@@ -33,12 +33,31 @@ function setPage(page) {
   el('page-1').classList.toggle('hidden', page !== 1);
   el('page-2').classList.toggle('hidden', page !== 2);
   el('page-3-pool').classList.toggle('hidden', page !== 3);
+  el('page-admin').classList.toggle('hidden', page !== 'admin');
+  el('page-driver').classList.toggle('hidden', page !== 'driver');
+  el('page-partners').classList.toggle('hidden', page !== 'partners');
 
   el('open-profile-btn').classList.toggle('active', page === 'profile');
+  el('open-admin-btn').classList.toggle('active', page === 'admin');
+  el('open-driver-btn').classList.toggle('active', page === 'driver');
   el('top-get-started-btn').classList.toggle('hidden', page !== 'home');
 
+  if (page === 'auth') {
+    switchAuthTab('signin');
+    el('signin-error').classList.add('hidden');
+    el('signup-error').classList.add('hidden');
+  }
   if (page === 3) {
     renderPoolPage();
+  }
+  if (page === 'admin') {
+    loadAndRenderAdmin();
+  }
+  if (page === 'driver') {
+    loadAndRenderDriver();
+  }
+  if (page === 'partners') {
+    loadAndRenderPartners();
   }
 }
 
@@ -46,6 +65,13 @@ function navigateToProtected(targetPage) {
   if (!isSignedIn()) {
     appState.postAuthTarget = targetPage;
     setPage('auth');
+    return;
+  }
+  if (appState.profile?.role !== 'admin' && appState.profile?.profileCompleted === false && targetPage !== 'profile') {
+    appState.needsProfileSetup = true;
+    appState.postAuthTarget = targetPage;
+    renderProfile();
+    setPage('profile');
     return;
   }
   setPage(targetPage);
@@ -63,15 +89,22 @@ function renderProfile() {
   const p = appState.profile;
   if (!p) return;
 
-  const first = (p.fullName || 'User').split(' ')[0];
-  if (p.signedIn) {
-    el('profile-pill-label').textContent = `${first} · ${p.kycVerified ? 'KYC ✓' : 'Verify'}`;
-    el('kyc-dot').classList.toggle('unverified', !p.kycVerified);
-  } else {
+  const isAdmin = Boolean(p.signedIn && p.role === 'admin');
+  const isDriver = Boolean(p.signedIn && (p.role === 'driver' || p.role === 'admin'));
+  el('open-admin-btn').classList.toggle('hidden', !isAdmin);
+  el('open-driver-btn').classList.toggle('hidden', !isDriver);
+
+  if (!p.signedIn) {
     el('profile-pill-label').textContent = 'Sign In';
     el('kyc-dot').classList.add('unverified');
+    return;
   }
 
+  const first = (p.fullName || 'User').split(' ')[0];
+  el('profile-pill-label').textContent = `${first} · ${p.kycVerified ? 'KYC ✓' : 'Verify'}`;
+  el('kyc-dot').classList.toggle('unverified', !p.kycVerified);
+
+  el('profile-setup-banner').classList.toggle('hidden', p.profileCompleted !== false && !appState.needsProfileSetup);
   el('profile-avatar').textContent = first.charAt(0).toUpperCase();
   el('profile-heading-name').textContent = p.fullName;
   const kycBadge = el('profile-kyc-badge');
@@ -99,7 +132,7 @@ function renderProfile() {
 
 function applyProfileDefaultsToBooking() {
   const p = appState.profile;
-  if (!p) return;
+  if (!p || !p.signedIn) return;
   if (p.preferredCabCategory) {
     appState.form.vehicleCategory = p.preferredCabCategory;
   }
@@ -481,7 +514,7 @@ function renderPage2() {
   syncRealMap(false);
 }
 
-/* ---------- Phase 2: AI Pool Map (Ride Route vs Pickup Walking Navigation) ---------- */
+/* ---------- Phase 2 + Phase 3 Pool Page ---------- */
 function renderPoolMap(pool) {
   if (!window.L || !pool) return;
   const airport = appState.catalog.airports.find((a) => a.code === pool.airportCode);
@@ -528,7 +561,6 @@ function renderPoolMap(pool) {
     return;
   }
 
-  // Default: show the shared ride route
   const points = [[airport.lat, airport.lng]];
   const airportIcon = window.L.divIcon({
     className: 'arrivo-map-pin',
@@ -578,6 +610,13 @@ function renderPoolPage() {
   emptyEl.classList.add('hidden');
   workspaceEl.classList.remove('hidden');
 
+  // Cache boarding pass locally for offline airport signal resilience
+  try {
+    localStorage.setItem(`arrivo_pass_${pool.id}`, JSON.stringify(pool));
+  } catch {
+    // ignore storage quota errors
+  }
+
   el('pool-id-badge').textContent = pool.id;
   const isMatched = pool.status === 'POOL_MATCHED';
   el('pool-status-pill').textContent = isMatched
@@ -601,7 +640,6 @@ function renderPoolPage() {
   el('pool-luggage-stat').textContent = `${pool.luggageUsed}/${pool.maxLuggageScore}`;
   el('pool-detour-stat').textContent = `+${pool.maxDetourPct}%`;
 
-  // Map header reflects current map mode (Ride Route vs Walking Navigation to Pickup)
   const navBtn = el('navigate-pickup-btn');
   if (appState.navigatingToPickup) {
     el('pool-map-title').textContent = `Walking to ${pool.meetupPoint.bay}`;
@@ -617,7 +655,6 @@ function renderPoolPage() {
     navBtn.textContent = 'Navigate to Pickup Point →';
   }
 
-  // Co-passengers & flight status
   el('pool-stops-list').innerHTML = pool.stops
     .map(
       (s) => `
@@ -643,14 +680,454 @@ function renderPoolPage() {
     )
     .join('');
 
-  // Pickup Point & Minutes Left
   el('pickup-minutes-left').textContent = `${pool.minutesUntilPickup ?? 30} min left`;
   el('pool-ready-time').textContent = `Pickup at ${pool.poolCurbsideReadyTime}`;
   el('pool-meetup-bay').textContent = pool.meetupPoint.bay;
   el('pool-meetup-zone').textContent = pool.meetupPoint.zone;
   el('pool-meetup-walk').textContent = pool.meetupPoint.walkGuide;
 
+  // Phase 3: Dispatch & OTP & Live Trip
+  const d = pool.dispatch;
+  const t = pool.trip || { stage: 'PRE_LANDING', otpVerified: false };
+  const stagePill = el('trip-stage-pill');
+  stagePill.textContent = t.stage.replace(/_/g, ' ');
+  stagePill.className = `status-pill ${t.stage === 'COMPLETED' || t.stage === 'IN_TRIP' ? 'confirmed' : 'pending'}`;
+
+  if (d) {
+    el('driver-name').textContent = d.driverName;
+    el('driver-rating').textContent = String(d.driverRating);
+    el('driver-vehicle').textContent = `${d.vehicleModel} · ${d.tripsCompleted} trips`;
+    el('driver-plate').textContent = `${d.licensePlate} · ${d.phoneMasked}`;
+    el('boarding-otp-display').textContent = d.boardingOtp;
+  }
+
+  el('otp-verify-row').classList.toggle('hidden', Boolean(t.otpVerified));
+  const tripBar = el('live-trip-bar');
+  tripBar.classList.toggle('hidden', !t.otpVerified);
+  if (t.otpVerified) {
+    const curIdx = t.currentStopIndex || 1;
+    const stopInfo = pool.stops[Math.min(pool.stops.length - 1, curIdx - 1)];
+    el('live-trip-label').textContent =
+      t.stage === 'COMPLETED'
+        ? 'Trip Completed Safely ✓'
+        : `En Route Stop ${curIdx}/${pool.stops.length}: ${stopInfo?.dropAreaLabel}`;
+    el('advance-trip-btn').classList.toggle('hidden', t.stage === 'COMPLETED');
+  }
+
+  // Share Link
+  const shareBox = el('share-link-box');
+  if (t.shareUrl) {
+    shareBox.classList.remove('hidden');
+    shareBox.textContent = `Live tracking link shared: ${t.shareUrl}`;
+  } else {
+    shareBox.classList.add('hidden');
+  }
+
+  // Phase 3: Payment Breakdown & GST Receipt
+  const youStop = pool.stops.find((s) => s.isPrimaryUser) || pool.stops[0];
+  const booking = appState.bookings.find((b) => b.id === pool.primaryBookingId);
+  const pooledShare = youStop?.fareShare || 450;
+  const platformFee = 25;
+  const gst = Math.round((pooledShare + platformFee) * 0.05);
+  const totalPayable = pooledShare + platformFee + gst;
+  const soloBench = booking?.fare?.soloBenchmarkFare || totalPayable;
+  const savedAmt = Math.max(0, soloBench - totalPayable);
+
+  const pay = pool.payment || { status: 'UNPAID' };
+  const payPill = el('payment-status-pill');
+  payPill.textContent = pay.status;
+  payPill.className = `status-pill ${pay.status === 'PAID' ? 'confirmed' : 'pending'}`;
+
+  el('payment-breakdown').innerHTML = `
+    <div class="fare-line"><span>Route-Weighted Pool Share</span><strong>${formatInr(pooledShare)}</strong></div>
+    <div class="fare-line"><span>Platform Fee</span><span>${formatInr(platformFee)}</span></div>
+    <div class="fare-line"><span>GST (5%)</span><span>${formatInr(gst)}</span></div>
+    <div class="fare-line cap">
+      <span>Total Payable <span class="save-badge">Saved ${formatInr(savedAmt)}</span></span>
+      <strong>${formatInr(totalPayable)}</strong>
+    </div>
+  `;
+
+  const payBtn = el('pay-btn');
+  const receiptBox = el('receipt-box');
+  if (pay.status === 'PAID') {
+    payBtn.classList.add('hidden');
+    receiptBox.classList.remove('hidden');
+    receiptBox.innerHTML = `
+      <strong>Receipt ${pay.receiptId}</strong> · Paid ${formatInr(pay.totalPaid)} via ${String(pay.method).toUpperCase()}<br />
+      <span class="subtle">Total saved vs solo cab: ${formatInr(pay.savings)}</span>
+    `;
+  } else {
+    payBtn.classList.remove('hidden');
+    payBtn.textContent = `Pay ${formatInr(totalPayable)} & Get Receipt`;
+    receiptBox.classList.add('hidden');
+  }
+
   renderPoolMap(pool);
+}
+
+/* ---------- Admin Operations Console ---------- */
+async function loadAndRenderAdmin() {
+  try {
+    appState.adminData = await api.getAdminOverview();
+    renderAdminConsole();
+  } catch (err) {
+    el('admin-panel-pools').innerHTML = `<div class="alert-error">${err.message}</div>`;
+  }
+}
+
+function renderAdminConsole() {
+  const data = appState.adminData;
+  if (!data) return;
+
+  const m = data.metrics;
+  el('admin-metrics-grid').innerHTML = `
+    <div class="admin-metric-card"><small>Users</small><strong data-testid="admin-kpi-users">${m.totalUsers}</strong></div>
+    <div class="admin-metric-card"><small>Bookings</small><strong data-testid="admin-kpi-bookings">${m.totalBookings}</strong></div>
+    <div class="admin-metric-card"><small>AI Pools (${m.poolMatchRatePct}% match)</small><strong data-testid="admin-kpi-pools">${m.totalPools}</strong></div>
+    <div class="admin-metric-card"><small>Avg Occupancy</small><strong data-testid="admin-kpi-occupancy">${m.avgOccupancy} pax/cab</strong></div>
+    <div class="admin-metric-card"><small>Active SOS</small><strong style="color:${m.activeSosCount > 0 ? '#dc2626' : '#059669'}">${m.activeSosCount}</strong></div>
+    <div class="admin-metric-card"><small>Revenue</small><strong>${formatInr(m.totalRevenue)}</strong></div>
+  `;
+
+  document.querySelectorAll('.admin-tab').forEach((tab) => {
+    tab.classList.toggle('active', tab.getAttribute('data-admin-tab') === appState.adminTab);
+  });
+
+  el('admin-panel-pools').classList.toggle('hidden', appState.adminTab !== 'pools');
+  el('admin-panel-flights').classList.toggle('hidden', appState.adminTab !== 'flights');
+  el('admin-panel-users').classList.toggle('hidden', appState.adminTab !== 'users');
+  el('admin-panel-sos').classList.toggle('hidden', appState.adminTab !== 'sos');
+  el('admin-panel-b2b').classList.toggle('hidden', appState.adminTab !== 'b2b');
+
+  // Panel 1: Pools & Bookings
+  const poolsPanel = el('admin-panel-pools');
+  poolsPanel.innerHTML = `
+    <h2 class="section-title" style="margin-bottom:10px;">Active Pools &amp; Bookings</h2>
+    ${
+      data.bookings.length === 0
+        ? '<p class="subtle">No passenger bookings yet.</p>'
+        : `<table class="admin-table">
+            <thead><tr><th>Booking</th><th>Passenger</th><th>Flight</th><th>Destination</th><th>Pool / Driver</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${data.bookings
+                .map((b) => {
+                  const pool = data.pools.find((p) => p.primaryBookingId === b.id);
+                  return `
+                  <tr>
+                    <td><strong>${b.id}</strong><br/><span class="subtle">${b.status}</span></td>
+                    <td>${b.passenger?.fullName}</td>
+                    <td>${b.flightNumber} (${b.airportCode})</td>
+                    <td>${b.dropPin?.label || b.destination?.label}</td>
+                    <td>${pool ? `${pool.id} · ${pool.dispatch?.driverName || 'Unassigned'}` : 'Pending'}</td>
+                    <td class="place-actions">
+                      <button type="button" class="btn-mini" data-admin-backfill="${b.id}">Backfill</button>
+                      <button type="button" class="btn-cancel" data-admin-cancel="${b.id}">Cancel</button>
+                    </td>
+                  </tr>`;
+                })
+                .join('')}
+            </tbody>
+          </table>`
+    }
+  `;
+  poolsPanel.querySelectorAll('[data-admin-backfill]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.adminBackfillPool(btn.getAttribute('data-admin-backfill'));
+      await loadAndRenderAdmin();
+    });
+  });
+  poolsPanel.querySelectorAll('[data-admin-cancel]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.adminCancelBooking(btn.getAttribute('data-admin-cancel'));
+      await loadAndRenderAdmin();
+    });
+  });
+
+  // Panel 2: Flights Database
+  const flightsPanel = el('admin-panel-flights');
+  flightsPanel.innerHTML = `
+    <h2 class="section-title" style="margin-bottom:10px;">Flights Database (${data.flights.length} Scheduled Flights)</h2>
+    <form id="admin-add-flight-form" class="admin-inline-form">
+      <input id="af-num" type="text" class="input-control" placeholder="Flight # (e.g. AI-999)" required data-testid="af-num" />
+      <input id="af-airline" type="text" class="input-control" placeholder="Airline" required data-testid="af-airline" />
+      <input id="af-origin" type="text" class="input-control" placeholder="Origin (e.g. LHR)" required data-testid="af-origin" />
+      <select id="af-airport" class="input-control" data-testid="af-airport">
+        <option value="DEL">DEL</option><option value="BOM">BOM</option><option value="BLR">BLR</option><option value="HYD">HYD</option>
+      </select>
+      <input id="af-time" type="text" class="input-control" placeholder="ETA 22:45" value="22:45" required data-testid="af-time" />
+      <button type="submit" class="btn btn-primary" data-testid="af-submit">Add Flight</button>
+    </form>
+    <table class="admin-table">
+      <thead><tr><th>Flight</th><th>Airline</th><th>Origin</th><th>Arrival</th><th>Status</th><th>Delay Override</th></tr></thead>
+      <tbody>
+        ${data.flights
+          .slice(0, 15)
+          .map(
+            (f) => `
+          <tr>
+            <td><strong>${f.flightNumber}</strong></td>
+            <td>${f.airline}</td>
+            <td>${f.origin}</td>
+            <td>${f.airportCode} ${f.terminal} · ${f.scheduledArrivalTime}</td>
+            <td>${f.status}</td>
+            <td>
+              <button type="button" class="btn-mini" data-delay-flight="${f.flightNumber}" data-delay-min="30">+30m</button>
+              <button type="button" class="btn-mini" data-delay-flight="${f.flightNumber}" data-delay-min="0">On Time</button>
+            </td>
+          </tr>`
+          )
+          .join('')}
+      </tbody>
+    </table>
+  `;
+  el('admin-add-flight-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await api.adminAddFlight({
+      flightNumber: el('af-num').value,
+      airline: el('af-airline').value,
+      origin: el('af-origin').value,
+      airportCode: el('af-airport').value,
+      scheduledArrivalTime: el('af-time').value
+    });
+    await loadAndRenderAdmin();
+  });
+  flightsPanel.querySelectorAll('[data-delay-flight]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.adminDelayFlight(
+        btn.getAttribute('data-delay-flight'),
+        Number(btn.getAttribute('data-delay-min'))
+      );
+      await loadAndRenderAdmin();
+    });
+  });
+
+  // Panel 3: Users & KYC
+  const usersPanel = el('admin-panel-users');
+  usersPanel.innerHTML = `
+    <h2 class="section-title" style="margin-bottom:10px;">Registered Users</h2>
+    <table class="admin-table">
+      <thead><tr><th>Name</th><th>Email / Phone</th><th>Role</th><th>KYC</th><th>Action</th></tr></thead>
+      <tbody>
+        ${data.users
+          .map(
+            (u) => `
+          <tr>
+            <td><strong>${u.fullName}</strong></td>
+            <td>${u.email} · ${u.phone}</td>
+            <td>${u.role}</td>
+            <td>${u.kycVerified ? 'Verified ✓' : 'Pending'}</td>
+            <td>
+              <button type="button" class="btn-mini" data-kyc-user="${u.id}" data-kyc-next="${!u.kycVerified}">
+                ${u.kycVerified ? 'Revoke KYC' : 'Verify KYC'}
+              </button>
+            </td>
+          </tr>`
+          )
+          .join('')}
+      </tbody>
+    </table>
+  `;
+  usersPanel.querySelectorAll('[data-kyc-user]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.adminToggleKyc(
+        btn.getAttribute('data-kyc-user'),
+        btn.getAttribute('data-kyc-next') === 'true'
+      );
+      await loadAndRenderAdmin();
+    });
+  });
+
+  // Panel 4: SOS Incidents
+  const sosPanel = el('admin-panel-sos');
+  sosPanel.innerHTML = `
+    <h2 class="section-title" style="margin-bottom:10px;">Safety &amp; SOS Incidents</h2>
+    ${
+      data.sosIncidents.length === 0
+        ? '<p class="subtle">No SOS alerts triggered.</p>'
+        : `<table class="admin-table">
+            <thead><tr><th>ID</th><th>Passenger</th><th>Pool / Cab</th><th>Emergency Contact</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              ${data.sosIncidents
+                .map(
+                  (s) => `
+                <tr>
+                  <td><strong>${s.id}</strong></td>
+                  <td>${s.passengerName}</td>
+                  <td>${s.poolId} · ${s.driverName} (${s.licensePlate})</td>
+                  <td>${s.emergencyContact}</td>
+                  <td>${s.status}</td>
+                  <td>
+                    ${
+                      s.status === 'ACTIVE'
+                        ? `<button type="button" class="btn-mini" data-resolve-sos="${s.id}" data-testid="resolve-sos-${s.id}">Resolve</button>`
+                        : 'Resolved ✓'
+                    }
+                  </td>
+                </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>`
+    }
+  `;
+  sosPanel.querySelectorAll('[data-resolve-sos]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.adminResolveSos(btn.getAttribute('data-resolve-sos'));
+      await loadAndRenderAdmin();
+    });
+  });
+
+  // Panel 5: B2B & Policies
+  const b2bPanel = el('admin-panel-b2b');
+  b2bPanel.innerHTML = `
+    <h2 class="section-title" style="margin-bottom:10px;">Corporate Policies &amp; B2B Concierge Dispatches</h2>
+    <div class="bookings-list" style="margin-bottom:14px;">
+      ${(data.corporatePolicies || [])
+        .map(
+          (p) => `<div class="booking-item">
+            <div><strong>${p.companyName}</strong> (@${p.domain})<div class="subtle">Min Cab: ${p.minCabCategory.toUpperCase()} · Night Women-Only: ${p.enforceWomenOnlyAtNight ? 'Enforced' : 'Optional'}</div></div>
+            <span class="status-pill confirmed">Active</span>
+          </div>`
+        )
+        .join('')}
+    </div>
+    <h3 class="section-title" style="margin-bottom:8px;">Recent Hotel Concierge Dispatches (${(data.b2bDispatches || []).length})</h3>
+    ${
+      (data.b2bDispatches || []).length === 0
+        ? '<p class="subtle">No hotel concierge dispatches yet.</p>'
+        : `<div class="bookings-list">${data.b2bDispatches
+            .map(
+              (d) => `<div class="booking-item"><div><strong>${d.hotelName}</strong> · Guest: ${d.guestName}<div class="subtle">Booking ${d.bookingId} · Pool ${d.poolId} · Driver ${d.driverName}</div></div></div>`
+            )
+            .join('')}</div>`
+    }
+  `;
+}
+
+/* ---------- Phase 4: Driver Partner Portal ---------- */
+async function loadAndRenderDriver() {
+  try {
+    appState.driverData = await api.getDriverQueue();
+    renderDriverPortal();
+  } catch (err) {
+    el('driver-queue-list').innerHTML = `<div class="alert-error">${err.message}</div>`;
+  }
+}
+
+function renderDriverPortal() {
+  const data = appState.driverData;
+  if (!data) return;
+
+  el('driver-portal-heading').textContent = `Airport Pickup Queue · ${data.driver.name} (${data.driver.id})`;
+  const list = el('driver-queue-list');
+  const pools = data.assignedPools || [];
+  if (pools.length === 0) {
+    list.innerHTML = `<div class="card"><p class="subtle">No active airport pools scheduled right now.</p></div>`;
+    return;
+  }
+
+  list.innerHTML = pools
+    .map((p) => {
+      const stage = p.trip?.stage || 'DRIVER_ASSIGNED';
+      const otpVerified = Boolean(p.trip?.otpVerified);
+      const arrivedAtBay = Boolean(p.dispatch?.arrivedAtBay);
+      const curIdx = p.trip?.currentStopIndex || 1;
+      const delayNotes = p.stops
+        .filter((s) => s.delayMinutes > 0)
+        .map((s) => `${s.flightNumber} +${s.delayMinutes}m`);
+
+      return `
+        <div class="card driver-pool-card" data-testid="driver-pool-${p.id}">
+          <div class="card-header-tight">
+            <div>
+              <strong>${p.id}</strong> · ${p.airportCode} ${p.terminal} (${p.meetupPoint.bay})
+              <div class="subtle">Ready ${p.poolCurbsideReadyTime} · ${p.seatsUsed}/${p.maxSeats} seats · ${p.luggageUsed} luggage pts</div>
+            </div>
+            <span class="status-pill ${stage === 'COMPLETED' || stage === 'IN_TRIP' ? 'confirmed' : 'pending'}" data-testid="driver-stage-${p.id}">${stage.replace(/_/g, ' ')}</span>
+          </div>
+
+          ${
+            delayNotes.length > 0
+              ? `<div class="alert-warning">Live Flight Delay Alert: ${delayNotes.join(', ')}</div>`
+              : ''
+          }
+
+          <div class="stops-list">
+            ${p.stops
+              .map(
+                (s) => `
+              <div class="stop-card ${otpVerified && s.stopNumber < curIdx ? 'you' : ''}">
+                <div>
+                  <strong>Stop ${s.stopNumber}: ${s.displayName}</strong> (${s.flightNumber} · ${s.flightStatus})
+                  <div class="subtle">${s.dropAreaLabel} · ${s.passengers} pax</div>
+                </div>
+                <span class="meta-pill">${formatInr(s.fareShare)}</span>
+              </div>`
+              )
+              .join('')}
+          </div>
+
+          <div class="driver-actions-row">
+            ${
+              !arrivedAtBay
+                ? `<button type="button" class="btn btn-dark" data-drv-bay="${p.id}" data-testid="drv-bay-${p.id}">Arrive at ${p.meetupPoint.bay}</button>`
+                : `<span class="status-pill confirmed">At Pickup Bay ✓</span>`
+            }
+            ${
+              !otpVerified
+                ? `<input type="text" class="input-control" style="max-width:140px;" placeholder="OTP (${p.dispatch?.boardingOtp || '----'})" data-drv-otp-input="${p.id}" data-testid="drv-otp-input-${p.id}" />
+                   <button type="button" class="btn btn-primary" data-drv-board="${p.id}" data-testid="drv-board-${p.id}">Verify OTP &amp; Board</button>`
+                : stage !== 'COMPLETED'
+                ? `<button type="button" class="btn btn-primary" data-drv-drop="${p.id}" data-testid="drv-drop-${p.id}">Complete Next Drop →</button>`
+                : `<span class="status-pill confirmed">All Stops Completed ✓</span>`
+            }
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  list.querySelectorAll('[data-drv-bay]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.driverArriveBay(btn.getAttribute('data-drv-bay'));
+      await loadAndRenderDriver();
+    });
+  });
+
+  list.querySelectorAll('[data-drv-board]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const poolId = btn.getAttribute('data-drv-board');
+      const otpVal = list.querySelector(`[data-drv-otp-input="${poolId}"]`)?.value || '';
+      await api.driverBoard(poolId, otpVal);
+      await loadAndRenderDriver();
+    });
+  });
+
+  list.querySelectorAll('[data-drv-drop]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.driverDropNext(btn.getAttribute('data-drv-drop'));
+      await loadAndRenderDriver();
+    });
+  });
+}
+
+/* ---------- Phase 5: B2B Partners ---------- */
+async function loadAndRenderPartners() {
+  const res = await api.listPolicies().catch(() => ({ policies: [] }));
+  el('b2b-policies-list').innerHTML = (res.policies || [])
+    .map(
+      (p) => `
+      <div class="booking-item">
+        <div>
+          <strong>${p.companyName}</strong> (<code>@${p.domain}</code>)
+          <div class="subtle">Min Tier: ${p.minCabCategory.toUpperCase()} · Night Women-Only: ${p.enforceWomenOnlyAtNight ? 'Auto-Enforced' : 'Optional'} · Consolidated Billing</div>
+        </div>
+        <span class="status-pill confirmed">Active Policy</span>
+      </div>
+    `
+    )
+    .join('');
 }
 
 function renderBookingsListInto(container, emptyText) {
@@ -713,6 +1190,16 @@ function renderBookings() {
   );
 }
 
+async function syncUserDataAfterAuth() {
+  const [bRes, pRes] = await Promise.all([api.listBookings(), api.listPools()]);
+  appState.bookings = bRes.bookings;
+  appState.pools = pRes.pools;
+  appState.activePool = pRes.pools[0] || null;
+  renderProfile();
+  applyProfileDefaultsToBooking();
+  renderBookings();
+}
+
 async function refreshQuote() {
   el('page1-error').classList.add('hidden');
   el('booking-error').classList.add('hidden');
@@ -752,7 +1239,7 @@ async function performFlightLookup(queryInput) {
     appState.form.travelDate = info.travelDate;
 
     hint.classList.remove('hidden', 'error');
-    hint.textContent = `${info.airportCode} ${info.terminal} · ${info.scheduledArrivalTime}`;
+    hint.textContent = `${info.airline} · ${info.airportCode} ${info.terminal} · ${info.scheduledArrivalTime}`;
     await refreshQuote();
     return true;
   } catch (err) {
@@ -769,6 +1256,11 @@ function wireEvents() {
   el('hero-get-started-btn').addEventListener('click', () => navigateToProtected(1));
   el('hero-book-btn').addEventListener('click', () => navigateToProtected(1));
   el('open-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
+  el('open-admin-btn').addEventListener('click', () => setPage('admin'));
+  el('open-driver-btn').addEventListener('click', () => setPage('driver'));
+  el('open-partners-btn').addEventListener('click', () => setPage('partners'));
+  el('partners-back-btn').addEventListener('click', () => setPage('home'));
+  el('driver-refresh-btn').addEventListener('click', loadAndRenderDriver);
   el('profile-book-btn').addEventListener('click', () => navigateToProtected(1));
   el('empty-book-btn').addEventListener('click', () => navigateToProtected(1));
   el('pool-new-ride-btn').addEventListener('click', () => navigateToProtected(1));
@@ -787,9 +1279,18 @@ function wireEvents() {
         identifier: el('signin-identifier').value,
         password: el('signin-password').value
       });
-      renderProfile();
-      applyProfileDefaultsToBooking();
-      setPage(appState.postAuthTarget || 1);
+      await syncUserDataAfterAuth();
+      if (appState.profile.role === 'admin') {
+        setPage('admin');
+      } else if (appState.profile.role === 'driver') {
+        setPage('driver');
+      } else if (appState.profile.profileCompleted === false) {
+        appState.needsProfileSetup = true;
+        renderProfile();
+        setPage('profile');
+      } else {
+        setPage(appState.postAuthTarget || 1);
+      }
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
@@ -808,9 +1309,10 @@ function wireEvents() {
         gender: el('signup-gender').value,
         password: el('signup-password').value
       });
-      renderProfile();
-      applyProfileDefaultsToBooking();
-      setPage(appState.postAuthTarget || 1);
+      appState.needsProfileSetup = true;
+      await syncUserDataAfterAuth();
+      // Ask new user to complete Profile Setup before booking
+      setPage('profile');
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
@@ -819,7 +1321,12 @@ function wireEvents() {
 
   el('signout-btn').addEventListener('click', async () => {
     appState.profile = await api.signOut();
+    appState.bookings = [];
+    appState.pools = [];
+    appState.activePool = null;
+    appState.needsProfileSetup = false;
     renderProfile();
+    renderBookings();
     setPage('home');
   });
 
@@ -841,13 +1348,19 @@ function wireEvents() {
         maxWaitMinutes: Number(el('profile-wait').value),
         preferredPaymentMethod: el('profile-payment').value,
         corporateEmail: el('profile-corp-email').value,
-        defaultSoloFallback: el('profile-solo-default').checked
+        defaultSoloFallback: el('profile-solo-default').checked,
+        profileCompleted: true
       });
+      const wasSetup = appState.needsProfileSetup;
+      appState.needsProfileSetup = false;
       appState.profile = updated;
       renderProfile();
       applyProfileDefaultsToBooking();
       feedback.textContent = 'Profile settings saved.';
       await refreshQuote();
+      if (wasSetup) {
+        setPage(appState.postAuthTarget || 1);
+      }
     } catch (err) {
       feedback.textContent = err.message;
     }
@@ -1013,10 +1526,112 @@ function wireEvents() {
     appState.navigatingToPickup = !appState.navigatingToPickup;
     renderPoolPage();
   });
+
+  // Phase 3 Actions
+  el('verify-otp-btn').addEventListener('click', async () => {
+    const errEl = el('otp-error');
+    errEl.classList.add('hidden');
+    try {
+      const updated = await api.verifyOtp(appState.activePool.id, el('otp-input').value);
+      appState.activePool = updated;
+      renderPoolPage();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  el('advance-trip-btn').addEventListener('click', async () => {
+    const updated = await api.advanceTrip(appState.activePool.id);
+    appState.activePool = updated;
+    renderPoolPage();
+  });
+
+  el('share-trip-btn').addEventListener('click', async () => {
+    const res = await api.shareTrip(appState.activePool.id);
+    appState.activePool = res.pool;
+    renderPoolPage();
+  });
+
+  el('sos-btn').addEventListener('click', async () => {
+    const res = await api.triggerSos(appState.activePool.id, 'Passenger triggered SOS button');
+    appState.activePool = res.pool;
+    const box = el('sos-alert-box');
+    box.classList.remove('hidden');
+    box.textContent = `SOS Alert ${res.incident.id} escalated to Safety Ops & ${res.incident.emergencyContact}.`;
+  });
+
+  el('pay-btn').addEventListener('click', async () => {
+    const updated = await api.payPool(
+      appState.activePool.id,
+      appState.profile?.preferredPaymentMethod || 'upi'
+    );
+    appState.activePool = updated;
+    renderPoolPage();
+  });
+
+  // Admin Tabs & Refresh
+  document.querySelectorAll('.admin-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      appState.adminTab = tab.getAttribute('data-admin-tab');
+      renderAdminConsole();
+    });
+  });
+  el('admin-refresh-btn').addEventListener('click', loadAndRenderAdmin);
+
+  // Phase 5: B2B Airline Add-On & Hotel Concierge
+  el('b2b-pnr-btn').addEventListener('click', async () => {
+    const pnr = el('b2b-pnr-input').value.trim();
+    const box = el('b2b-airline-offer');
+    try {
+      const offer = await api.getAirlineOffer(pnr);
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <strong>${offer.partner}</strong><br />
+        ${offer.flight.flightNumber} → ${offer.flight.airportCode} ${offer.flight.terminal} (${offer.flight.scheduledArrivalTime})<br />
+        Suggested Drop: <strong>${offer.suggestedDestination.label}</strong> · Est. Pool: <strong>${formatInr(offer.estimatedPooledFare)}</strong> (Save ${offer.savingsPct}%)
+        <div style="margin-top:8px;">
+          <button type="button" id="b2b-book-offer-btn" class="btn-mini" data-testid="b2b-book-offer-btn">Book Add-On in Arrivo →</button>
+        </div>
+      `;
+      el('b2b-book-offer-btn').addEventListener('click', () => {
+        el('flight-query').value = offer.flight.flightNumber;
+        el('destination-search').value = offer.suggestedDestination.label;
+        appState.form.destinationLabel = offer.suggestedDestination.label;
+        navigateToProtected(1);
+      });
+    } catch (err) {
+      box.classList.remove('hidden');
+      box.textContent = err.message;
+    }
+  });
+
+  el('hotel-dispatch-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const resBox = el('hotel-dispatch-result');
+    try {
+      const res = await api.createHotelDispatch({
+        hotelName: el('hotel-name-select').value,
+        guestName: el('hotel-guest-input').value,
+        flightQuery: el('hotel-flight-input').value
+      });
+      resBox.classList.remove('hidden');
+      resBox.innerHTML = `
+        <strong>Dispatched ${res.dispatchRecord.id}</strong> · Guest: ${res.dispatchRecord.guestName}<br />
+        Pool <strong>${res.pool.id}</strong> · Driver: <strong>${res.dispatchRecord.driverName}</strong> (${res.pool.dispatch?.licensePlate})
+      `;
+    } catch (err) {
+      resBox.classList.remove('hidden');
+      resBox.textContent = err.message;
+    }
+  });
 }
 
 async function init() {
   el('travel-date').value = appState.form.travelDate;
+  wireEvents();
+  setPage('home');
+
   const [config, catalog, profile, bookingsRes, poolsRes] = await Promise.all([
     api.getConfig(),
     api.getCatalog(),
@@ -1037,8 +1652,6 @@ async function init() {
   renderSteppers();
   renderVehicles();
   renderBookings();
-  wireEvents();
-  setPage('home');
 }
 
 init();

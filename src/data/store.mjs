@@ -1,7 +1,106 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const DEFAULT_DB_PATH = path.resolve(process.cwd(), process.env.DB_PATH || 'data/db.json');
+
+export function hashPassword(password, salt = crypto.randomBytes(8).toString('hex')) {
+  const derived = crypto.scryptSync(String(password), salt, 32).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+export function verifyPassword(password, storedHash) {
+  const [salt, hash] = String(storedHash || '').split(':');
+  if (!salt || !hash) return false;
+  const check = crypto.scryptSync(String(password), salt, 32).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(hash, 'hex'), Buffer.from(check, 'hex'));
+}
+
+const SEED_PASS_USER = hashPassword('arrivo123', 'seeduser1');
+const SEED_PASS_ADMIN = hashPassword('admin123', 'seedadmin');
+const SEED_PASS_DRIVER = hashPassword('driver123', 'seeddriver');
+
+function createSeedUsers() {
+  const now = new Date().toISOString();
+  return [
+    {
+      id: 'usr-primary',
+      role: 'passenger',
+      fullName: 'Aarav Sharma',
+      phone: '+91 98100 44210',
+      email: 'aarav.sharma@example.com',
+      passwordHash: SEED_PASS_USER,
+      gender: 'prefer_not_to_say',
+      profileCompleted: true,
+      kycVerified: true,
+      kycMethod: 'DigiLocker + PNR Match',
+      womenOnlyPreferred: false,
+      emergencyContactName: 'Meera Sharma',
+      emergencyContactPhone: '+91 98100 99112',
+      autoShareNightTrips: true,
+      preferredCabCategory: 'sedan',
+      maxWaitMinutes: 20,
+      defaultSoloFallback: true,
+      preferredPaymentMethod: 'upi',
+      corporateEmail: '',
+      savedPlaces: [
+        { id: 'sp-home', label: 'Home · MG Road, Gurgaon', address: 'MG Road, Gurgaon' },
+        { id: 'sp-work', label: 'Work · Cyber City, Gurgaon', address: 'Cyber City, Gurgaon' }
+      ],
+      createdAt: now,
+      updatedAt: now
+    },
+    {
+      id: 'usr-admin',
+      role: 'admin',
+      fullName: 'Arrivo Ops Admin',
+      phone: '+91 98000 00001',
+      email: 'admin@arrivo.app',
+      passwordHash: SEED_PASS_ADMIN,
+      gender: 'prefer_not_to_say',
+      profileCompleted: true,
+      kycVerified: true,
+      kycMethod: 'Internal Admin Verified',
+      womenOnlyPreferred: false,
+      emergencyContactName: 'Arrivo Safety Desk',
+      emergencyContactPhone: '+91 1800 112 911',
+      autoShareNightTrips: true,
+      preferredCabCategory: 'sedan',
+      maxWaitMinutes: 20,
+      defaultSoloFallback: true,
+      preferredPaymentMethod: 'corporate',
+      corporateEmail: 'ops@arrivo.app',
+      savedPlaces: [],
+      createdAt: now,
+      updatedAt: now
+    },
+    {
+      id: 'usr-driver',
+      role: 'driver',
+      driverId: 'DRV-101',
+      fullName: 'Rajesh Kumar',
+      phone: '+91 98100 77412',
+      email: 'driver@arrivo.app',
+      passwordHash: SEED_PASS_DRIVER,
+      gender: 'male',
+      profileCompleted: true,
+      kycVerified: true,
+      kycMethod: 'Commercial DL + Police Verified',
+      womenOnlyPreferred: false,
+      emergencyContactName: 'Fleet Dispatch',
+      emergencyContactPhone: '+91 1800 112 911',
+      autoShareNightTrips: true,
+      preferredCabCategory: 'sedan',
+      maxWaitMinutes: 20,
+      defaultSoloFallback: true,
+      preferredPaymentMethod: 'upi',
+      corporateEmail: '',
+      savedPlaces: [],
+      createdAt: now,
+      updatedAt: now
+    }
+  ];
+}
 
 function createSeedCandidates() {
   return [
@@ -142,35 +241,24 @@ function createSeedCandidates() {
 
 function createInitialState() {
   return {
-    auth: {
-      signedIn: false
-    },
-    profile: {
-      id: 'usr-primary',
-      fullName: 'Aarav Sharma',
-      phone: '+91 98100 44210',
-      email: 'aarav.sharma@example.com',
-      gender: 'prefer_not_to_say',
-      kycVerified: true,
-      kycMethod: 'DigiLocker + PNR Match',
-      womenOnlyPreferred: false,
-      emergencyContactName: 'Meera Sharma',
-      emergencyContactPhone: '+91 98100 99112',
-      autoShareNightTrips: true,
-      preferredCabCategory: 'sedan',
-      maxWaitMinutes: 20,
-      defaultSoloFallback: true,
-      preferredPaymentMethod: 'upi',
-      corporateEmail: '',
-      savedPlaces: [
-        { id: 'sp-home', label: 'Home · MG Road, Gurgaon', address: 'MG Road, Gurgaon' },
-        { id: 'sp-work', label: 'Work · Cyber City, Gurgaon', address: 'Cyber City, Gurgaon' }
-      ],
-      updatedAt: new Date().toISOString()
-    },
+    users: createSeedUsers(),
+    sessions: {},
     bookings: [],
     pools: [],
+    customFlights: [],
     flightDelays: {},
+    sosIncidents: [],
+    corporatePolicies: [
+      {
+        id: 'corp-acme',
+        companyName: 'Acme Corp India',
+        domain: 'acme.com',
+        minCabCategory: 'sedan',
+        enforceWomenOnlyAtNight: true,
+        consolidatedBilling: true
+      }
+    ],
+    b2bDispatches: [],
     poolCandidates: createSeedCandidates()
   };
 }
@@ -197,20 +285,17 @@ export function readStore() {
     return {
       ...base,
       ...parsed,
-      auth: {
-        ...base.auth,
-        ...(parsed.auth || {})
-      },
-      profile: {
-        ...base.profile,
-        ...(parsed.profile || {}),
-        savedPlaces: Array.isArray(parsed.profile?.savedPlaces)
-          ? parsed.profile.savedPlaces
-          : base.profile.savedPlaces
-      },
+      users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : base.users,
+      sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {},
       bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
       pools: Array.isArray(parsed.pools) ? parsed.pools : [],
+      customFlights: Array.isArray(parsed.customFlights) ? parsed.customFlights : [],
       flightDelays: parsed.flightDelays && typeof parsed.flightDelays === 'object' ? parsed.flightDelays : {},
+      sosIncidents: Array.isArray(parsed.sosIncidents) ? parsed.sosIncidents : [],
+      corporatePolicies: Array.isArray(parsed.corporatePolicies)
+        ? parsed.corporatePolicies
+        : base.corporatePolicies,
+      b2bDispatches: Array.isArray(parsed.b2bDispatches) ? parsed.b2bDispatches : [],
       poolCandidates:
         Array.isArray(parsed.poolCandidates) && parsed.poolCandidates.length > 0
           ? parsed.poolCandidates

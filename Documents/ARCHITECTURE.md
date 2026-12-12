@@ -24,13 +24,19 @@ Arrivo/
 ├── src/
 │   ├── server.mjs               # HTTP server + static router + /api/* dispatch
 │   ├── data/
-│   │   ├── catalog.mjs          # Airports, flights, PNR registry, corridors, vehicle specs
-│   │   └── store.mjs            # Atomic JSON file store with default seed profile
+│   │   ├── flightsCatalog.mjs   # 37+ scheduled domestic/international arrivals & fleet drivers
+│   │   ├── catalog.mjs          # Airports, known places, vehicle specs & driver exports
+│   │   └── store.mjs            # Atomic multi-user JSON store with scrypt auth & session tokens
 │   └── services/
-│       ├── profileService.mjs   # Passenger profile, KYC, SOS, ride/billing defaults & saved places
+│       ├── profileService.mjs   # Multi-user auth (signup/signin/signout), sessions & profile setup
+│       ├── flightService.mjs    # Flights DB search + optional AviationStack live lookup
 │       ├── geoService.mjs       # Google Places / OSM Nominatim geocoding & reverse geocoding
-│       ├── bookingService.mjs   # Flight/PNR lookup, ETA buffer, capacity rules, Haversine quote, CRUD
-│       └── poolService.mjs      # Phase 2: 5-tier AI pool matcher, TSP stop sequencing, delay re-pooling
+│       ├── bookingService.mjs   # Per-user booking CRUD, ETA buffer, capacity & Haversine quote
+│       ├── poolService.mjs      # 5-tier AI pool matcher, TSP stop sequencing, pickup countdown
+│       ├── dispatchService.mjs  # Phase 3: Driver/OTP dispatch, live trip, share, SOS & payment
+│       ├── adminService.mjs     # Admin Ops console: KPIs, flights DB, KYC, backfill & SOS
+│       ├── driverService.mjs    # Phase 4: Driver queue, bay check-in, OTP board & drop progression
+│       └── b2bService.mjs       # Phase 5: Corporate policies, Airline PNR add-on & Hotel concierge
 ├── public/
 │   ├── images/                  # Local Home page photography (hero-arrival.jpg, shared-ride.jpg, night-safety.jpg)
 │   ├── index.html               # Single-page app (Home, Profile, Page 1 Intake, Page 2 Map, Phase 2 Handoff)

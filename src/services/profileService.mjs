@@ -1,98 +1,174 @@
 import crypto from 'node:crypto';
-import { readStore, writeStore } from '../data/store.mjs';
+import { hashPassword, readStore, verifyPassword, writeStore } from '../data/store.mjs';
 
 const ALLOWED_GENDERS = new Set(['female', 'male', 'non_binary', 'prefer_not_to_say']);
 const ALLOWED_CABS = new Set(['economy', 'sedan', 'suv', 'luxury']);
 const ALLOWED_PAYMENTS = new Set(['upi', 'card', 'corporate', 'wallet']);
 
-export function getProfile() {
+export function sanitizeUser(user) {
+  if (!user) return null;
+  const { passwordHash, ...safe } = user;
+  return safe;
+}
+
+export function parseCookies(cookieHeader) {
+  const out = {};
+  if (!cookieHeader) return out;
+  for (const part of String(cookieHeader).split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    out[key] = val;
+  }
+  return out;
+}
+
+export function resolveSessionUser(req) {
   const store = readStore();
+  const cookies = parseCookies(req?.headers?.cookie);
+  const token = cookies.arrivo_sid || req?.headers?.['x-session-token'] || '';
+  const userId = token ? store.sessions[token] : null;
+  if (!userId) return { user: null, token: null };
+  const user = store.users.find((u) => u.id === userId) || null;
+  return { user, token: user ? token : null };
+}
+
+export function getProfileForRequest(req) {
+  const { user } = resolveSessionUser(req);
+  if (!user) {
+    return { signedIn: false, user: null };
+  }
   return {
-    ...store.profile,
-    signedIn: Boolean(store.auth?.signedIn)
+    ...sanitizeUser(user),
+    signedIn: true
   };
 }
 
 export function signInUser(payload = {}) {
-  const identifier = String(payload.identifier || '').trim();
-  const password = String(payload.password || '').trim();
-  if (!identifier || identifier.length < 3) {
-    return { error: 'Enter your registered email or phone number.', status: 400 };
-  }
-  if (!password || password.length < 4) {
-    return { error: 'Password must be at least 4 characters.', status: 400 };
+  const identifier = String(payload.identifier || '').trim().toLowerCase();
+  const password = String(payload.password || '');
+  if (!identifier || !password) {
+    return { error: 'Email/phone and password are required.', status: 400 };
   }
 
   const store = readStore();
-  if (identifier.includes('@')) {
-    store.profile.email = identifier;
-  } else {
-    store.profile.phone = identifier;
+  const user = store.users.find(
+    (u) =>
+      String(u.email || '').toLowerCase() === identifier ||
+      String(u.phone || '').replace(/\s+/g, '').toLowerCase() === identifier.replace(/\s+/g, '')
+  );
+
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    return { error: 'Invalid email/phone or password.', status: 401 };
   }
-  store.auth = { signedIn: true };
-  store.profile.updatedAt = new Date().toISOString();
+
+  const token = crypto.randomBytes(24).toString('hex');
+  store.sessions[token] = user.id;
   writeStore(store);
 
   return {
     status: 200,
-    data: { ...store.profile, signedIn: true }
+    token,
+    data: {
+      ...sanitizeUser(user),
+      signedIn: true
+    }
   };
 }
 
 export function signUpUser(payload = {}) {
   const fullName = String(payload.fullName || '').trim();
   const phone = String(payload.phone || '').trim();
-  const email = String(payload.email || '').trim();
-  const password = String(payload.password || '').trim();
+  const email = String(payload.email || '').trim().toLowerCase();
+  const password = String(payload.password || '');
   const gender = ALLOWED_GENDERS.has(payload.gender) ? payload.gender : 'prefer_not_to_say';
 
   if (!fullName || fullName.length < 2) {
     return { error: 'Full name must be at least 2 characters.', status: 400 };
   }
   if (!phone || phone.length < 7) {
-    return { error: 'Please enter a valid phone number.', status: 400 };
+    return { error: 'Please provide a valid phone number.', status: 400 };
+  }
+  if (!email || !email.includes('@')) {
+    return { error: 'Please provide a valid email address.', status: 400 };
   }
   if (!password || password.length < 4) {
     return { error: 'Password must be at least 4 characters.', status: 400 };
   }
 
   const store = readStore();
-  store.profile = {
-    ...store.profile,
+  const normPhone = phone.replace(/\s+/g, '');
+  const duplicate = store.users.find(
+    (u) =>
+      String(u.email || '').toLowerCase() === email ||
+      String(u.phone || '').replace(/\s+/g, '') === normPhone
+  );
+  if (duplicate) {
+    return { error: 'An account with this email or phone already exists. Please sign in.', status: 409 };
+  }
+
+  const now = new Date().toISOString();
+  const newUser = {
+    id: `usr-${crypto.randomBytes(4).toString('hex')}`,
+    role: 'passenger',
     fullName,
     phone,
-    email: email || store.profile.email,
+    email,
+    passwordHash: hashPassword(password),
     gender,
+    profileCompleted: false, // Prompts profile setup right after signup!
     kycVerified: true,
-    kycMethod: 'Phone + PNR Verified',
-    updatedAt: new Date().toISOString()
+    kycMethod: 'Phone + Email Verified',
+    womenOnlyPreferred: gender === 'female',
+    emergencyContactName: '',
+    emergencyContactPhone: '',
+    autoShareNightTrips: true,
+    preferredCabCategory: 'sedan',
+    maxWaitMinutes: 20,
+    defaultSoloFallback: true,
+    preferredPaymentMethod: 'upi',
+    corporateEmail: '',
+    savedPlaces: [],
+    createdAt: now,
+    updatedAt: now
   };
-  store.auth = { signedIn: true };
+
+  store.users.push(newUser);
+  const token = crypto.randomBytes(24).toString('hex');
+  store.sessions[token] = newUser.id;
   writeStore(store);
 
   return {
     status: 201,
-    data: { ...store.profile, signedIn: true }
+    token,
+    data: {
+      ...sanitizeUser(newUser),
+      signedIn: true
+    }
   };
 }
 
-export function signOutUser() {
+export function signOutUser(token) {
   const store = readStore();
-  store.auth = { signedIn: false };
-  writeStore(store);
-  return {
-    status: 200,
-    data: { ...store.profile, signedIn: false }
-  };
+  if (token && store.sessions[token]) {
+    delete store.sessions[token];
+    writeStore(store);
+  }
+  return { status: 200, data: { signedIn: false } };
 }
 
-export function updateProfile(payload = {}) {
+export function updateProfile(userId, payload = {}) {
   const store = readStore();
-  const current = store.profile;
+  const idx = store.users.findIndex((u) => u.id === userId);
+  if (idx === -1) {
+    return { error: 'Authentication required.', status: 401 };
+  }
+  const current = store.users[idx];
 
   const fullName = typeof payload.fullName === 'string' ? payload.fullName.trim() : current.fullName;
   const phone = typeof payload.phone === 'string' ? payload.phone.trim() : current.phone;
-  const email = typeof payload.email === 'string' ? payload.email.trim() : current.email;
+  const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : current.email;
   const gender = ALLOWED_GENDERS.has(payload.gender) ? payload.gender : current.gender;
   const kycVerified = typeof payload.kycVerified === 'boolean' ? payload.kycVerified : current.kycVerified;
 
@@ -166,6 +242,7 @@ export function updateProfile(payload = {}) {
     phone,
     email,
     gender,
+    profileCompleted: payload.profileCompleted !== undefined ? Boolean(payload.profileCompleted) : true,
     kycVerified,
     kycMethod: kycVerified
       ? payload.kycMethod || current.kycMethod || 'DigiLocker + PNR Match'
@@ -183,7 +260,7 @@ export function updateProfile(payload = {}) {
     updatedAt: new Date().toISOString()
   };
 
-  store.profile = updated;
+  store.users[idx] = updated;
   writeStore(store);
-  return { data: { ...updated, signedIn: Boolean(store.auth?.signedIn) }, status: 200 };
+  return { data: { ...sanitizeUser(updated), signedIn: true }, status: 200 };
 }
