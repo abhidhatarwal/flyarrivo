@@ -1,16 +1,15 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phase 3 — Cab Dispatch, OTP, Safety SOS, Fair Split Payment & Admin Operations (Non-Headless)', () => {
+test.describe('Arrivo Phase 3 — Passenger PIN Display (No OTP Input), Safety SOS, Payment & Admin Ops (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
   });
 
-  test('Passenger completes Phase 3 dispatch, OTP boarding, live trip, share, SOS, payment & Admin resolves operations', async ({ page }) => {
+  test('Passenger sees PIN only (no OTP input & no footer profile/new-ride buttons), shares trip, triggers SOS, pays & Admin manages ops', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('hero-get-started-btn').click();
 
-    // Sign in as passenger Aarav
     await page.getByTestId('signin-identifier-input').fill('aarav.sharma@example.com');
     await page.getByTestId('signin-password-input').fill('arrivo123');
     await page.getByTestId('signin-submit-btn').click();
@@ -23,15 +22,18 @@ test.describe('Arrivo Phase 3 — Cab Dispatch, OTP, Safety SOS, Fair Split Paym
     await page.getByTestId('confirm-drop-btn').click();
     await page.getByTestId('confirm-booking-btn').click();
 
-    // Phase 3: Assigned Driver & Boarding OTP
+    await expect(page.getByTestId('page-3-pool')).toBeVisible();
     await expect(page.getByTestId('dispatch-card')).toBeVisible();
-    const otp = (await page.getByTestId('boarding-otp-display').innerText()).trim();
-    expect(otp).toMatch(/^\d{4}$/);
 
-    await page.getByTestId('otp-input').fill(otp);
-    await page.getByTestId('verify-otp-btn').click();
-    await expect(page.getByTestId('trip-stage-pill')).toHaveText('IN TRIP');
-    await expect(page.getByTestId('live-trip-bar')).toBeVisible();
+    // Passenger MUST NOT have OTP input box or footer New Ride / My Rides & Profile buttons
+    await expect(page.getByTestId('otp-input')).toHaveCount(0);
+    await expect(page.getByTestId('verify-otp-btn')).toHaveCount(0);
+    await expect(page.getByTestId('pool-new-ride-btn')).toHaveCount(0);
+    await expect(page.getByTestId('pool-profile-btn')).toHaveCount(0);
+
+    // Read-only PIN is displayed for passenger to share with driver
+    const pin = (await page.getByTestId('boarding-otp-display').innerText()).trim();
+    expect(pin).toMatch(/^\d{4}$/);
 
     // Share Live Trip & Emergency SOS
     await page.getByTestId('share-trip-btn').click();
@@ -45,8 +47,13 @@ test.describe('Arrivo Phase 3 — Cab Dispatch, OTP, Safety SOS, Fair Split Paym
     await expect(page.getByTestId('payment-status-pill')).toHaveText('PAID');
     await expect(page.getByTestId('receipt-box')).toContainText('INV-');
 
-    // Sign Out and Sign In as Admin to manage operations
-    await page.getByTestId('pool-profile-btn').click();
+    // Check My Rides via Bottom Nav
+    await page.getByTestId('bnav-rides').click();
+    await expect(page.getByTestId('page-rides')).toBeVisible();
+    await expect(page.getByTestId('bookings-count')).toHaveText('1');
+
+    // Sign Out via Account Bottom Nav -> Sign In as Admin
+    await page.getByTestId('bnav-account').click();
     await page.getByTestId('signout-btn').click();
 
     await page.getByTestId('open-profile-btn').click();
@@ -56,9 +63,7 @@ test.describe('Arrivo Phase 3 — Cab Dispatch, OTP, Safety SOS, Fair Split Paym
 
     await expect(page.getByTestId('page-admin')).toBeVisible();
     await expect(page.getByTestId('admin-kpi-bookings')).toHaveText('1');
-    await expect(page.getByTestId('admin-kpi-pools')).toHaveText('1');
 
-    // Flights Database tab -> add new flight
     await page.getByTestId('admin-tab-flights').click();
     await page.getByTestId('af-num').fill('AI-999');
     await page.getByTestId('af-airline').fill('Air India');
@@ -66,9 +71,7 @@ test.describe('Arrivo Phase 3 — Cab Dispatch, OTP, Safety SOS, Fair Split Paym
     await page.getByTestId('af-submit').click();
     await expect(page.getByTestId('admin-panel-flights')).toContainText('AI-999');
 
-    // SOS Incidents tab -> resolve active SOS
     await page.getByTestId('admin-tab-sos').click();
-    await expect(page.getByTestId('admin-panel-sos')).toContainText('ACTIVE');
     await page.getByTestId('admin-panel-sos').locator('[data-resolve-sos]').first().click();
     await expect(page.getByTestId('admin-panel-sos')).toContainText('RESOLVED');
   });

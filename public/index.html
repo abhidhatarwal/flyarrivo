@@ -2,47 +2,101 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Arrivo — AI Airport Cab Pooling</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arrivo — Royal Airport Cab Pooling</title>
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <button id="brand-home-btn" class="brand" type="button" data-testid="brand-home-btn">
-        <div class="brand-mark" aria-hidden="true">A</div>
-        <span class="brand-title">Arrivo</span>
-      </button>
+  <div class="app-frame">
+    <!-- App Topbar (Mobile-First) -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button id="menu-open-btn" class="icon-btn" type="button" aria-label="Open menu" data-testid="menu-open-btn">
+            ☰
+          </button>
+          <button id="brand-home-btn" class="brand" type="button" data-testid="brand-home-btn">
+            <div class="brand-mark" aria-hidden="true">A</div>
+            <span class="brand-title">Arrivo</span>
+          </button>
+        </div>
 
-      <div class="topbar-nav">
-        <button id="top-get-started-btn" class="btn-top-cta" type="button" data-testid="top-get-started-btn">
-          Get Started →
+        <div class="topbar-nav">
+          <button id="top-get-started-btn" class="btn-top-cta" type="button" data-testid="top-get-started-btn">
+            Get Started
+          </button>
+          <button id="open-driver-btn" class="role-pill hidden" type="button" data-testid="open-driver-btn">
+            Driver
+          </button>
+          <button id="open-admin-btn" class="role-pill hidden" type="button" data-testid="open-admin-btn">
+            Admin
+          </button>
+          <button id="open-profile-btn" class="profile-pill" type="button" data-testid="open-profile-btn">
+            <span class="dot" id="kyc-dot"></span>
+            <span id="profile-pill-label">Sign In</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Slide-Out App Menu Drawer (Ola/Uber Style) -->
+    <div id="drawer-backdrop" class="drawer-backdrop hidden" data-testid="drawer-backdrop"></div>
+    <aside id="app-drawer" class="app-drawer hidden" aria-label="App Navigation Menu" data-testid="app-drawer">
+      <div class="drawer-header">
+        <div class="drawer-user">
+          <div id="drawer-avatar" class="avatar-circle sm">A</div>
+          <div>
+            <div id="drawer-user-name" class="drawer-name">Guest Traveler</div>
+            <div id="drawer-user-sub" class="drawer-sub">Sign in to manage rides</div>
+          </div>
+        </div>
+        <button id="menu-close-btn" type="button" class="icon-btn light" aria-label="Close menu" data-testid="menu-close-btn">✕</button>
+      </div>
+
+      <nav class="drawer-links">
+        <button type="button" class="drawer-item" data-nav="home" data-testid="drawer-home">
+          <span>🏠</span><span>Home</span>
         </button>
-        <button id="open-driver-btn" class="admin-pill hidden" type="button" data-testid="open-driver-btn">
-          Driver Portal
+        <button type="button" class="drawer-item" data-nav="book" data-testid="drawer-book">
+          <span>✈</span><span>Book Airport Ride</span>
         </button>
-        <button id="open-admin-btn" class="admin-pill hidden" type="button" data-testid="open-admin-btn">
-          Admin Ops
+        <button type="button" class="drawer-item" data-nav="rides" data-testid="drawer-rides">
+          <span>🚕</span><span>My Rides &amp; Active Pool</span>
         </button>
-        <button id="open-profile-btn" class="profile-pill" type="button" data-testid="open-profile-btn">
-          <span class="dot" id="kyc-dot"></span>
-          <span id="profile-pill-label">Sign In</span>
+        <button type="button" class="drawer-item" data-nav="profile" data-testid="drawer-profile">
+          <span>👤</span><span>Profile &amp; Preferences</span>
+        </button>
+        <button type="button" class="drawer-item" data-nav="account" data-testid="drawer-account">
+          <span>🛡</span><span>Account, KYC &amp; Safety</span>
+        </button>
+        <button type="button" class="drawer-item" data-nav="partners" data-testid="drawer-partners">
+          <span>🤝</span><span>B2B Partners</span>
+        </button>
+        <button id="drawer-driver-btn" type="button" class="drawer-item hidden" data-nav="driver" data-testid="drawer-driver">
+          <span>🚘</span><span>Driver Portal</span>
+        </button>
+        <button id="drawer-admin-btn" type="button" class="drawer-item hidden" data-nav="admin" data-testid="drawer-admin">
+          <span>📊</span><span>Admin Operations</span>
+        </button>
+      </nav>
+
+      <div class="drawer-footer">
+        <button id="drawer-auth-btn" type="button" class="btn btn-gold btn-full" data-testid="drawer-auth-btn">
+          Sign In / Sign Up
         </button>
       </div>
-    </div>
-  </header>
+    </aside>
 
-  <main>
-    <!-- HOME PAGE -->
-    <section id="page-home" data-testid="page-home">
-      <div class="hero-band">
-        <div class="container hero-grid">
+    <main class="main-shell">
+      <!-- HOME PAGE -->
+      <section id="page-home" data-testid="page-home">
+        <div class="hero-band">
           <div class="hero-copy">
-            <div class="hero-pill">AI-POWERED AIRPORT CAB POOLING</div>
-            <h1>Land. Collect your luggage.<br />Your shared cab is already arranged.</h1>
+            <div class="hero-pill">ROYAL AIRPORT CAB POOLING</div>
+            <h1>Land. Collect luggage.<br />Your shared cab awaits.</h1>
             <p class="hero-vision">
-              Arrivo connects verified passengers landing at the same airport and travelling in the same direction—matching flights, luggage capacity, and routes before you touch down.
+              Arrivo matches verified flyers landing at the same airport and travelling along your route—pre-arranged before touchdown.
             </p>
             <div class="hero-cta-row">
               <button id="hero-get-started-btn" type="button" class="btn-hero" data-testid="hero-get-started-btn">
@@ -63,454 +117,468 @@
             />
           </div>
         </div>
-      </div>
 
-      <div class="container home-sections">
-        <div class="benefits-grid" data-testid="benefits-grid">
-          <article class="benefit-card b-blue">
-            <div class="benefit-icon">₹</div>
-            <h3>Lower Fares</h3>
-            <p>Split the airport cab fare fairly with co-passengers along your corridor and save up to 58%.</p>
-          </article>
-          <article class="benefit-card b-teal">
-            <div class="benefit-icon">✈</div>
-            <h3>Zero Terminal Wait</h3>
-            <p>Cabs are pre-arranged around your live touchdown and baggage buffer—automatically adapting to delays.</p>
-          </article>
-          <article class="benefit-card b-violet">
-            <div class="benefit-icon">🛡</div>
-            <h3>Night-Time Safety</h3>
-            <p>Verified drivers &amp; riders, live trip sharing, SOS support, and dedicated Women-Only pooling.</p>
-          </article>
-          <article class="benefit-card b-amber">
-            <div class="benefit-icon">✦</div>
-            <h3>Economy to Luxury</h3>
-            <p>Choose Economy, Sedan, SUV, or Luxury with strict luggage capacity matching for every bag.</p>
-          </article>
-        </div>
-
-        <div class="showcase-grid">
-          <article class="showcase-card">
-            <img
-              src="/images/shared-ride.jpg"
-              alt="Passengers sharing a comfortable airport cab on an expressway"
-              class="showcase-img"
-              data-testid="showcase-photo-1"
-            />
-            <div class="showcase-body">
-              <span class="showcase-tag">Smart Corridor Matching</span>
-              <h3>Same Flight or Nearby Landing</h3>
-              <p>Group with travelers heading to the same hub or sequential stops along your route without big detours.</p>
-            </div>
-          </article>
-
-          <article class="showcase-card">
-            <img
-              src="/images/night-safety.jpg"
-              alt="Traveler safely boarding a pre-arranged cab at a brightly lit terminal"
-              class="showcase-img"
-              data-testid="showcase-photo-2"
-            />
-            <div class="showcase-body">
-              <span class="showcase-tag">24/7 Verified Trust</span>
-              <h3>Built for Late-Night Arrivals</h3>
-              <p>Every co-passenger is verified, exact drop addresses remain private, and family tracking stays one tap away.</p>
-            </div>
-          </article>
-        </div>
-
-        <div class="home-partner-strip">
-          <div>
-            <strong>Enterprise, Airline &amp; Hotel Partnerships</strong>
-            <div class="subtle">Corporate travel policies, PNR checkout add-ons, and hotel concierge airport transfers.</div>
+        <div class="home-sections">
+          <div class="benefits-grid" data-testid="benefits-grid">
+            <article class="benefit-card b-navy">
+              <div class="benefit-icon">₹</div>
+              <h3>Save up to 58%</h3>
+              <p>Split fares fairly with co-passengers along your corridor.</p>
+            </article>
+            <article class="benefit-card b-maroon">
+              <div class="benefit-icon">✈</div>
+              <h3>Zero Queue Wait</h3>
+              <p>Pre-assigned around live touchdown &amp; baggage buffer.</p>
+            </article>
+            <article class="benefit-card b-gold">
+              <div class="benefit-icon">🛡</div>
+              <h3>Night Safety</h3>
+              <p>Verified riders, live sharing, SOS &amp; Women-Only pools.</p>
+            </article>
+            <article class="benefit-card b-slate">
+              <div class="benefit-icon">✦</div>
+              <h3>Economy to Luxury</h3>
+              <p>Guaranteed trunk space for every cabin &amp; check-in bag.</p>
+            </article>
           </div>
-          <button id="open-partners-btn" type="button" class="btn btn-ghost" data-testid="open-partners-btn">
-            Explore B2B Partners →
-          </button>
-        </div>
-      </div>
-    </section>
 
-    <!-- SIGN IN / SIGN UP PAGE -->
-    <section id="page-auth" class="container main-content page-1-wrap hidden" data-testid="page-auth">
-      <div class="card auth-card">
-        <div class="auth-tabs">
-          <button id="tab-signin" type="button" class="auth-tab active" data-testid="tab-signin">Sign In</button>
-          <button id="tab-signup" type="button" class="auth-tab" data-testid="tab-signup">Sign Up</button>
-        </div>
-
-        <form id="signin-form" class="stack-fields" data-testid="signin-form">
-          <h1 class="page-title">Sign in to Arrivo</h1>
-          <p class="subtle">Enter your account credentials to continue.</p>
-          <label class="field">
-            <span>Email or Phone</span>
-            <input id="signin-identifier" type="text" class="input-control" placeholder="aarav.sharma@example.com" required data-testid="signin-identifier-input" />
-          </label>
-          <label class="field">
-            <span>Password</span>
-            <input id="signin-password" type="password" class="input-control" placeholder="••••••" required data-testid="signin-password-input" />
-          </label>
-          <div id="signin-error" class="alert-error hidden" data-testid="signin-error"></div>
-          <button type="submit" class="btn btn-primary btn-full" data-testid="signin-submit-btn">
-            Sign In &amp; Continue →
-          </button>
-        </form>
-
-        <form id="signup-form" class="stack-fields hidden" data-testid="signup-form">
-          <h1 class="page-title">Create your account</h1>
-          <p class="subtle">Sign up, set up your safety profile, and book your arrival cab.</p>
-          <label class="field">
-            <span>Full Name</span>
-            <input id="signup-name" type="text" class="input-control" placeholder="Priya Nair" required data-testid="signup-name-input" />
-          </label>
-          <div class="grid-2">
-            <label class="field">
-              <span>Phone Number</span>
-              <input id="signup-phone" type="text" class="input-control" placeholder="+91 98200 11223" required data-testid="signup-phone-input" />
-            </label>
-            <label class="field">
-              <span>Gender</span>
-              <select id="signup-gender" class="input-control" data-testid="signup-gender-select">
-                <option value="prefer_not_to_say">Prefer not to say</option>
-                <option value="female">Female</option>
-                <option value="male">Male</option>
-                <option value="non_binary">Non-binary</option>
-              </select>
-            </label>
-          </div>
-          <label class="field">
-            <span>Email</span>
-            <input id="signup-email" type="email" class="input-control" placeholder="priya@example.com" required data-testid="signup-email-input" />
-          </label>
-          <label class="field">
-            <span>Password</span>
-            <input id="signup-password" type="password" class="input-control" placeholder="Min 4 characters" required data-testid="signup-password-input" />
-          </label>
-          <div id="signup-error" class="alert-error hidden" data-testid="signup-error"></div>
-          <button type="submit" class="btn btn-primary btn-full" data-testid="signup-submit-btn">
-            Create Account &amp; Set Up Profile →
-          </button>
-        </form>
-      </div>
-    </section>
-
-    <!-- USER PROFILE & SETUP PAGE -->
-    <section id="page-profile" class="container main-content hidden" data-testid="page-profile">
-      <div class="profile-page-wrap">
-        <div id="profile-setup-banner" class="setup-banner hidden" data-testid="profile-setup-banner">
-          <div>
-            <strong>Complete Your Profile Setup</strong>
-            <div class="subtle">Add your emergency contact, preferred cab, and payment method to start booking.</div>
-          </div>
-        </div>
-
-        <div class="card profile-hero-card">
-          <div class="profile-hero-left">
-            <div id="profile-avatar" class="avatar-circle">A</div>
-            <div>
-              <h1 id="profile-heading-name" class="profile-name-title" data-testid="profile-heading-name">Aarav Sharma</h1>
-              <div class="profile-badges-row">
-                <span id="profile-kyc-badge" class="status-pill confirmed" data-testid="profile-kyc-badge">KYC Verified</span>
-                <span id="profile-method-badge" class="meta-pill">DigiLocker + PNR Match</span>
+          <div class="showcase-grid">
+            <article class="showcase-card">
+              <img
+                src="/images/shared-ride.jpg"
+                alt="Passengers sharing a comfortable airport cab on an expressway"
+                class="showcase-img"
+                data-testid="showcase-photo-1"
+              />
+              <div class="showcase-body">
+                <span class="showcase-tag">Smart Corridor Matching</span>
+                <h3>Same Flight or Nearby Landing</h3>
+                <p>Share along sequential corridor stops with minimal detour.</p>
               </div>
-            </div>
+            </article>
+
+            <article class="showcase-card">
+              <img
+                src="/images/night-safety.jpg"
+                alt="Traveler safely boarding a pre-arranged cab at a brightly lit terminal"
+                class="showcase-img"
+                data-testid="showcase-photo-2"
+              />
+              <div class="showcase-body">
+                <span class="showcase-tag maroon">24/7 Verified Trust</span>
+                <h3>Built for Late-Night Arrivals</h3>
+                <p>Verified co-passengers, private addresses, and 1-tap SOS.</p>
+              </div>
+            </article>
           </div>
-          <div class="place-actions">
-            <button id="signout-btn" type="button" class="btn btn-ghost" data-testid="signout-btn">Sign Out</button>
-            <button id="profile-book-btn" type="button" class="btn btn-primary" data-testid="profile-book-btn">
-              Book a Ride →
+
+          <div class="home-partner-strip">
+            <div>
+              <strong>Corporate, Airlines &amp; Hotels</strong>
+              <div class="subtle">B2B policies, PNR checkout &amp; concierge dispatch.</div>
+            </div>
+            <button id="open-partners-btn" type="button" class="btn btn-maroon-outline" data-testid="open-partners-btn">
+              B2B Partners →
             </button>
           </div>
         </div>
+      </section>
 
-        <form id="profile-form" class="profile-sections-grid">
-          <div class="card">
-            <h2 class="section-title">Identity &amp; Verification</h2>
-            <p class="subtle">Verified profiles keep every shared cab safe and unlock Women-Only pools.</p>
-            <div class="stack-fields">
+      <!-- SIGN IN / SIGN UP PAGE -->
+      <section id="page-auth" class="mobile-pad hidden" data-testid="page-auth">
+        <div class="card auth-card">
+          <div class="auth-tabs">
+            <button id="tab-signin" type="button" class="auth-tab active" data-testid="tab-signin">Sign In</button>
+            <button id="tab-signup" type="button" class="auth-tab" data-testid="tab-signup">Sign Up</button>
+          </div>
+
+          <form id="signin-form" class="stack-fields" data-testid="signin-form">
+            <h1 class="page-title">Sign in to Arrivo</h1>
+            <p class="subtle">Enter your account credentials to continue.</p>
+            <label class="field">
+              <span>Email or Phone</span>
+              <input id="signin-identifier" type="text" class="input-control" placeholder="Email or phone number" required data-testid="signin-identifier-input" />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="signin-password" type="password" class="input-control" placeholder="••••••" required data-testid="signin-password-input" />
+            </label>
+            <div id="signin-error" class="alert-error hidden" data-testid="signin-error"></div>
+            <button type="submit" class="btn btn-gold btn-full" data-testid="signin-submit-btn">
+              Sign In &amp; Continue →
+            </button>
+          </form>
+
+          <form id="signup-form" class="stack-fields hidden" data-testid="signup-form">
+            <h1 class="page-title">Create your account</h1>
+            <p class="subtle">Quick signup before your profile setup.</p>
+            <label class="field">
+              <span>Full Name</span>
+              <input id="signup-name" type="text" class="input-control" placeholder="Priya Nair" required data-testid="signup-name-input" />
+            </label>
+            <div class="grid-2">
               <label class="field">
-                <span>Full Name</span>
-                <input id="profile-name" type="text" class="input-control" required data-testid="profile-name-input" />
-              </label>
-              <label class="field">
-                <span>Phone Number</span>
-                <input id="profile-phone" type="text" class="input-control" required data-testid="profile-phone-input" />
-              </label>
-              <label class="field">
-                <span>Email</span>
-                <input id="profile-email" type="email" class="input-control" data-testid="profile-email-input" />
+                <span>Phone</span>
+                <input id="signup-phone" type="text" class="input-control" placeholder="+91 98200 11223" required data-testid="signup-phone-input" />
               </label>
               <label class="field">
                 <span>Gender</span>
-                <select id="profile-gender" class="input-control" data-testid="profile-gender-select">
+                <select id="signup-gender" class="input-control" data-testid="signup-gender-select">
                   <option value="prefer_not_to_say">Prefer not to say</option>
                   <option value="female">Female</option>
                   <option value="male">Male</option>
                   <option value="non_binary">Non-binary</option>
                 </select>
               </label>
-              <label class="switch-card">
-                <span>Passenger KYC Verified</span>
-                <span class="switch-wrap">
-                  <input id="profile-kyc" type="checkbox" class="switch-input" data-testid="profile-kyc-checkbox" />
-                  <span class="switch-track"></span>
-                </span>
-              </label>
+            </div>
+            <label class="field">
+              <span>Email</span>
+              <input id="signup-email" type="email" class="input-control" placeholder="priya@example.com" required data-testid="signup-email-input" />
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input id="signup-password" type="password" class="input-control" placeholder="Min 4 characters" required data-testid="signup-password-input" />
+            </label>
+            <div id="signup-error" class="alert-error hidden" data-testid="signup-error"></div>
+            <button type="submit" class="btn btn-gold btn-full" data-testid="signup-submit-btn">
+              Create Account &amp; Set Up Profile →
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- MY RIDES PAGE (Dedicated Mobile App Screen) -->
+      <section id="page-rides" class="mobile-pad hidden" data-testid="page-rides">
+        <div class="stack-page">
+          <div class="card royal-banner-card">
+            <div class="card-header-tight" style="margin:0;">
+              <div>
+                <h1 class="page-title light">My Rides</h1>
+                <p class="subtle light">Upcoming bookings &amp; active airport pools</p>
+              </div>
+              <span id="rides-page-count" class="gold-pill" data-testid="bookings-count">0</span>
             </div>
           </div>
 
           <div class="card">
-            <h2 class="section-title">Safety &amp; Night-Travel Controls</h2>
-            <p class="subtle">Used for SOS alerts, trip sharing links, and late-night arrivals.</p>
-            <div class="stack-fields">
-              <label class="field">
-                <span>Emergency / SOS Contact Name</span>
-                <input id="profile-sos-name" type="text" class="input-control" placeholder="e.g. Meera Sharma" data-testid="profile-sos-name-input" />
-              </label>
-              <label class="field">
-                <span>Emergency Contact Phone</span>
-                <input id="profile-sos-phone" type="text" class="input-control" placeholder="+91 98100 99112" data-testid="profile-sos-phone-input" />
-              </label>
-              <label class="switch-card">
-                <span>Auto-Share Night Trips (9 PM – 6 AM)</span>
-                <span class="switch-wrap">
-                  <input id="profile-autoshare" type="checkbox" class="switch-input" data-testid="profile-autoshare-checkbox" />
-                  <span class="switch-track"></span>
-                </span>
-              </label>
-              <label class="switch-card">
-                <span>Default Women-Only Pool</span>
-                <span class="switch-wrap">
-                  <input id="profile-women-default" type="checkbox" class="switch-input" data-testid="profile-women-default-checkbox" />
-                  <span class="switch-track"></span>
-                </span>
-              </label>
-            </div>
+            <div id="bookings-list" class="bookings-list" data-testid="bookings-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- USER PROFILE & ACCOUNT PAGE -->
+      <section id="page-profile" class="mobile-pad hidden" data-testid="page-profile">
+        <div class="stack-page">
+          <div id="profile-setup-banner" class="setup-banner hidden" data-testid="profile-setup-banner">
+            <strong>Complete Your Profile Setup</strong>
+            <div class="subtle light">Add emergency contact, preferred cab &amp; payment to start booking.</div>
           </div>
 
-          <div class="card">
-            <h2 class="section-title">Ride &amp; Billing Preferences</h2>
-            <p class="subtle">Pre-applied defaults for faster flight intake and GST receipts.</p>
-            <div class="stack-fields">
-              <div class="grid-2">
-                <label class="field">
-                  <span>Preferred Cab</span>
-                  <select id="profile-cab" class="input-control" data-testid="profile-cab-select">
-                    <option value="economy">Economy</option>
-                    <option value="sedan">Sedan</option>
-                    <option value="suv">SUV</option>
-                    <option value="luxury">Luxury</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>Max Wait Window</span>
-                  <select id="profile-wait" class="input-control" data-testid="profile-wait-select">
-                    <option value="10">10 minutes</option>
-                    <option value="20">20 minutes</option>
-                    <option value="30">30 minutes</option>
-                  </select>
-                </label>
+          <div class="card profile-hero-card">
+            <div class="profile-hero-left">
+              <div id="profile-avatar" class="avatar-circle">A</div>
+              <div>
+                <h1 id="profile-heading-name" class="profile-name-title" data-testid="profile-heading-name">Aarav Sharma</h1>
+                <div class="profile-badges-row">
+                  <span id="profile-kyc-badge" class="status-pill confirmed" data-testid="profile-kyc-badge">KYC Verified</span>
+                  <span id="profile-method-badge" class="meta-pill">DigiLocker + PNR</span>
+                </div>
               </div>
-              <div class="grid-2">
-                <label class="field">
-                  <span>Payment Method</span>
-                  <select id="profile-payment" class="input-control" data-testid="profile-payment-select">
-                    <option value="upi">UPI</option>
-                    <option value="card">Credit / Debit Card</option>
-                    <option value="corporate">Corporate Billing</option>
-                    <option value="wallet">Digital Wallet</option>
-                  </select>
-                </label>
-                <label class="field">
-                  <span>Corporate Email (Optional)</span>
-                  <input id="profile-corp-email" type="email" class="input-control" placeholder="name@company.com" data-testid="profile-corp-email-input" />
-                </label>
-              </div>
-              <label class="switch-card">
-                <span>Default Solo Fallback Guarantee</span>
-                <span class="switch-wrap">
-                  <input id="profile-solo-default" type="checkbox" class="switch-input" data-testid="profile-solo-default-checkbox" />
-                  <span class="switch-track"></span>
-                </span>
-              </label>
             </div>
-            <div class="profile-save-bar">
-              <span id="profile-feedback" class="feedback-msg" role="status" data-testid="profile-feedback"></span>
-              <button type="submit" class="btn btn-primary" data-testid="save-profile-btn">Save Profile Settings</button>
-            </div>
+            <button id="signout-btn" type="button" class="btn btn-maroon-outline sm" data-testid="signout-btn">Sign Out</button>
           </div>
+
+          <form id="profile-form" class="stack-page">
+            <div class="card">
+              <h2 class="section-title">Account &amp; Verification</h2>
+              <div class="stack-fields">
+                <label class="field">
+                  <span>Full Name</span>
+                  <input id="profile-name" type="text" class="input-control" required data-testid="profile-name-input" />
+                </label>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>Phone</span>
+                    <input id="profile-phone" type="text" class="input-control" required data-testid="profile-phone-input" />
+                  </label>
+                  <label class="field">
+                    <span>Gender</span>
+                    <select id="profile-gender" class="input-control" data-testid="profile-gender-select">
+                      <option value="prefer_not_to_say">Prefer not to say</option>
+                      <option value="female">Female</option>
+                      <option value="male">Male</option>
+                      <option value="non_binary">Non-binary</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Email</span>
+                  <input id="profile-email" type="email" class="input-control" data-testid="profile-email-input" />
+                </label>
+                <label class="switch-card">
+                  <span>Passenger KYC Verified</span>
+                  <span class="switch-wrap">
+                    <input id="profile-kyc" type="checkbox" class="switch-input" data-testid="profile-kyc-checkbox" />
+                    <span class="switch-track"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="section-title">Safety &amp; Night Travel</h2>
+              <div class="stack-fields">
+                <div class="grid-2">
+                  <label class="field">
+                    <span>SOS Contact Name</span>
+                    <input id="profile-sos-name" type="text" class="input-control" placeholder="Meera Sharma" data-testid="profile-sos-name-input" />
+                  </label>
+                  <label class="field">
+                    <span>SOS Phone</span>
+                    <input id="profile-sos-phone" type="text" class="input-control" placeholder="+91 98100 99112" data-testid="profile-sos-phone-input" />
+                  </label>
+                </div>
+                <label class="switch-card">
+                  <span>Auto-Share Night Trips (9 PM – 6 AM)</span>
+                  <span class="switch-wrap">
+                    <input id="profile-autoshare" type="checkbox" class="switch-input" data-testid="profile-autoshare-checkbox" />
+                    <span class="switch-track"></span>
+                  </span>
+                </label>
+                <label class="switch-card">
+                  <span>Default Women-Only Pool</span>
+                  <span class="switch-wrap">
+                    <input id="profile-women-default" type="checkbox" class="switch-input" data-testid="profile-women-default-checkbox" />
+                    <span class="switch-track"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2 class="section-title">Ride &amp; Billing Options</h2>
+              <div class="stack-fields">
+                <div class="grid-2">
+                  <label class="field">
+                    <span>Preferred Cab</span>
+                    <select id="profile-cab" class="input-control" data-testid="profile-cab-select">
+                      <option value="economy">Economy</option>
+                      <option value="sedan">Sedan</option>
+                      <option value="suv">SUV</option>
+                      <option value="luxury">Luxury</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Max Wait</span>
+                    <select id="profile-wait" class="input-control" data-testid="profile-wait-select">
+                      <option value="10">10 min</option>
+                      <option value="20">20 min</option>
+                      <option value="30">30 min</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>Payment Method</span>
+                    <select id="profile-payment" class="input-control" data-testid="profile-payment-select">
+                      <option value="upi">UPI</option>
+                      <option value="card">Card</option>
+                      <option value="corporate">Corporate</option>
+                      <option value="wallet">Wallet</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Corporate Email</span>
+                    <input id="profile-corp-email" type="email" class="input-control" placeholder="name@acme.com" data-testid="profile-corp-email-input" />
+                  </label>
+                </div>
+                <label class="switch-card">
+                  <span>Default Solo Fallback</span>
+                  <span class="switch-wrap">
+                    <input id="profile-solo-default" type="checkbox" class="switch-input" data-testid="profile-solo-default-checkbox" />
+                    <span class="switch-track"></span>
+                  </span>
+                </label>
+                <div id="profile-feedback" class="feedback-msg" role="status" data-testid="profile-feedback"></div>
+                <button type="submit" class="btn btn-gold btn-full" data-testid="save-profile-btn">
+                  Save Profile Settings
+                </button>
+              </div>
+            </div>
+          </form>
 
           <div class="card">
             <h2 class="section-title">Saved Frequent Places</h2>
-            <p class="subtle">1-click destinations for your regular airport commutes.</p>
             <div class="saved-place-add">
-              <input id="new-place-input" type="text" class="input-control" placeholder="Add place (e.g. Home · Saket)" data-testid="new-place-input" />
-              <button id="add-place-btn" type="button" class="btn btn-secondary-light" data-testid="add-place-btn">Add</button>
+              <input id="new-place-input" type="text" class="input-control" placeholder="Add place (e.g. Saket, New Delhi)" data-testid="new-place-input" />
+              <button id="add-place-btn" type="button" class="btn btn-navy-sm" data-testid="add-place-btn">Add</button>
             </div>
             <div id="saved-places-list" class="saved-places-list" data-testid="saved-places-list"></div>
           </div>
-        </form>
 
-        <section class="card" data-testid="profile-bookings-section">
-          <div class="card-header-tight">
-            <h2 class="section-title">My Ride Requests</h2>
-            <span id="profile-bookings-count" class="badge-count" data-testid="profile-bookings-count">0</span>
-          </div>
-          <div id="profile-bookings-list" class="bookings-list" data-testid="profile-bookings-list"></div>
-        </section>
-      </div>
-    </section>
-
-    <!-- PAGE 1: Clutter-Free Ride Intake -->
-    <section id="page-1" class="container main-content page-1-wrap hidden" data-testid="page-1">
-      <div class="card intake-card">
-        <h1 class="page-title">Where are you landing?</h1>
-
-        <div class="grid-2">
-          <div class="field">
-            <label for="flight-query">Flight Number / PNR</label>
-            <div class="input-shell">
-              <input
-                id="flight-query"
-                type="text"
-                placeholder="AI-302, EK-512, or PNR8842AI"
-                autocomplete="off"
-                data-testid="flight-query-input"
-              />
-              <button id="lookup-btn" type="button" class="inline-action" data-testid="lookup-btn">
-                Lookup
-              </button>
+          <div class="card" data-testid="profile-bookings-section">
+            <div class="card-header-tight">
+              <h2 class="section-title">Ride History</h2>
+              <span id="profile-bookings-count" class="badge-count" data-testid="profile-bookings-count">0</span>
             </div>
-            <div id="flight-resolved-pill" class="resolved-hint hidden" data-testid="flight-lookup-banner"></div>
-          </div>
-
-          <div class="field">
-            <label for="travel-date">Arrival Date</label>
-            <input id="travel-date" type="date" class="input-control" data-testid="travel-date-input" />
+            <div id="profile-bookings-list" class="bookings-list" data-testid="profile-bookings-list"></div>
           </div>
         </div>
-
-        <div class="field destination-field">
-          <label for="destination-search">Destination</label>
-          <div class="autocomplete-wrap">
-            <input
-              id="destination-search"
-              type="text"
-              class="input-control"
-              placeholder="Search Google Maps or enter preferred location..."
-              autocomplete="off"
-              data-testid="destination-search-input"
-            />
-            <div id="destination-results" class="autocomplete-menu hidden" data-testid="destination-results"></div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label>Passengers</label>
-            <div class="pill-stepper">
-              <button type="button" class="step-btn" data-target="passengers" data-delta="-1" data-testid="pax-dec">−</button>
-              <span id="val-passengers" class="step-val" data-testid="pax-value">1</span>
-              <button type="button" class="step-btn" data-target="passengers" data-delta="1" data-testid="pax-inc">+</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label>Luggage</label>
-            <div class="luggage-segment">
-              <div class="luggage-cell">
-                <span>Cabin</span>
-                <div class="mini-step">
-                  <button type="button" class="step-btn-sm" data-target="cabin" data-delta="-1" data-testid="cabin-dec">−</button>
-                  <strong id="val-cabin" data-testid="cabin-value">1</strong>
-                  <button type="button" class="step-btn-sm" data-target="cabin" data-delta="1" data-testid="cabin-inc">+</button>
-                </div>
-              </div>
-              <div class="luggage-cell">
-                <span>Check-in</span>
-                <div class="mini-step">
-                  <button type="button" class="step-btn-sm" data-target="checkin" data-delta="-1" data-testid="checkin-dec">−</button>
-                  <strong id="val-checkin" data-testid="checkin-value">1</strong>
-                  <button type="button" class="step-btn-sm" data-target="checkin" data-delta="1" data-testid="checkin-inc">+</button>
-                </div>
-              </div>
-              <div class="luggage-cell">
-                <span>XL</span>
-                <div class="mini-step">
-                  <button type="button" class="step-btn-sm" data-target="oversized" data-delta="-1" data-testid="oversized-dec">−</button>
-                  <strong id="val-oversized" data-testid="oversized-value">0</strong>
-                  <button type="button" class="step-btn-sm" data-target="oversized" data-delta="1" data-testid="oversized-inc">+</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Cab Category</label>
-          <div id="vehicle-grid" class="segmented-vehicles" data-testid="vehicle-grid"></div>
-          <div id="capacity-warning" class="alert-warning hidden" data-testid="capacity-warning"></div>
-        </div>
-
-        <div class="switches-grid">
-          <label class="switch-card">
-            <span>Solo Fallback</span>
-            <span class="switch-wrap">
-              <input id="solo-fallback-toggle" type="checkbox" class="switch-input" checked data-testid="solo-fallback-toggle" />
-              <span class="switch-track"></span>
-            </span>
-          </label>
-          <label class="switch-card">
-            <span>Women-Only Pool</span>
-            <span class="switch-wrap">
-              <input id="women-only-toggle" type="checkbox" class="switch-input" data-testid="women-only-toggle" />
-              <span class="switch-track"></span>
-            </span>
-          </label>
-        </div>
-
-        <div id="page1-error" class="alert-error hidden" role="alert" data-testid="page1-error"></div>
-
-        <button id="next-page-btn" type="button" class="btn btn-primary btn-full" data-testid="next-page-btn">
-          Select Drop Point →
-        </button>
-      </div>
-
-      <section id="saved-bookings-strip" class="card saved-strip hidden" data-testid="bookings-section">
-        <div class="saved-header">
-          <span>Saved Requests</span>
-          <span id="bookings-count" class="badge-count" data-testid="bookings-count">0</span>
-        </div>
-        <div id="bookings-list" class="bookings-list" data-testid="bookings-list"></div>
       </section>
-    </section>
 
-    <!-- PAGE 2: Navigable Map, Exact Drop Pin Confirmation & Fare Details -->
-    <section id="page-2" class="container main-content hidden" data-testid="page-2">
-      <div class="page2-grid">
-        <div class="card map-card">
-          <div class="map-toolbar">
-            <div>
-              <h2 class="section-title" id="map-area-title">Area Map</h2>
-              <p class="subtle">Drag or zoom to navigate · Click or drag pin to drop</p>
-            </div>
-            <div class="map-nav-controls">
-              <button id="zoom-out-btn" type="button" class="map-ctrl-btn" title="Zoom out" data-testid="zoom-out-btn">−</button>
-              <span id="zoom-level-label" class="zoom-pill" data-testid="zoom-level-label">14z</span>
-              <button id="zoom-in-btn" type="button" class="map-ctrl-btn" title="Zoom in" data-testid="zoom-in-btn">+</button>
-              <button id="recenter-btn" type="button" class="map-ctrl-btn" title="Recenter" data-testid="recenter-btn">⌖</button>
-            </div>
-          </div>
-
-          <div class="map-viewport">
-            <div id="real-map" class="real-map-canvas" data-testid="interactive-map"></div>
-          </div>
+      <!-- BOOKING STEP 1: Ola/Uber-Inspired Mobile Intake -->
+      <section id="page-1" class="mobile-pad hidden" data-testid="page-1">
+        <div class="step-header-strip">
+          <span class="step-pill active">1. Flight &amp; Ride</span>
+          <span class="step-pill">2. Drop Pin</span>
+          <span class="step-pill">3. Live Pool</span>
         </div>
 
-        <div class="right-column">
+        <div class="card intake-card">
+          <h1 class="page-title">Where are you landing?</h1>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="flight-query">Flight / PNR</label>
+              <div class="input-shell">
+                <input
+                  id="flight-query"
+                  type="text"
+                  placeholder="AI-302 / PNR"
+                  autocomplete="off"
+                  data-testid="flight-query-input"
+                />
+                <button id="lookup-btn" type="button" class="inline-action" data-testid="lookup-btn">
+                  Find
+                </button>
+              </div>
+              <div id="flight-resolved-pill" class="resolved-hint hidden" data-testid="flight-lookup-banner"></div>
+            </div>
+
+            <div class="field">
+              <label for="travel-date">Arrival Date</label>
+              <input id="travel-date" type="date" class="input-control" data-testid="travel-date-input" />
+            </div>
+          </div>
+
+          <div class="field destination-field">
+            <label for="destination-search">Drop Destination</label>
+            <div class="autocomplete-wrap">
+              <input
+                id="destination-search"
+                type="text"
+                class="input-control"
+                placeholder="Search Google Maps or preferred location..."
+                autocomplete="off"
+                data-testid="destination-search-input"
+              />
+              <div id="destination-results" class="autocomplete-menu hidden" data-testid="destination-results"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label>Passengers</label>
+              <div class="pill-stepper">
+                <button type="button" class="step-btn" data-target="passengers" data-delta="-1" data-testid="pax-dec">−</button>
+                <span id="val-passengers" class="step-val" data-testid="pax-value">1</span>
+                <button type="button" class="step-btn" data-target="passengers" data-delta="1" data-testid="pax-inc">+</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Luggage</label>
+              <div class="luggage-segment">
+                <div class="luggage-cell">
+                  <span>Cabin</span>
+                  <div class="mini-step">
+                    <button type="button" class="step-btn-sm" data-target="cabin" data-delta="-1" data-testid="cabin-dec">−</button>
+                    <strong id="val-cabin" data-testid="cabin-value">1</strong>
+                    <button type="button" class="step-btn-sm" data-target="cabin" data-delta="1" data-testid="cabin-inc">+</button>
+                  </div>
+                </div>
+                <div class="luggage-cell">
+                  <span>Check-in</span>
+                  <div class="mini-step">
+                    <button type="button" class="step-btn-sm" data-target="checkin" data-delta="-1" data-testid="checkin-dec">−</button>
+                    <strong id="val-checkin" data-testid="checkin-value">1</strong>
+                    <button type="button" class="step-btn-sm" data-target="checkin" data-delta="1" data-testid="checkin-inc">+</button>
+                  </div>
+                </div>
+                <div class="luggage-cell">
+                  <span>XL</span>
+                  <div class="mini-step">
+                    <button type="button" class="step-btn-sm" data-target="oversized" data-delta="-1" data-testid="oversized-dec">−</button>
+                    <strong id="val-oversized" data-testid="oversized-value">0</strong>
+                    <button type="button" class="step-btn-sm" data-target="oversized" data-delta="1" data-testid="oversized-inc">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Cab Category</label>
+            <div id="vehicle-grid" class="segmented-vehicles" data-testid="vehicle-grid"></div>
+            <div id="capacity-warning" class="alert-warning hidden" data-testid="capacity-warning"></div>
+          </div>
+
+          <div class="switches-grid">
+            <label class="switch-card">
+              <span>Solo Fallback</span>
+              <span class="switch-wrap">
+                <input id="solo-fallback-toggle" type="checkbox" class="switch-input" checked data-testid="solo-fallback-toggle" />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+            <label class="switch-card">
+              <span>Women-Only Pool</span>
+              <span class="switch-wrap">
+                <input id="women-only-toggle" type="checkbox" class="switch-input" data-testid="women-only-toggle" />
+                <span class="switch-track"></span>
+              </span>
+            </label>
+          </div>
+
+          <div id="page1-error" class="alert-error hidden" role="alert" data-testid="page1-error"></div>
+
+          <button id="next-page-btn" type="button" class="btn btn-gold btn-full" data-testid="next-page-btn">
+            Select Drop Point →
+          </button>
+        </div>
+      </section>
+
+      <!-- BOOKING STEP 2: Mobile Map + Bottom Sheet Drop Confirm & Fare Details -->
+      <section id="page-2" class="mobile-pad hidden" data-testid="page-2">
+        <div class="step-header-strip">
+          <span class="step-pill done">1. Flight &amp; Ride</span>
+          <span class="step-pill active">2. Drop Pin</span>
+          <span class="step-pill">3. Live Pool</span>
+        </div>
+
+        <div class="stack-page">
+          <div class="card map-card">
+            <div class="map-toolbar">
+              <div>
+                <h2 class="section-title" id="map-area-title">Area Map</h2>
+                <p class="subtle">Drag or zoom · Tap or drag pin</p>
+              </div>
+              <div class="map-nav-controls">
+                <button id="zoom-out-btn" type="button" class="map-ctrl-btn" data-testid="zoom-out-btn">−</button>
+                <span id="zoom-level-label" class="zoom-pill" data-testid="zoom-level-label">14z</span>
+                <button id="zoom-in-btn" type="button" class="map-ctrl-btn" data-testid="zoom-in-btn">+</button>
+                <button id="recenter-btn" type="button" class="map-ctrl-btn" data-testid="recenter-btn">⌖</button>
+              </div>
+            </div>
+
+            <div class="map-viewport">
+              <div id="real-map" class="real-map-canvas" data-testid="interactive-map"></div>
+            </div>
+          </div>
+
           <section class="card drop-confirm-card" data-testid="drop-confirm-card">
             <div class="card-header-tight">
-              <h2 class="section-title">Drop Point</h2>
+              <h2 class="section-title">Exact Drop Point</h2>
               <span id="drop-status-badge" class="status-pill pending" data-testid="drop-status-badge">Drop Pin &amp; Confirm</span>
             </div>
 
@@ -523,7 +591,7 @@
             </div>
 
             <div class="field" style="margin-top: 10px;">
-              <label for="custom-address-note">Gate / Tower / Landmark (Optional)</label>
+              <label for="custom-address-note">Gate / Tower / Landmark</label>
               <input
                 id="custom-address-note"
                 type="text"
@@ -533,14 +601,14 @@
               />
             </div>
 
-            <button id="confirm-drop-btn" type="button" class="btn btn-dark btn-full" data-testid="confirm-drop-btn">
+            <button id="confirm-drop-btn" type="button" class="btn btn-navy btn-full" data-testid="confirm-drop-btn">
               Confirm Exact Drop Location
             </button>
           </section>
 
           <section class="card fare-card" data-testid="fare-card">
             <div class="card-header-tight">
-              <h2 class="section-title">Fare Details</h2>
+              <h2 class="section-title">Fare Estimate</h2>
               <span id="fare-meta-pill" class="meta-pill" data-testid="fare-meta-pill">-- km · Sedan</span>
             </div>
 
@@ -570,237 +638,213 @@
 
             <div class="page2-actions">
               <button id="back-page-btn" type="button" class="btn btn-ghost" data-testid="back-page-btn">← Back</button>
-              <button id="confirm-booking-btn" type="button" class="btn btn-primary" disabled data-testid="confirm-booking-btn">
-                Enter AI Pool Matching →
+              <button id="confirm-booking-btn" type="button" class="btn btn-gold" disabled data-testid="confirm-booking-btn">
+                Find AI Cab Pool →
               </button>
             </div>
           </section>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- PAGE 3: AI Pool Matching + Phase 3 Dispatch, Safety & Payment -->
-    <section id="page-3-pool" class="container main-content hidden" data-testid="page-3-pool">
-      <div id="pool-empty-state" class="card page-1-wrap hidden" data-testid="pool-empty-state">
-        <h2 class="section-title">No AI Cab Pools Yet</h2>
-        <p class="subtle">Create a pre-landing ride request first to see live AI pool matching.</p>
-        <button id="empty-book-btn" type="button" class="btn btn-primary" data-testid="empty-book-btn">
-          Book a Ride →
-        </button>
-      </div>
+      <!-- BOOKING STEP 3: Mobile AI Pool, Pickup Nav, Driver Info (PIN Display Only), Safety & Payment -->
+      <section id="page-3-pool" class="mobile-pad hidden" data-testid="page-3-pool">
+        <div id="pool-empty-state" class="card stack-page hidden" data-testid="pool-empty-state">
+          <h2 class="section-title">No Active Pool Yet</h2>
+          <p class="subtle">Book an arrival cab to get matched into an AI pool.</p>
+          <button id="empty-book-btn" type="button" class="btn btn-gold btn-full" data-testid="empty-book-btn">
+            Book a Ride →
+          </button>
+        </div>
 
-      <div id="pool-workspace" class="pool-workspace hidden" data-testid="pool-workspace">
-        <div class="card pool-header-card">
-          <div>
+        <div id="pool-workspace" class="stack-page hidden" data-testid="pool-workspace">
+          <!-- Royal Navy Pool Banner -->
+          <div class="card pool-header-card">
             <div class="pool-badges-row">
-              <span id="pool-id-badge" class="status-pill confirmed" data-testid="pool-id-badge">POOL-XXXX</span>
-              <span id="pool-status-pill" class="meta-pill" data-testid="pool-status-pill">Matched</span>
+              <span id="pool-id-badge" class="gold-pill" data-testid="pool-id-badge">POOL-XXXX</span>
+              <span id="pool-status-pill" class="status-pill confirmed" data-testid="pool-status-pill">Matched</span>
               <span id="pool-night-pill" class="night-badge hidden" data-testid="pool-night-pill">Night Safety</span>
               <span id="pool-women-pill" class="women-badge hidden" data-testid="pool-women-pill">Women-Only</span>
             </div>
             <h1 id="pool-headline" class="pool-title" data-testid="pool-headline">AI Cab Pool Arranged</h1>
             <div id="pool-tiers-row" class="pool-tiers-row" data-testid="pool-tiers-row"></div>
+            <div class="pool-capacity-stats">
+              <div class="stat-box">
+                <small>Seats</small>
+                <strong id="pool-seats-stat" data-testid="pool-seats-stat">-/-</strong>
+              </div>
+              <div class="stat-box">
+                <small>Luggage</small>
+                <strong id="pool-luggage-stat" data-testid="pool-luggage-stat">-/-</strong>
+              </div>
+              <div class="stat-box">
+                <small>Detour</small>
+                <strong id="pool-detour-stat" data-testid="pool-detour-stat">+0%</strong>
+              </div>
+            </div>
           </div>
-          <div class="pool-capacity-stats">
-            <div class="stat-box">
-              <small>Seats</small>
-              <strong id="pool-seats-stat" data-testid="pool-seats-stat">-/-</strong>
-            </div>
-            <div class="stat-box">
-              <small>Luggage</small>
-              <strong id="pool-luggage-stat" data-testid="pool-luggage-stat">-/-</strong>
-            </div>
-            <div class="stat-box">
-              <small>Max Detour</small>
-              <strong id="pool-detour-stat" data-testid="pool-detour-stat">+0%</strong>
-            </div>
-          </div>
-        </div>
 
-        <div class="page2-grid">
-          <!-- Left: Map + Co-Passengers Flight Info -->
-          <div class="right-column">
-            <div class="card map-card">
-              <div class="card-header-tight">
-                <div>
-                  <h2 id="pool-map-title" class="section-title" data-testid="pool-map-title">Your Shared Ride Route</h2>
-                  <p id="pool-route-sub" class="subtle" data-testid="pool-route-sub">--</p>
-                </div>
-                <span id="pool-route-km" class="meta-pill" data-testid="pool-route-km">-- km</span>
+          <!-- Interactive Ride Route OR Pickup Walking Map -->
+          <div class="card map-card">
+            <div class="card-header-tight">
+              <div>
+                <h2 id="pool-map-title" class="section-title" data-testid="pool-map-title">Your Shared Ride Route</h2>
+                <p id="pool-route-sub" class="subtle" data-testid="pool-route-sub">--</p>
               </div>
-              <div class="map-viewport">
-                <div id="pool-map" class="pool-map-canvas" data-testid="pool-map"></div>
-              </div>
+              <span id="pool-route-km" class="meta-pill" data-testid="pool-route-km">-- km</span>
             </div>
-
-            <div class="card">
-              <div class="card-header-tight">
-                <h2 class="section-title">Co-Passengers &amp; Flight Status</h2>
-                <span class="subtle">Live arrival sync</span>
-              </div>
-              <div id="pool-stops-list" class="stops-list" data-testid="pool-stops-list"></div>
+            <div class="map-viewport">
+              <div id="pool-map" class="pool-map-canvas" data-testid="pool-map"></div>
             </div>
           </div>
 
-          <!-- Right: Pickup Point + Phase 3 Driver Dispatch, Safety Suite & Fair Split Payment -->
-          <div class="right-column">
-            <section class="card" data-testid="pool-meetup-card">
-              <div class="card-header-tight">
-                <h2 class="section-title">Pickup Point</h2>
-                <span id="pickup-minutes-left" class="countdown-pill" data-testid="pickup-minutes-left">-- min left</span>
-              </div>
-              <div class="meetup-unlocked-box">
-                <div id="pool-meetup-bay" class="meetup-bay" data-testid="pool-meetup-bay">--</div>
-                <div id="pool-meetup-zone" class="subtle" data-testid="pool-meetup-zone">--</div>
-                <div id="pool-ready-time" class="pickup-clock" data-testid="pool-ready-time">Pickup at --:--</div>
-                <p id="pool-meetup-walk" class="meetup-walk" data-testid="pool-meetup-walk">--</p>
-              </div>
-              <button
-                id="navigate-pickup-btn"
-                type="button"
-                class="btn btn-dark btn-full"
-                style="margin-top: 12px;"
-                data-testid="navigate-pickup-btn"
-              >
-                Navigate to Pickup Point →
-              </button>
-            </section>
-
-            <!-- Phase 3: Assigned Driver, Boarding OTP & Live Trip Tracking -->
-            <section class="card" data-testid="dispatch-card">
-              <div class="card-header-tight">
-                <h2 class="section-title">Assigned Cab &amp; Driver</h2>
-                <span id="trip-stage-pill" class="status-pill pending" data-testid="trip-stage-pill">DRIVER ASSIGNED</span>
-              </div>
-
-              <div id="driver-details-box" class="driver-box" data-testid="driver-details-box">
-                <div>
-                  <strong id="driver-name">--</strong> · <span id="driver-rating">--</span> ★
-                  <div class="subtle" id="driver-vehicle">--</div>
-                  <div class="subtle" id="driver-plate">--</div>
-                </div>
-                <div class="otp-badge">
-                  <small>Boarding OTP</small>
-                  <strong id="boarding-otp-display" data-testid="boarding-otp-display">----</strong>
-                </div>
-              </div>
-
-              <div id="otp-verify-row" class="otp-verify-row">
-                <input id="otp-input" type="text" class="input-control" placeholder="Enter 4-digit OTP" maxlength="4" data-testid="otp-input" />
-                <button id="verify-otp-btn" type="button" class="btn btn-primary" data-testid="verify-otp-btn">Start Trip</button>
-              </div>
-              <div id="otp-error" class="alert-error hidden" data-testid="otp-error"></div>
-
-              <div id="live-trip-bar" class="live-trip-bar hidden" data-testid="live-trip-bar">
-                <span id="live-trip-label" data-testid="live-trip-label">Live Trip Active</span>
-                <button id="advance-trip-btn" type="button" class="btn-mini" data-testid="advance-trip-btn">Next Stop →</button>
-              </div>
-            </section>
-
-            <!-- Phase 3: Safety Suite (Trip Sharing & SOS) -->
-            <section class="card" data-testid="safety-card">
-              <h2 class="section-title">Safety &amp; Emergency</h2>
-              <div class="safety-actions-row">
-                <button id="share-trip-btn" type="button" class="btn btn-ghost" data-testid="share-trip-btn">Share Live Trip</button>
-                <button id="sos-btn" type="button" class="btn btn-sos" data-testid="sos-btn">Emergency SOS</button>
-              </div>
-              <div id="share-link-box" class="share-link-box hidden" data-testid="share-link-box"></div>
-              <div id="sos-alert-box" class="alert-error hidden" style="margin-top: 10px;" data-testid="sos-alert-box"></div>
-            </section>
-
-            <!-- Phase 3: Fair Split Payment & GST Receipt -->
-            <section class="card" data-testid="payment-card">
-              <div class="card-header-tight">
-                <h2 class="section-title">Fair Split Payment</h2>
-                <span id="payment-status-pill" class="status-pill pending" data-testid="payment-status-pill">UNPAID</span>
-              </div>
-              <div class="fare-rows" id="payment-breakdown" data-testid="payment-breakdown"></div>
-              <button id="pay-btn" type="button" class="btn btn-primary btn-full" data-testid="pay-btn">
-                Pay Share &amp; Get Receipt
-              </button>
-              <div id="receipt-box" class="receipt-box hidden" data-testid="receipt-box"></div>
-            </section>
-
-            <div class="page2-actions">
-              <button id="pool-new-ride-btn" type="button" class="btn btn-ghost" data-testid="pool-new-ride-btn">+ New Ride</button>
-              <button id="pool-profile-btn" type="button" class="btn btn-primary" data-testid="pool-profile-btn">My Rides &amp; Profile</button>
+          <!-- Pickup Point & Minutes Left + Navigate Toggle -->
+          <section class="card" data-testid="pool-meetup-card">
+            <div class="card-header-tight">
+              <h2 class="section-title">Pickup Point</h2>
+              <span id="pickup-minutes-left" class="countdown-pill" data-testid="pickup-minutes-left">-- min left</span>
             </div>
+            <div class="meetup-unlocked-box">
+              <div id="pool-meetup-bay" class="meetup-bay" data-testid="pool-meetup-bay">--</div>
+              <div id="pool-meetup-zone" class="subtle" data-testid="pool-meetup-zone">--</div>
+              <div id="pool-ready-time" class="pickup-clock" data-testid="pool-ready-time">Pickup at --:--</div>
+              <p id="pool-meetup-walk" class="meetup-walk" data-testid="pool-meetup-walk">--</p>
+            </div>
+            <button
+              id="navigate-pickup-btn"
+              type="button"
+              class="btn btn-navy btn-full"
+              style="margin-top: 12px;"
+              data-testid="navigate-pickup-btn"
+            >
+              Navigate to Pickup Point →
+            </button>
+          </section>
+
+          <!-- Driver & Cab Card (Passenger ONLY sees Boarding PIN — NO OTP input!) -->
+          <section class="card" data-testid="dispatch-card">
+            <div class="card-header-tight">
+              <h2 class="section-title">Your Driver &amp; Cab</h2>
+              <span id="trip-stage-pill" class="status-pill pending" data-testid="trip-stage-pill">DRIVER ASSIGNED</span>
+            </div>
+
+            <div id="driver-details-box" class="driver-box" data-testid="driver-details-box">
+              <div>
+                <strong id="driver-name">--</strong> · <span id="driver-rating">--</span> ★
+                <div class="subtle" id="driver-vehicle">--</div>
+                <div class="subtle" id="driver-plate">--</div>
+              </div>
+              <div class="otp-badge">
+                <small>Share PIN</small>
+                <strong id="boarding-otp-display" data-testid="boarding-otp-display">----</strong>
+              </div>
+            </div>
+
+            <div id="live-trip-bar" class="live-trip-bar hidden" data-testid="live-trip-bar">
+              <span id="live-trip-label" data-testid="live-trip-label">Live Trip Active</span>
+            </div>
+          </section>
+
+          <!-- Co-Passengers & Flight Status -->
+          <div class="card">
+            <div class="card-header-tight">
+              <h2 class="section-title">Co-Passengers &amp; Flights</h2>
+              <span class="subtle">Live sync</span>
+            </div>
+            <div id="pool-stops-list" class="stops-list" data-testid="pool-stops-list"></div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- ADMIN OPERATIONS PAGE -->
-    <section id="page-admin" class="container main-content hidden" data-testid="page-admin">
-      <div class="admin-wrap">
-        <div class="card admin-header-card">
-          <div>
-            <div class="hero-pill" style="background: rgba(37,99,235,0.2); color: #93c5fd;">ARRIVO OPERATIONS CENTER</div>
-            <h1 style="margin: 4px 0 0; font-size: 1.45rem;">Admin Operations Console</h1>
+          <!-- Safety Suite (Share + Maroon SOS) -->
+          <section class="card" data-testid="safety-card">
+            <h2 class="section-title">Safety &amp; Emergency</h2>
+            <div class="safety-actions-row">
+              <button id="share-trip-btn" type="button" class="btn btn-ghost" data-testid="share-trip-btn">Share Trip</button>
+              <button id="sos-btn" type="button" class="btn btn-sos" data-testid="sos-btn">Emergency SOS</button>
+            </div>
+            <div id="share-link-box" class="share-link-box hidden" data-testid="share-link-box"></div>
+            <div id="sos-alert-box" class="alert-error hidden" style="margin-top: 10px;" data-testid="sos-alert-box"></div>
+          </section>
+
+          <!-- Fair Split Payment & GST Receipt -->
+          <section class="card" data-testid="payment-card">
+            <div class="card-header-tight">
+              <h2 class="section-title">Fair Split Payment</h2>
+              <span id="payment-status-pill" class="status-pill pending" data-testid="payment-status-pill">UNPAID</span>
+            </div>
+            <div class="fare-rows" id="payment-breakdown" data-testid="payment-breakdown"></div>
+            <button id="pay-btn" type="button" class="btn btn-gold btn-full" data-testid="pay-btn">
+              Pay Share &amp; Get Receipt
+            </button>
+            <div id="receipt-box" class="receipt-box hidden" data-testid="receipt-box"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ADMIN OPERATIONS PAGE -->
+      <section id="page-admin" class="mobile-pad hidden" data-testid="page-admin">
+        <div class="stack-page">
+          <div class="card admin-header-card">
+            <div>
+              <div class="hero-pill">OPERATIONS CENTER</div>
+              <h1 class="page-title light">Admin Console</h1>
+            </div>
+            <button id="admin-refresh-btn" type="button" class="btn-hero-ghost sm" data-testid="admin-refresh-btn">Refresh</button>
           </div>
-          <button id="admin-refresh-btn" type="button" class="btn-hero-ghost" data-testid="admin-refresh-btn">Refresh Live Data</button>
-        </div>
 
-        <div id="admin-metrics-grid" class="admin-metrics-grid" data-testid="admin-metrics-grid"></div>
+          <div id="admin-metrics-grid" class="admin-metrics-grid" data-testid="admin-metrics-grid"></div>
 
-        <div class="admin-tabs">
-          <button type="button" class="admin-tab active" data-admin-tab="pools" data-testid="admin-tab-pools">Pools &amp; Bookings</button>
-          <button type="button" class="admin-tab" data-admin-tab="flights" data-testid="admin-tab-flights">Flights Database</button>
-          <button type="button" class="admin-tab" data-admin-tab="users" data-testid="admin-tab-users">Users &amp; KYC</button>
-          <button type="button" class="admin-tab" data-admin-tab="sos" data-testid="admin-tab-sos">SOS Incidents</button>
-          <button type="button" class="admin-tab" data-admin-tab="b2b" data-testid="admin-tab-b2b">B2B &amp; Policies</button>
-        </div>
-
-        <div id="admin-panel-pools" class="card" data-testid="admin-panel-pools"></div>
-        <div id="admin-panel-flights" class="card hidden" data-testid="admin-panel-flights"></div>
-        <div id="admin-panel-users" class="card hidden" data-testid="admin-panel-users"></div>
-        <div id="admin-panel-sos" class="card hidden" data-testid="admin-panel-sos"></div>
-        <div id="admin-panel-b2b" class="card hidden" data-testid="admin-panel-b2b"></div>
-      </div>
-    </section>
-
-    <!-- PHASE 4: DRIVER / FLEET PARTNER PORTAL -->
-    <section id="page-driver" class="container main-content hidden" data-testid="page-driver">
-      <div class="admin-wrap">
-        <div class="card admin-header-card">
-          <div>
-            <div class="hero-pill" style="background: rgba(16,185,129,0.2); color: #6ee7b7;">DRIVER &amp; FLEET PARTNER PORTAL</div>
-            <h1 id="driver-portal-heading" style="margin: 4px 0 0; font-size: 1.4rem;">Scheduled Airport Queue</h1>
+          <div class="admin-tabs">
+            <button type="button" class="admin-tab active" data-admin-tab="pools" data-testid="admin-tab-pools">Pools</button>
+            <button type="button" class="admin-tab" data-admin-tab="flights" data-admin-tab="flights" data-testid="admin-tab-flights">Flights</button>
+            <button type="button" class="admin-tab" data-admin-tab="users" data-testid="admin-tab-users">Users</button>
+            <button type="button" class="admin-tab" data-admin-tab="sos" data-testid="admin-tab-sos">SOS</button>
+            <button type="button" class="admin-tab" data-admin-tab="b2b" data-testid="admin-tab-b2b">B2B</button>
           </div>
-          <button id="driver-refresh-btn" type="button" class="btn-hero-ghost" data-testid="driver-refresh-btn">Refresh Manifest</button>
+
+          <div id="admin-panel-pools" class="card table-scroll" data-testid="admin-panel-pools"></div>
+          <div id="admin-panel-flights" class="card table-scroll hidden" data-testid="admin-panel-flights"></div>
+          <div id="admin-panel-users" class="card table-scroll hidden" data-testid="admin-panel-users"></div>
+          <div id="admin-panel-sos" class="card table-scroll hidden" data-testid="admin-panel-sos"></div>
+          <div id="admin-panel-b2b" class="card table-scroll hidden" data-testid="admin-panel-b2b"></div>
         </div>
+      </section>
 
-        <div id="driver-queue-list" class="driver-queue-list" data-testid="driver-queue-list"></div>
-      </div>
-    </section>
-
-    <!-- PHASE 5: B2B PARTNERSHIPS (CORPORATE, AIRLINE & HOTEL CONCIERGE) -->
-    <section id="page-partners" class="container main-content hidden" data-testid="page-partners">
-      <div class="admin-wrap">
-        <div class="card admin-header-card">
-          <div>
-            <div class="hero-pill" style="background: rgba(56,189,248,0.2); color: #7dd3fc;">B2B ECOSYSTEM</div>
-            <h1 style="margin: 4px 0 0; font-size: 1.4rem;">Corporate, Airline &amp; Hotel Partnerships</h1>
+      <!-- DRIVER / FLEET PARTNER PORTAL (Driver-Only OTP Verification!) -->
+      <section id="page-driver" class="mobile-pad hidden" data-testid="page-driver">
+        <div class="stack-page">
+          <div class="card admin-header-card">
+            <div>
+              <div class="hero-pill">DRIVER PARTNER</div>
+              <h1 id="driver-portal-heading" class="page-title light">Pickup Queue</h1>
+            </div>
+            <button id="driver-refresh-btn" type="button" class="btn-hero-ghost sm" data-testid="driver-refresh-btn">Refresh</button>
           </div>
-          <button id="partners-back-btn" type="button" class="btn-hero-ghost" data-testid="partners-back-btn">← Back Home</button>
-        </div>
 
-        <div class="profile-sections-grid">
-          <!-- Airline / OTA Checkout Widget -->
+          <div id="driver-queue-list" class="driver-queue-list" data-testid="driver-queue-list"></div>
+        </div>
+      </section>
+
+      <!-- B2B PARTNERSHIPS -->
+      <section id="page-partners" class="mobile-pad hidden" data-testid="page-partners">
+        <div class="stack-page">
+          <div class="card admin-header-card">
+            <div>
+              <div class="hero-pill">B2B ECOSYSTEM</div>
+              <h1 class="page-title light">Partners &amp; Policies</h1>
+            </div>
+            <button id="partners-back-btn" type="button" class="btn-hero-ghost sm" data-testid="partners-back-btn">← Home</button>
+          </div>
+
           <div class="card" data-testid="airline-widget-card">
             <h2 class="section-title">Airline &amp; OTA Checkout Add-On</h2>
-            <p class="subtle">Enter a flight PNR to preview bundled airport transfer pricing.</p>
             <div class="saved-place-add">
               <input id="b2b-pnr-input" type="text" class="input-control" value="PNR8842AI" placeholder="PNR8842AI" data-testid="b2b-pnr-input" />
-              <button id="b2b-pnr-btn" type="button" class="btn btn-primary" data-testid="b2b-pnr-btn">Check Add-On</button>
+              <button id="b2b-pnr-btn" type="button" class="btn btn-gold" data-testid="b2b-pnr-btn">Check</button>
             </div>
             <div id="b2b-airline-offer" class="b2b-offer-box hidden" data-testid="b2b-airline-offer"></div>
           </div>
 
-          <!-- Hotel Concierge Dispatch -->
           <div class="card" data-testid="hotel-concierge-card">
-            <h2 class="section-title">Hotel Concierge Airport Dispatch</h2>
-            <p class="subtle">Pre-arrange shared or executive arrivals for incoming hotel guests.</p>
+            <h2 class="section-title">Hotel Concierge Dispatch</h2>
             <form id="hotel-dispatch-form" class="stack-fields">
               <label class="field">
                 <span>Partner Hotel</span>
@@ -821,22 +865,41 @@
                   <input id="hotel-flight-input" type="text" class="input-control" placeholder="AI-302" required data-testid="hotel-flight-input" />
                 </label>
               </div>
-              <button type="submit" class="btn btn-dark btn-full" data-testid="hotel-dispatch-btn">
-                Dispatch Guest Airport Transfer →
+              <button type="submit" class="btn btn-navy btn-full" data-testid="hotel-dispatch-btn">
+                Dispatch Guest Transfer →
               </button>
             </form>
             <div id="hotel-dispatch-result" class="b2b-offer-box hidden" data-testid="hotel-dispatch-result"></div>
           </div>
-        </div>
 
-        <div class="card" data-testid="corporate-policies-card">
-          <h2 class="section-title">Active Corporate Travel Policies</h2>
-          <p class="subtle">Automatically enforced when booking with a registered corporate email (e.g. <code>@acme.com</code>).</p>
-          <div id="b2b-policies-list" class="bookings-list" style="margin-top: 12px;" data-testid="b2b-policies-list"></div>
+          <div class="card" data-testid="corporate-policies-card">
+            <h2 class="section-title">Corporate Travel Policies</h2>
+            <div id="b2b-policies-list" class="bookings-list" style="margin-top: 10px;" data-testid="b2b-policies-list"></div>
+          </div>
         </div>
-      </div>
-    </section>
-  </main>
+      </section>
+    </main>
+
+    <!-- Persistent Mobile Bottom Navigation Bar (Ola/Uber App Feel) -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Mobile navigation" data-testid="bottom-nav">
+      <button type="button" class="bottom-nav-btn active" data-bnav="home" data-testid="bnav-home">
+        <span class="bnav-ico">🏠</span>
+        <span>Home</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-bnav="book" data-testid="bnav-book">
+        <span class="bnav-ico">✈</span>
+        <span>Book</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-bnav="rides" data-testid="bnav-rides">
+        <span class="bnav-ico">🚕</span>
+        <span>My Rides</span>
+      </button>
+      <button type="button" class="bottom-nav-btn" data-bnav="profile" data-testid="bnav-account">
+        <span class="bnav-ico">👤</span>
+        <span>Account</span>
+      </button>
+    </nav>
+  </div>
 
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="/js/app.js"></script>

@@ -29,6 +29,7 @@ function setPage(page) {
   appState.currentPage = page;
   el('page-home').classList.toggle('hidden', page !== 'home');
   el('page-auth').classList.toggle('hidden', page !== 'auth');
+  el('page-rides').classList.toggle('hidden', page !== 'rides');
   el('page-profile').classList.toggle('hidden', page !== 'profile');
   el('page-1').classList.toggle('hidden', page !== 1);
   el('page-2').classList.toggle('hidden', page !== 2);
@@ -41,6 +42,19 @@ function setPage(page) {
   el('open-admin-btn').classList.toggle('active', page === 'admin');
   el('open-driver-btn').classList.toggle('active', page === 'driver');
   el('top-get-started-btn').classList.toggle('hidden', page !== 'home');
+
+  // Update bottom navigation active highlight
+  document.querySelectorAll('.bottom-nav-btn').forEach((btn) => {
+    const target = btn.getAttribute('data-bnav');
+    const isActive =
+      (target === 'home' && page === 'home') ||
+      (target === 'book' && (page === 1 || page === 2)) ||
+      (target === 'rides' && (page === 'rides' || page === 3)) ||
+      (target === 'profile' && page === 'profile');
+    btn.classList.toggle('active', isActive);
+  });
+
+  closeDrawer();
 
   if (page === 'auth') {
     switchAuthTab('signin');
@@ -59,6 +73,16 @@ function setPage(page) {
   if (page === 'partners') {
     loadAndRenderPartners();
   }
+}
+
+function openDrawer() {
+  el('drawer-backdrop').classList.remove('hidden');
+  el('app-drawer').classList.remove('hidden');
+}
+
+function closeDrawer() {
+  el('drawer-backdrop').classList.add('hidden');
+  el('app-drawer').classList.add('hidden');
 }
 
 function navigateToProtected(targetPage) {
@@ -93,16 +117,26 @@ function renderProfile() {
   const isDriver = Boolean(p.signedIn && (p.role === 'driver' || p.role === 'admin'));
   el('open-admin-btn').classList.toggle('hidden', !isAdmin);
   el('open-driver-btn').classList.toggle('hidden', !isDriver);
+  el('drawer-admin-btn').classList.toggle('hidden', !isAdmin);
+  el('drawer-driver-btn').classList.toggle('hidden', !isDriver);
 
   if (!p.signedIn) {
     el('profile-pill-label').textContent = 'Sign In';
     el('kyc-dot').classList.add('unverified');
+    el('drawer-avatar').textContent = 'A';
+    el('drawer-user-name').textContent = 'Guest Traveler';
+    el('drawer-user-sub').textContent = 'Sign in to manage rides';
+    el('drawer-auth-btn').textContent = 'Sign In / Sign Up';
     return;
   }
 
   const first = (p.fullName || 'User').split(' ')[0];
   el('profile-pill-label').textContent = `${first} · ${p.kycVerified ? 'KYC ✓' : 'Verify'}`;
   el('kyc-dot').classList.toggle('unverified', !p.kycVerified);
+  el('drawer-avatar').textContent = first.charAt(0).toUpperCase();
+  el('drawer-user-name').textContent = p.fullName;
+  el('drawer-user-sub').textContent = `${p.phone} · ${p.kycVerified ? 'Verified' : 'Pending KYC'}`;
+  el('drawer-auth-btn').textContent = 'Sign Out';
 
   el('profile-setup-banner').classList.toggle('hidden', p.profileCompleted !== false && !appState.needsProfileSetup);
   el('profile-avatar').textContent = first.charAt(0).toUpperCase();
@@ -701,7 +735,6 @@ function renderPoolPage() {
     el('boarding-otp-display').textContent = d.boardingOtp;
   }
 
-  el('otp-verify-row').classList.toggle('hidden', Boolean(t.otpVerified));
   const tripBar = el('live-trip-bar');
   tripBar.classList.toggle('hidden', !t.otpVerified);
   if (t.otpVerified) {
@@ -711,7 +744,6 @@ function renderPoolPage() {
       t.stage === 'COMPLETED'
         ? 'Trip Completed Safely ✓'
         : `En Route Stop ${curIdx}/${pool.stops.length}: ${stopInfo?.dropAreaLabel}`;
-    el('advance-trip-btn').classList.toggle('hidden', t.stage === 'COMPLETED');
   }
 
   // Share Link
@@ -1178,15 +1210,16 @@ function renderBookingsListInto(container, emptyText) {
 }
 
 function renderBookings() {
-  const strip = el('saved-bookings-strip');
-  el('bookings-count').textContent = String(appState.bookings.length);
+  el('rides-page-count').textContent = String(appState.bookings.length);
   el('profile-bookings-count').textContent = String(appState.bookings.length);
-  strip.classList.toggle('hidden', appState.bookings.length === 0);
 
-  renderBookingsListInto(el('bookings-list'), '');
+  renderBookingsListInto(
+    el('bookings-list'),
+    'No upcoming rides yet. Tap Book to arrange your airport cab.'
+  );
   renderBookingsListInto(
     el('profile-bookings-list'),
-    'No pre-landing requests yet. Click "Book a Ride" to schedule your arrival.'
+    'No pre-landing requests yet. Tap Book to schedule your arrival.'
   );
 }
 
@@ -1251,6 +1284,48 @@ async function performFlightLookup(queryInput) {
 }
 
 function wireEvents() {
+  el('menu-open-btn').addEventListener('click', openDrawer);
+  el('menu-close-btn').addEventListener('click', closeDrawer);
+  el('drawer-backdrop').addEventListener('click', closeDrawer);
+
+  document.querySelectorAll('.drawer-item[data-nav]').forEach((item) => {
+    item.addEventListener('click', () => {
+      const nav = item.getAttribute('data-nav');
+      if (nav === 'home') setPage('home');
+      else if (nav === 'book') navigateToProtected(1);
+      else if (nav === 'rides') navigateToProtected(appState.activePool ? 3 : 'rides');
+      else if (nav === 'profile' || nav === 'account') navigateToProtected('profile');
+      else if (nav === 'partners') setPage('partners');
+      else if (nav === 'driver') setPage('driver');
+      else if (nav === 'admin') setPage('admin');
+    });
+  });
+
+  el('drawer-auth-btn').addEventListener('click', async () => {
+    if (isSignedIn()) {
+      appState.profile = await api.signOut();
+      appState.bookings = [];
+      appState.pools = [];
+      appState.activePool = null;
+      appState.needsProfileSetup = false;
+      renderProfile();
+      renderBookings();
+      setPage('home');
+    } else {
+      setPage('auth');
+    }
+  });
+
+  document.querySelectorAll('.bottom-nav-btn[data-bnav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.getAttribute('data-bnav');
+      if (target === 'home') setPage('home');
+      else if (target === 'book') navigateToProtected(1);
+      else if (target === 'rides') navigateToProtected('rides');
+      else if (target === 'profile') navigateToProtected('profile');
+    });
+  });
+
   el('brand-home-btn').addEventListener('click', () => setPage('home'));
   el('top-get-started-btn').addEventListener('click', () => navigateToProtected(1));
   el('hero-get-started-btn').addEventListener('click', () => navigateToProtected(1));
@@ -1261,10 +1336,7 @@ function wireEvents() {
   el('open-partners-btn').addEventListener('click', () => setPage('partners'));
   el('partners-back-btn').addEventListener('click', () => setPage('home'));
   el('driver-refresh-btn').addEventListener('click', loadAndRenderDriver);
-  el('profile-book-btn').addEventListener('click', () => navigateToProtected(1));
   el('empty-book-btn').addEventListener('click', () => navigateToProtected(1));
-  el('pool-new-ride-btn').addEventListener('click', () => navigateToProtected(1));
-  el('pool-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
 
   // Auth tabs & forms
   el('tab-signin').addEventListener('click', () => switchAuthTab('signin'));
@@ -1527,26 +1599,7 @@ function wireEvents() {
     renderPoolPage();
   });
 
-  // Phase 3 Actions
-  el('verify-otp-btn').addEventListener('click', async () => {
-    const errEl = el('otp-error');
-    errEl.classList.add('hidden');
-    try {
-      const updated = await api.verifyOtp(appState.activePool.id, el('otp-input').value);
-      appState.activePool = updated;
-      renderPoolPage();
-    } catch (err) {
-      errEl.textContent = err.message;
-      errEl.classList.remove('hidden');
-    }
-  });
-
-  el('advance-trip-btn').addEventListener('click', async () => {
-    const updated = await api.advanceTrip(appState.activePool.id);
-    appState.activePool = updated;
-    renderPoolPage();
-  });
-
+  // Phase 3 Actions (Safety Share, SOS & Payment — OTP is verified by Driver only!)
   el('share-trip-btn').addEventListener('click', async () => {
     const res = await api.shareTrip(appState.activePool.id);
     appState.activePool = res.pool;

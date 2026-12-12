@@ -21,7 +21,7 @@
 
 ### Phase 3: Pre-Landing Dispatch, Safety Suite & Fair Split Payment ([dispatchService.mjs](file:///Users/abhishekdhatarwal/Documents/Apps/Arrivo/src/services/dispatchService.mjs))
 - **Pre-Landing Cab & Driver Assignment:** Automatically assigns a verified fleet driver, vehicle model, license plate, masked phone, and 4-digit **Boarding OTP** (`POST /api/pools/:id/dispatch`), cached locally (`localStorage`) for offline airport signal resilience.
-- **OTP Boarding & Live Trip Tracking:** Verifies 4-digit OTP (`POST /api/pools/:id/verify-otp`) to start the trip (`IN_TRIP`) and progresses through drop stops (`POST /api/pools/:id/advance-trip`) until `COMPLETED`.
+- **OTP Boarding & Live Trip Tracking:** Passenger views a read-only 4-digit **Share PIN** on their boarding card, while the Driver verifies the OTP (`POST /api/driver/pools/:id/board`) to start the trip (`IN_TRIP`) and steps through stops until `COMPLETED`.
 - **24/7 Safety Suite:** One-tap **Share Live Trip** tracking URL (`POST /api/pools/:id/share`) and **Emergency SOS** escalation (`POST /api/pools/:id/sos`) alerting Safety Ops and the passenger's emergency contact.
 - **Fair Split Payment & GST Receipt:** Itemized route-weighted pool share + platform fee (`₹25`) + 5% GST (`POST /api/pools/:id/pay`), generating an `INV-...` receipt and showing total savings vs. solo cab.
 
