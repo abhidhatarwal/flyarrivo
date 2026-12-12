@@ -9,7 +9,7 @@ import {
   VEHICLE_CATEGORIES
 } from './data/catalog.mjs';
 import { resetStore } from './data/store.mjs';
-import { getProfile, updateProfile } from './services/profileService.mjs';
+import { getProfile, signInUser, signOutUser, signUpUser, updateProfile } from './services/profileService.mjs';
 import {
   buildQuote,
   cancelBooking,
@@ -18,6 +18,7 @@ import {
   lookupFlightOrPnr
 } from './services/bookingService.mjs';
 import { reverseGeocodeAsync, searchLocationsAsync } from './services/geoService.mjs';
+import { listPools, matchBookingIntoPool, simulateFlightDelay } from './services/poolService.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -79,7 +80,7 @@ export function createAppServer() {
 
     try {
       if (pathname === '/api/health' && req.method === 'GET') {
-        sendJson(res, 200, { ok: true, service: 'arrivo', phase: 1 });
+        sendJson(res, 200, { ok: true, service: 'arrivo', phase: 2 });
         return;
       }
 
@@ -134,6 +135,34 @@ export function createAppServer() {
         return;
       }
 
+      if (pathname === '/api/auth/signin' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = signInUser(body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/auth/signup' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = signUpUser(body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/auth/signout' && req.method === 'POST') {
+        const result = signOutUser();
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
       if (pathname === '/api/profile' && req.method === 'GET') {
         sendJson(res, 200, getProfile());
         return;
@@ -180,6 +209,33 @@ export function createAppServer() {
       if (pathname.startsWith('/api/bookings/') && req.method === 'DELETE') {
         const id = decodeURIComponent(pathname.replace('/api/bookings/', ''));
         const result = cancelBooking(id);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/pools' && req.method === 'GET') {
+        sendJson(res, 200, listPools());
+        return;
+      }
+
+      if (pathname === '/api/pools/match' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = matchBookingIntoPool(body.bookingId);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/pools/simulate-delay' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = simulateFlightDelay(body.flightNumber, body.delayMinutes);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;

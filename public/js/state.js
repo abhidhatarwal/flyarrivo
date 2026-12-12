@@ -1,5 +1,7 @@
 export const appState = {
   currentPage: 'home',
+  postAuthTarget: 1,
+  navigatingToPickup: false,
   config: {
     googleMapsApiKey: null,
     mapMode: 'leaflet-google-tiles'
@@ -12,6 +14,8 @@ export const appState = {
   },
   profile: null,
   bookings: [],
+  pools: [],
+  activePool: null,
   quote: null,
   lastConfirmedBooking: null,
   form: {

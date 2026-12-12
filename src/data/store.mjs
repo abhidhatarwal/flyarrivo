@@ -3,8 +3,148 @@ import path from 'node:path';
 
 const DEFAULT_DB_PATH = path.resolve(process.cwd(), process.env.DB_PATH || 'data/db.json');
 
+function createSeedCandidates() {
+  return [
+    {
+      id: 'CAND-ROHAN-AI302',
+      isCandidate: true,
+      passenger: { id: 'usr-c1', fullName: 'Rohan Verma', kycVerified: true, gender: 'male' },
+      flightNumber: 'AI-302',
+      flightStatus: 'Landed · Baggage Belt 4',
+      flightType: 'international',
+      airportCode: 'DEL',
+      terminal: 'T3',
+      scheduledArrivalTime: '22:15',
+      delayMinutes: 0,
+      curbsideReadyTime: '22:58',
+      destinationLabel: 'Cyber City, Gurgaon',
+      corridorId: 'gurgaon',
+      dropPin: { lat: 28.495, lng: 77.089, label: 'Cyber City, Gurgaon', confirmed: true },
+      passengers: 1,
+      luggage: { cabin: 1, checkin: 1, oversized: 0 },
+      totalLuggageScore: 3,
+      vehicleCategory: 'sedan',
+      maxWaitMinutes: 25,
+      womenOnly: false
+    },
+    {
+      id: 'CAND-ANANYA-AI302',
+      isCandidate: true,
+      passenger: { id: 'usr-c2', fullName: 'Ananya Kapoor', kycVerified: true, gender: 'female' },
+      flightNumber: 'AI-302',
+      flightStatus: 'Landed · Walking to Exit',
+      flightType: 'international',
+      airportCode: 'DEL',
+      terminal: 'T3',
+      scheduledArrivalTime: '22:15',
+      delayMinutes: 0,
+      curbsideReadyTime: '22:40',
+      destinationLabel: 'Golf Course Road, Gurgaon',
+      corridorId: 'gurgaon',
+      dropPin: { lat: 28.4595, lng: 77.099, label: 'Golf Course Road, Gurgaon', confirmed: true },
+      passengers: 1,
+      luggage: { cabin: 1, checkin: 0, oversized: 0 },
+      totalLuggageScore: 1,
+      vehicleCategory: 'sedan',
+      maxWaitMinutes: 25,
+      womenOnly: false
+    },
+    {
+      id: 'CAND-NEHA-AI302-W',
+      isCandidate: true,
+      passenger: { id: 'usr-c3', fullName: 'Neha Singh', kycVerified: true, gender: 'female' },
+      flightNumber: 'AI-302',
+      flightStatus: 'Landed · Baggage Belt 4',
+      flightType: 'international',
+      airportCode: 'DEL',
+      terminal: 'T3',
+      scheduledArrivalTime: '22:15',
+      delayMinutes: 0,
+      curbsideReadyTime: '22:58',
+      destinationLabel: 'Cyber City, Gurgaon',
+      corridorId: 'gurgaon',
+      dropPin: { lat: 28.494, lng: 77.088, label: 'DLF CyberHub, Gurgaon', confirmed: true },
+      passengers: 1,
+      luggage: { cabin: 1, checkin: 1, oversized: 0 },
+      totalLuggageScore: 3,
+      vehicleCategory: 'sedan',
+      maxWaitMinutes: 25,
+      womenOnly: true
+    },
+    {
+      id: 'CAND-MEERA-6E214-W',
+      isCandidate: true,
+      passenger: { id: 'usr-c4', fullName: 'Meera Joshi', kycVerified: true, gender: 'female' },
+      flightNumber: '6E-214',
+      flightStatus: 'On Approach · On Time',
+      flightType: 'domestic',
+      airportCode: 'DEL',
+      terminal: 'T1',
+      scheduledArrivalTime: '22:30',
+      delayMinutes: 0,
+      curbsideReadyTime: '22:58',
+      destinationLabel: 'Golf Course Road, Gurgaon',
+      corridorId: 'gurgaon',
+      dropPin: { lat: 28.461, lng: 77.097, label: 'Golf Course Road, Gurgaon', confirmed: true },
+      passengers: 1,
+      luggage: { cabin: 1, checkin: 1, oversized: 0 },
+      totalLuggageScore: 3,
+      vehicleCategory: 'sedan',
+      maxWaitMinutes: 30,
+      womenOnly: true
+    },
+    {
+      id: 'CAND-KABIR-UK835',
+      isCandidate: true,
+      passenger: { id: 'usr-c5', fullName: 'Kabir Malhotra', kycVerified: true, gender: 'male' },
+      flightNumber: 'UK-835',
+      flightStatus: 'In Flight · On Time',
+      flightType: 'domestic',
+      airportCode: 'DEL',
+      terminal: 'T3',
+      scheduledArrivalTime: '22:40',
+      delayMinutes: 0,
+      curbsideReadyTime: '22:50',
+      destinationLabel: 'MG Road, Gurgaon',
+      corridorId: 'gurgaon',
+      dropPin: { lat: 28.4807, lng: 77.0802, label: 'MG Road, Gurgaon', confirmed: true },
+      passengers: 1,
+      luggage: { cabin: 1, checkin: 0, oversized: 0 },
+      totalLuggageScore: 1,
+      vehicleCategory: 'sedan',
+      maxWaitMinutes: 25,
+      womenOnly: false
+    },
+    {
+      id: 'CAND-DEV-AI804',
+      isCandidate: true,
+      passenger: { id: 'usr-c6', fullName: 'Dev Patel', kycVerified: true, gender: 'male' },
+      flightNumber: 'AI-804',
+      flightStatus: 'Landed · Immigration',
+      flightType: 'international',
+      airportCode: 'BOM',
+      terminal: 'T2',
+      scheduledArrivalTime: '21:50',
+      delayMinutes: 0,
+      curbsideReadyTime: '22:33',
+      destinationLabel: 'Bandra Kurla Complex (BKC)',
+      corridorId: 'bandra-south',
+      dropPin: { lat: 19.0652, lng: 72.8686, label: 'BKC, Mumbai', confirmed: true },
+      passengers: 1,
+      luggage: { cabin: 1, checkin: 1, oversized: 0 },
+      totalLuggageScore: 3,
+      vehicleCategory: 'sedan',
+      maxWaitMinutes: 25,
+      womenOnly: false
+    }
+  ];
+}
+
 function createInitialState() {
   return {
+    auth: {
+      signedIn: false
+    },
     profile: {
       id: 'usr-primary',
       fullName: 'Aarav Sharma',
@@ -28,7 +168,10 @@ function createInitialState() {
       ],
       updatedAt: new Date().toISOString()
     },
-    bookings: []
+    bookings: [],
+    pools: [],
+    flightDelays: {},
+    poolCandidates: createSeedCandidates()
   };
 }
 
@@ -54,6 +197,10 @@ export function readStore() {
     return {
       ...base,
       ...parsed,
+      auth: {
+        ...base.auth,
+        ...(parsed.auth || {})
+      },
       profile: {
         ...base.profile,
         ...(parsed.profile || {}),
@@ -61,7 +208,13 @@ export function readStore() {
           ? parsed.profile.savedPlaces
           : base.profile.savedPlaces
       },
-      bookings: Array.isArray(parsed.bookings) ? parsed.bookings : []
+      bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
+      pools: Array.isArray(parsed.pools) ? parsed.pools : [],
+      flightDelays: parsed.flightDelays && typeof parsed.flightDelays === 'object' ? parsed.flightDelays : {},
+      poolCandidates:
+        Array.isArray(parsed.poolCandidates) && parsed.poolCandidates.length > 0
+          ? parsed.poolCandidates
+          : base.poolCandidates
     };
   } catch {
     const initial = createInitialState();

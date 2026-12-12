@@ -18,7 +18,7 @@ const {
   cancelBooking
 } = await import('../../src/services/bookingService.mjs');
 const { searchLocationsAsync, reverseGeocodeAsync } = await import('../../src/services/geoService.mjs');
-const { updateProfile, getProfile } = await import('../../src/services/profileService.mjs');
+const { updateProfile, getProfile, signInUser, signUpUser, signOutUser } = await import('../../src/services/profileService.mjs');
 
 test.beforeEach(() => {
   resetStore();
@@ -120,6 +120,28 @@ test('Drop pin coordinates update Haversine distance & fare and require confirma
   const cancelled = cancelBooking(created.data.id);
   assert.equal(cancelled.status, 200);
   assert.equal(listBookings().length, 0);
+});
+
+test('Sign up, sign in, and sign out manage authenticated session state', () => {
+  assert.equal(getProfile().signedIn, false);
+
+  const up = signUpUser({
+    fullName: 'Neha Verma',
+    phone: '+91 98111 22334',
+    email: 'neha@example.com',
+    gender: 'female',
+    password: 'secret'
+  });
+  assert.equal(up.status, 201);
+  assert.equal(getProfile().signedIn, true);
+  assert.equal(getProfile().fullName, 'Neha Verma');
+
+  signOutUser();
+  assert.equal(getProfile().signedIn, false);
+
+  const inn = signInUser({ identifier: 'neha@example.com', password: 'secret' });
+  assert.equal(inn.status, 200);
+  assert.equal(getProfile().signedIn, true);
 });
 
 test('Women-Only pooling requires KYC verified profile and rich profile fields persist', () => {

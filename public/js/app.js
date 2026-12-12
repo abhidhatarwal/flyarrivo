@@ -7,6 +7,8 @@ let leafletMap = null;
 let leafletMarker = null;
 let googleMap = null;
 let googleMarker = null;
+let poolMap = null;
+let poolLayerGroup = null;
 let searchDebounceTimer = null;
 
 function formatInr(amount) {
@@ -19,17 +21,42 @@ function getLuggageScore() {
   return luggage.cabin * w.cabin + luggage.checkin * w.checkin + luggage.oversized * w.oversized;
 }
 
+function isSignedIn() {
+  return Boolean(appState.profile?.signedIn);
+}
+
 function setPage(page) {
   appState.currentPage = page;
   el('page-home').classList.toggle('hidden', page !== 'home');
+  el('page-auth').classList.toggle('hidden', page !== 'auth');
   el('page-profile').classList.toggle('hidden', page !== 'profile');
   el('page-1').classList.toggle('hidden', page !== 1);
   el('page-2').classList.toggle('hidden', page !== 2);
-  el('page-3-handoff').classList.toggle('hidden', page !== 3);
+  el('page-3-pool').classList.toggle('hidden', page !== 3);
 
-  el('nav-home-btn').classList.toggle('active', page === 'home');
-  el('nav-book-btn').classList.toggle('active', page === 1 || page === 2 || page === 3);
   el('open-profile-btn').classList.toggle('active', page === 'profile');
+  el('top-get-started-btn').classList.toggle('hidden', page !== 'home');
+
+  if (page === 3) {
+    renderPoolPage();
+  }
+}
+
+function navigateToProtected(targetPage) {
+  if (!isSignedIn()) {
+    appState.postAuthTarget = targetPage;
+    setPage('auth');
+    return;
+  }
+  setPage(targetPage);
+}
+
+function switchAuthTab(mode) {
+  const isSignIn = mode === 'signin';
+  el('tab-signin').classList.toggle('active', isSignIn);
+  el('tab-signup').classList.toggle('active', !isSignIn);
+  el('signin-form').classList.toggle('hidden', !isSignIn);
+  el('signup-form').classList.toggle('hidden', isSignIn);
 }
 
 function renderProfile() {
@@ -37,8 +64,13 @@ function renderProfile() {
   if (!p) return;
 
   const first = (p.fullName || 'User').split(' ')[0];
-  el('profile-pill-label').textContent = `${first} · ${p.kycVerified ? 'KYC ✓' : 'Verify'}`;
-  el('kyc-dot').classList.toggle('unverified', !p.kycVerified);
+  if (p.signedIn) {
+    el('profile-pill-label').textContent = `${first} · ${p.kycVerified ? 'KYC ✓' : 'Verify'}`;
+    el('kyc-dot').classList.toggle('unverified', !p.kycVerified);
+  } else {
+    el('profile-pill-label').textContent = 'Sign In';
+    el('kyc-dot').classList.add('unverified');
+  }
 
   el('profile-avatar').textContent = first.charAt(0).toUpperCase();
   el('profile-heading-name').textContent = p.fullName;
@@ -105,7 +137,7 @@ function renderSavedPlaces() {
       el('destination-search').value = addr;
       appState.form.destinationLabel = addr;
       appState.form.destinationId = '';
-      setPage(1);
+      navigateToProtected(1);
     });
   });
 
@@ -312,6 +344,15 @@ function createOfflineGridLayer() {
   return new Grid();
 }
 
+function attachTileLayers(mapInstance) {
+  createOfflineGridLayer().addTo(mapInstance);
+  window.L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+    subdomains: ['0', '1', '2', '3'],
+    maxZoom: 20,
+    attribution: 'Map data © Google'
+  }).addTo(mapInstance);
+}
+
 function ensureLeafletMap() {
   const container = el('real-map');
   const pin = appState.form.dropPin;
@@ -322,13 +363,7 @@ function ensureLeafletMap() {
       zoom: 14,
       zoomControl: false
     });
-
-    createOfflineGridLayer().addTo(leafletMap);
-    window.L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
-      subdomains: ['0', '1', '2', '3'],
-      maxZoom: 20,
-      attribution: 'Map data © Google'
-    }).addTo(leafletMap);
+    attachTileLayers(leafletMap);
 
     leafletMarker = window.L.marker([pin.lat, pin.lng], {
       draggable: true,
@@ -446,6 +481,178 @@ function renderPage2() {
   syncRealMap(false);
 }
 
+/* ---------- Phase 2: AI Pool Map (Ride Route vs Pickup Walking Navigation) ---------- */
+function renderPoolMap(pool) {
+  if (!window.L || !pool) return;
+  const airport = appState.catalog.airports.find((a) => a.code === pool.airportCode);
+  if (!airport) return;
+
+  if (!poolMap) {
+    poolMap = window.L.map(el('pool-map'), {
+      center: [airport.lat, airport.lng],
+      zoom: 11,
+      zoomControl: false
+    });
+    attachTileLayers(poolMap);
+    poolLayerGroup = window.L.layerGroup().addTo(poolMap);
+  }
+
+  poolLayerGroup.clearLayers();
+
+  if (appState.navigatingToPickup) {
+    const mp = pool.meetupPoint;
+    const startPt = [mp.userLat || airport.lat + 0.0011, mp.userLng || airport.lng - 0.0012];
+    const endPt = [mp.pickupLat || airport.lat - 0.0004, mp.pickupLng || airport.lng + 0.0005];
+
+    const youIcon = window.L.divIcon({
+      className: 'arrivo-map-pin',
+      html: `<div class="stop-marker-badge primary">You</div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+    const bayIcon = window.L.divIcon({
+      className: 'arrivo-map-pin',
+      html: `<div class="airport-marker-badge">P</div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15]
+    });
+
+    window.L.marker(startPt, { icon: youIcon }).bindTooltip('Arrival Gate / Baggage').addTo(poolLayerGroup);
+    window.L.marker(endPt, { icon: bayIcon }).bindTooltip(mp.bay).addTo(poolLayerGroup);
+    window.L.polyline([startPt, endPt], { color: '#059669', weight: 5, dashArray: '6 6' }).addTo(poolLayerGroup);
+
+    setTimeout(() => {
+      poolMap.invalidateSize();
+      poolMap.fitBounds([startPt, endPt], { padding: [55, 55], maxZoom: 17 });
+    }, 80);
+    return;
+  }
+
+  // Default: show the shared ride route
+  const points = [[airport.lat, airport.lng]];
+  const airportIcon = window.L.divIcon({
+    className: 'arrivo-map-pin',
+    html: `<div class="airport-marker-badge">✈</div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15]
+  });
+  window.L.marker([airport.lat, airport.lng], { icon: airportIcon })
+    .bindTooltip(`${airport.code} ${pool.terminal}`)
+    .addTo(poolLayerGroup);
+
+  for (const s of pool.stops) {
+    points.push([s.dropPin.lat, s.dropPin.lng]);
+    const stopIcon = window.L.divIcon({
+      className: 'arrivo-map-pin',
+      html: `<div class="stop-marker-badge ${s.isPrimaryUser ? 'primary' : ''}">${s.stopNumber}</div>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+    window.L.marker([s.dropPin.lat, s.dropPin.lng], { icon: stopIcon })
+      .bindTooltip(`Stop ${s.stopNumber}: ${s.dropAreaLabel}`)
+      .addTo(poolLayerGroup);
+  }
+
+  window.L.polyline(points, { color: '#2563eb', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
+
+  setTimeout(() => {
+    poolMap.invalidateSize();
+    if (points.length > 1) {
+      poolMap.fitBounds(points, { padding: [32, 32] });
+    }
+  }, 80);
+}
+
+function renderPoolPage() {
+  const pool = appState.activePool || appState.pools[0] || null;
+  const emptyEl = el('pool-empty-state');
+  const workspaceEl = el('pool-workspace');
+
+  if (!pool) {
+    emptyEl.classList.remove('hidden');
+    workspaceEl.classList.add('hidden');
+    return;
+  }
+
+  appState.activePool = pool;
+  emptyEl.classList.add('hidden');
+  workspaceEl.classList.remove('hidden');
+
+  el('pool-id-badge').textContent = pool.id;
+  const isMatched = pool.status === 'POOL_MATCHED';
+  el('pool-status-pill').textContent = isMatched
+    ? `Pool Matched · ${pool.stops.length} Riders`
+    : 'Solo Fallback Protected';
+  el('pool-night-pill').classList.toggle('hidden', !pool.isNightArrival);
+  el('pool-women-pill').classList.toggle('hidden', !pool.womenOnly);
+
+  el('pool-headline').textContent = isMatched
+    ? `${pool.vehicleName} Pool Arranged (${pool.airportCode} ${pool.terminal})`
+    : `${pool.vehicleName} Reserved with Max Fare Cap`;
+
+  el('pool-tiers-row').innerHTML =
+    pool.priorityTiersMatched.length > 0
+      ? pool.priorityTiersMatched
+          .map((t) => `<span class="tier-chip">Tier ${t.tier}: ${t.label}</span>`)
+          .join('')
+      : `<span class="tier-chip">No overlap within wait window · Solo price protected</span>`;
+
+  el('pool-seats-stat').textContent = `${pool.seatsUsed}/${pool.maxSeats}`;
+  el('pool-luggage-stat').textContent = `${pool.luggageUsed}/${pool.maxLuggageScore}`;
+  el('pool-detour-stat').textContent = `+${pool.maxDetourPct}%`;
+
+  // Map header reflects current map mode (Ride Route vs Walking Navigation to Pickup)
+  const navBtn = el('navigate-pickup-btn');
+  if (appState.navigatingToPickup) {
+    el('pool-map-title').textContent = `Walking to ${pool.meetupPoint.bay}`;
+    el('pool-route-sub').textContent = pool.meetupPoint.walkGuide;
+    el('pool-route-km').textContent = `${pool.meetupPoint.walkMeters || 220} m · ${pool.meetupPoint.walkMinutes || 3} min`;
+    navBtn.textContent = 'Show Shared Ride Route';
+  } else {
+    el('pool-map-title').textContent = 'Your Shared Ride Route';
+    el('pool-route-sub').textContent = `${pool.airportCode} ${pool.terminal} → ${pool.stops
+      .map((s) => s.dropAreaLabel)
+      .join(' → ')}`;
+    el('pool-route-km').textContent = `${pool.totalRouteKm} km`;
+    navBtn.textContent = 'Navigate to Pickup Point →';
+  }
+
+  // Co-passengers & flight status
+  el('pool-stops-list').innerHTML = pool.stops
+    .map(
+      (s) => `
+      <div class="stop-card ${s.isPrimaryUser ? 'you' : ''}" data-testid="pool-stop-${s.stopNumber}">
+        <div class="stop-left">
+          <div class="stop-num">${s.stopNumber}</div>
+          <div>
+            <div class="stop-name">
+              ${s.displayName} ${s.isPrimaryUser ? '(You)' : ''} ${s.kycVerified ? '· KYC ✓' : ''}
+              <span class="flight-status-pill" data-testid="stop-flight-status-${s.stopNumber}">${s.flightNumber} · ${s.flightStatus || 'On Time'}</span>
+            </div>
+            <div class="stop-meta">
+              Ready ${s.curbsideReadyTime} → ${s.dropAreaLabel} · ${s.passengers} pax
+            </div>
+          </div>
+        </div>
+        <div class="stop-right">
+          <div class="stop-fare">${formatInr(s.fareShare)}</div>
+          <div class="stop-meta">+${s.detourPct}% detour</div>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+
+  // Pickup Point & Minutes Left
+  el('pickup-minutes-left').textContent = `${pool.minutesUntilPickup ?? 30} min left`;
+  el('pool-ready-time').textContent = `Pickup at ${pool.poolCurbsideReadyTime}`;
+  el('pool-meetup-bay').textContent = pool.meetupPoint.bay;
+  el('pool-meetup-zone').textContent = pool.meetupPoint.zone;
+  el('pool-meetup-walk').textContent = pool.meetupPoint.walkGuide;
+
+  renderPoolMap(pool);
+}
+
 function renderBookingsListInto(container, emptyText) {
   if (appState.bookings.length === 0) {
     container.innerHTML = emptyText ? `<p class="subtle">${emptyText}</p>` : '';
@@ -458,18 +665,36 @@ function renderBookingsListInto(container, emptyText) {
       <div class="booking-item" data-testid="booking-item-${b.id}">
         <div>
           <strong>${b.id}</strong> · ${b.flightNumber} → ${b.dropPin?.label || b.destination.label}
-          <div class="subtle">${b.vehicleName} · Est. ${formatInr(b.fare.estimatedPool3Fare)}${b.womenOnly ? ' · Women-Only' : ''}</div>
+          <div class="subtle">${b.vehicleName} · ${b.status}${b.womenOnly ? ' · Women-Only' : ''}</div>
         </div>
-        <button type="button" class="btn-cancel" data-cancel-id="${b.id}" data-testid="cancel-booking-${b.id}">Cancel</button>
+        <div class="place-actions">
+          <button type="button" class="btn-mini" data-view-pool="${b.id}" data-testid="view-pool-${b.id}">AI Pool</button>
+          <button type="button" class="btn-cancel" data-cancel-id="${b.id}" data-testid="cancel-booking-${b.id}">Cancel</button>
+        </div>
       </div>
     `
     )
     .join('');
 
+  container.querySelectorAll('[data-view-pool]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const bookingId = btn.getAttribute('data-view-pool');
+      const existing = appState.pools.find((p) => p.primaryBookingId === bookingId);
+      appState.activePool = existing || (await api.matchPool(bookingId));
+      appState.navigatingToPickup = false;
+      const poolsRes = await api.listPools();
+      appState.pools = poolsRes.pools;
+      setPage(3);
+    });
+  });
+
   container.querySelectorAll('[data-cancel-id]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       await api.cancelBooking(btn.getAttribute('data-cancel-id'));
-      appState.bookings = await api.listBookings().then((r) => r.bookings);
+      const [bRes, pRes] = await Promise.all([api.listBookings(), api.listPools()]);
+      appState.bookings = bRes.bookings;
+      appState.pools = pRes.pools;
+      appState.activePool = appState.pools[0] || null;
       renderBookings();
     });
   });
@@ -486,19 +711,6 @@ function renderBookings() {
     el('profile-bookings-list'),
     'No pre-landing requests yet. Click "Book a Ride" to schedule your arrival.'
   );
-}
-
-function renderHandoff() {
-  const b = appState.lastConfirmedBooking;
-  if (!b) return;
-  el('handoff-title').textContent = `Request ${b.id} Confirmed`;
-  el('handoff-subtitle').textContent = `${b.flightNumber} (${b.airportCode} ${b.terminal}) → ${b.dropPin.label}`;
-  el('handoff-details').innerHTML = `
-    <div class="handoff-item"><small>Confirmed Drop Coordinates</small><strong>${b.dropPin.lat.toFixed(4)}° N, ${b.dropPin.lng.toFixed(4)}° E</strong></div>
-    <div class="handoff-item"><small>Cab &amp; Pool</small><strong>${b.vehicleName}${b.womenOnly ? ' · Women-Only' : ''}</strong></div>
-    <div class="handoff-item"><small>Estimated 3-Rider Pool</small><strong>${formatInr(b.fare.estimatedPool3Fare)}</strong></div>
-    <div class="handoff-item"><small>Max Fare Cap</small><strong>${formatInr(b.fare.guaranteedMaxFare)}</strong></div>
-  `;
 }
 
 async function refreshQuote() {
@@ -553,13 +765,63 @@ async function performFlightLookup(queryInput) {
 
 function wireEvents() {
   el('brand-home-btn').addEventListener('click', () => setPage('home'));
-  el('nav-home-btn').addEventListener('click', () => setPage('home'));
-  el('nav-book-btn').addEventListener('click', () => setPage(1));
-  el('top-get-started-btn').addEventListener('click', () => setPage(1));
-  el('hero-get-started-btn').addEventListener('click', () => setPage(1));
-  el('hero-profile-btn').addEventListener('click', () => setPage('profile'));
-  el('open-profile-btn').addEventListener('click', () => setPage('profile'));
-  el('profile-book-btn').addEventListener('click', () => setPage(1));
+  el('top-get-started-btn').addEventListener('click', () => navigateToProtected(1));
+  el('hero-get-started-btn').addEventListener('click', () => navigateToProtected(1));
+  el('hero-book-btn').addEventListener('click', () => navigateToProtected(1));
+  el('open-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
+  el('profile-book-btn').addEventListener('click', () => navigateToProtected(1));
+  el('empty-book-btn').addEventListener('click', () => navigateToProtected(1));
+  el('pool-new-ride-btn').addEventListener('click', () => navigateToProtected(1));
+  el('pool-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
+
+  // Auth tabs & forms
+  el('tab-signin').addEventListener('click', () => switchAuthTab('signin'));
+  el('tab-signup').addEventListener('click', () => switchAuthTab('signup'));
+
+  el('signin-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = el('signin-error');
+    errEl.classList.add('hidden');
+    try {
+      appState.profile = await api.signIn({
+        identifier: el('signin-identifier').value,
+        password: el('signin-password').value
+      });
+      renderProfile();
+      applyProfileDefaultsToBooking();
+      setPage(appState.postAuthTarget || 1);
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  el('signup-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = el('signup-error');
+    errEl.classList.add('hidden');
+    try {
+      appState.profile = await api.signUp({
+        fullName: el('signup-name').value,
+        phone: el('signup-phone').value,
+        email: el('signup-email').value,
+        gender: el('signup-gender').value,
+        password: el('signup-password').value
+      });
+      renderProfile();
+      applyProfileDefaultsToBooking();
+      setPage(appState.postAuthTarget || 1);
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  el('signout-btn').addEventListener('click', async () => {
+    appState.profile = await api.signOut();
+    renderProfile();
+    setPage('home');
+  });
 
   el('profile-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -733,10 +995,13 @@ function wireEvents() {
     errEl.classList.add('hidden');
     try {
       const created = await api.createBooking(appState.form);
-      appState.lastConfirmedBooking = created;
-      appState.bookings = await api.listBookings().then((r) => r.bookings);
+      const pool = await api.matchPool(created.id);
+      const [bRes, pRes] = await Promise.all([api.listBookings(), api.listPools()]);
+      appState.bookings = bRes.bookings;
+      appState.pools = pRes.pools;
+      appState.activePool = pool;
+      appState.navigatingToPickup = false;
       renderBookings();
-      renderHandoff();
       setPage(3);
     } catch (err) {
       errEl.textContent = err.message;
@@ -744,22 +1009,28 @@ function wireEvents() {
     }
   });
 
-  el('new-ride-btn').addEventListener('click', () => setPage(1));
+  el('navigate-pickup-btn').addEventListener('click', () => {
+    appState.navigatingToPickup = !appState.navigatingToPickup;
+    renderPoolPage();
+  });
 }
 
 async function init() {
   el('travel-date').value = appState.form.travelDate;
-  const [config, catalog, profile, bookingsRes] = await Promise.all([
+  const [config, catalog, profile, bookingsRes, poolsRes] = await Promise.all([
     api.getConfig(),
     api.getCatalog(),
     api.getProfile(),
-    api.listBookings()
+    api.listBookings(),
+    api.listPools()
   ]);
 
   appState.config = config;
   appState.catalog = catalog;
   appState.profile = profile;
   appState.bookings = bookingsRes.bookings;
+  appState.pools = poolsRes.pools;
+  appState.activePool = poolsRes.pools[0] || null;
 
   renderProfile();
   applyProfileDefaultsToBooking();

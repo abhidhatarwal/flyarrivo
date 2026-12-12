@@ -27,8 +27,10 @@ Arrivo/
 │   │   ├── catalog.mjs          # Airports, flights, PNR registry, corridors, vehicle specs
 │   │   └── store.mjs            # Atomic JSON file store with default seed profile
 │   └── services/
-│       ├── profileService.mjs   # Passenger profile & KYC verification logic
-│       └── bookingService.mjs   # Flight/PNR lookup, ETA buffer, capacity rules, fare preview, CRUD
+│       ├── profileService.mjs   # Passenger profile, KYC, SOS, ride/billing defaults & saved places
+│       ├── geoService.mjs       # Google Places / OSM Nominatim geocoding & reverse geocoding
+│       ├── bookingService.mjs   # Flight/PNR lookup, ETA buffer, capacity rules, Haversine quote, CRUD
+│       └── poolService.mjs      # Phase 2: 5-tier AI pool matcher, TSP stop sequencing, delay re-pooling
 ├── public/
 │   ├── images/                  # Local Home page photography (hero-arrival.jpg, shared-ride.jpg, night-safety.jpg)
 │   ├── index.html               # Single-page app (Home, Profile, Page 1 Intake, Page 2 Map, Phase 2 Handoff)
@@ -77,11 +79,14 @@ Each luggage item maps to standardized trunk volume points:
 
 ---
 
-## Phase 1 REST API Contract
+## REST API Contract
 
 | Method | Endpoint | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | Service health check |
+| `POST` | `/api/auth/signin` | Sign in with email/phone & password (`signedIn: true`) |
+| `POST` | `/api/auth/signup` | Register user profile & sign in (`signedIn: true`) |
+| `POST` | `/api/auth/signout` | Sign out current session (`signedIn: false`) |
 | `GET` | `/api/catalog` | Returns airports, known places, and vehicle specs |
 | `GET` | `/api/config` | Returns map mode (`google` if `GOOGLE_MAPS_API_KEY` is set, else `leaflet-google-tiles`) |
 | `GET` | `/api/destinations/search?q=<query>&airportCode=<code>` | Searches Google Places / OSM Nominatim + curated places + user's preferred location |
@@ -92,4 +97,7 @@ Each luggage item maps to standardized trunk volume points:
 | `POST` | `/api/bookings/quote` | Compute capacity validation, dynamic curbside ETA, and Haversine pin-adjusted fare |
 | `GET` | `/api/bookings` | List all persisted ride requests (newest first) |
 | `POST` | `/api/bookings` | Validate confirmed drop pin, compute quote, and persist ride request |
-| `DELETE` | `/api/bookings/:id` | Cancel/remove a booking |
+| `DELETE` | `/api/bookings/:id` | Cancel/remove a booking and linked pool |
+| `GET` | `/api/pools` | List AI-matched pools and current flight delays |
+| `POST` | `/api/pools/match` | Run 5-tier AI Pool Matcher for a booking ID |
+| `POST` | `/api/pools/simulate-delay` | Simulate flight delay (`flightNumber`, `delayMinutes`) and auto re-pool |

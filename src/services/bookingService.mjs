@@ -459,6 +459,9 @@ export function cancelBooking(bookingId) {
     return { error: `Booking ${bookingId} not found.`, status: 404 };
   }
   const [removed] = store.bookings.splice(idx, 1);
+  if (Array.isArray(store.pools)) {
+    store.pools = store.pools.filter((p) => p.primaryBookingId !== bookingId);
+  }
   writeStore(store);
   return { status: 200, data: { cancelled: removed } };
 }

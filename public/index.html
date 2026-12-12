@@ -16,14 +16,12 @@
       </button>
 
       <div class="topbar-nav">
-        <button id="nav-home-btn" class="nav-link active" type="button" data-testid="nav-home-btn">Home</button>
-        <button id="nav-book-btn" class="nav-link" type="button" data-testid="nav-book-btn">Book Ride</button>
         <button id="top-get-started-btn" class="btn-top-cta" type="button" data-testid="top-get-started-btn">
           Get Started →
         </button>
         <button id="open-profile-btn" class="profile-pill" type="button" data-testid="open-profile-btn">
           <span class="dot" id="kyc-dot"></span>
-          <span id="profile-pill-label">Profile</span>
+          <span id="profile-pill-label">Sign In</span>
         </button>
       </div>
     </div>
@@ -44,8 +42,8 @@
               <button id="hero-get-started-btn" type="button" class="btn-hero" data-testid="hero-get-started-btn">
                 Get Started →
               </button>
-              <button id="hero-profile-btn" type="button" class="btn-hero-ghost" data-testid="hero-profile-btn">
-                Set Up Profile
+              <button id="hero-book-btn" type="button" class="btn-hero-ghost" data-testid="hero-book-btn">
+                Book Ride
               </button>
             </div>
           </div>
@@ -117,6 +115,69 @@
       </div>
     </section>
 
+    <!-- SIGN IN / SIGN UP PAGE -->
+    <section id="page-auth" class="container main-content page-1-wrap hidden" data-testid="page-auth">
+      <div class="card auth-card">
+        <div class="auth-tabs">
+          <button id="tab-signin" type="button" class="auth-tab active" data-testid="tab-signin">Sign In</button>
+          <button id="tab-signup" type="button" class="auth-tab" data-testid="tab-signup">Sign Up</button>
+        </div>
+
+        <form id="signin-form" class="stack-fields" data-testid="signin-form">
+          <h1 class="page-title">Welcome back</h1>
+          <p class="subtle">Sign in to book your pre-arranged airport cab.</p>
+          <label class="field">
+            <span>Phone or Email</span>
+            <input id="signin-identifier" type="text" class="input-control" placeholder="+91 98100 44210 or email" required data-testid="signin-identifier-input" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="signin-password" type="password" class="input-control" placeholder="••••••" required data-testid="signin-password-input" />
+          </label>
+          <div id="signin-error" class="alert-error hidden" data-testid="signin-error"></div>
+          <button type="submit" class="btn btn-primary btn-full" data-testid="signin-submit-btn">
+            Sign In &amp; Book Ride →
+          </button>
+        </form>
+
+        <form id="signup-form" class="stack-fields hidden" data-testid="signup-form">
+          <h1 class="page-title">Create your account</h1>
+          <p class="subtle">Quick verification for safe shared airport rides.</p>
+          <label class="field">
+            <span>Full Name</span>
+            <input id="signup-name" type="text" class="input-control" placeholder="Priya Nair" required data-testid="signup-name-input" />
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>Phone Number</span>
+              <input id="signup-phone" type="text" class="input-control" placeholder="+91 98200 11223" required data-testid="signup-phone-input" />
+            </label>
+            <label class="field">
+              <span>Gender</span>
+              <select id="signup-gender" class="input-control" data-testid="signup-gender-select">
+                <option value="prefer_not_to_say">Prefer not to say</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="non_binary">Non-binary</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Email</span>
+            <input id="signup-email" type="email" class="input-control" placeholder="priya@example.com" data-testid="signup-email-input" />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="signup-password" type="password" class="input-control" placeholder="Min 4 characters" required data-testid="signup-password-input" />
+          </label>
+          <div id="signup-error" class="alert-error hidden" data-testid="signup-error"></div>
+          <button type="submit" class="btn btn-primary btn-full" data-testid="signup-submit-btn">
+            Sign Up &amp; Book Ride →
+          </button>
+        </form>
+      </div>
+    </section>
+
     <!-- USER PROFILE PAGE -->
     <section id="page-profile" class="container main-content hidden" data-testid="page-profile">
       <div class="profile-page-wrap">
@@ -131,13 +192,15 @@
               </div>
             </div>
           </div>
-          <button id="profile-book-btn" type="button" class="btn btn-primary" data-testid="profile-book-btn">
-            Book a Ride →
-          </button>
+          <div class="place-actions">
+            <button id="signout-btn" type="button" class="btn btn-ghost" data-testid="signout-btn">Sign Out</button>
+            <button id="profile-book-btn" type="button" class="btn btn-primary" data-testid="profile-book-btn">
+              Book a Ride →
+            </button>
+          </div>
         </div>
 
         <form id="profile-form" class="profile-sections-grid">
-          <!-- Identity & KYC -->
           <div class="card">
             <h2 class="section-title">Identity &amp; Verification</h2>
             <p class="subtle">Verified profiles keep every shared cab safe and unlock Women-Only pools.</p>
@@ -173,7 +236,6 @@
             </div>
           </div>
 
-          <!-- Safety & Emergency -->
           <div class="card">
             <h2 class="section-title">Safety &amp; Night-Travel Controls</h2>
             <p class="subtle">Used for SOS alerts, trip sharing links, and late-night arrivals.</p>
@@ -203,7 +265,6 @@
             </div>
           </div>
 
-          <!-- Ride & Billing Preferences -->
           <div class="card">
             <h2 class="section-title">Ride &amp; Billing Preferences</h2>
             <p class="subtle">Pre-applied defaults for faster flight intake and GST receipts.</p>
@@ -256,7 +317,6 @@
             </div>
           </div>
 
-          <!-- Saved Places -->
           <div class="card">
             <h2 class="section-title">Saved Frequent Places</h2>
             <p class="subtle">1-click destinations for your regular airport commutes.</p>
@@ -268,7 +328,6 @@
           </div>
         </form>
 
-        <!-- My Pre-Landing Requests -->
         <section class="card" data-testid="profile-bookings-section">
           <div class="card-header-tight">
             <h2 class="section-title">My Ride Requests</h2>
@@ -497,16 +556,99 @@
       </div>
     </section>
 
-    <!-- PAGE 3 HANDOFF -->
-    <section id="page-3-handoff" class="container main-content page-1-wrap hidden" data-testid="page-3-handoff">
-      <div class="card handoff-card">
-        <span class="save-badge">Queued for AI Pool Matching (Phase 2)</span>
-        <h2 id="handoff-title" style="margin: 10px 0 4px;">Request Confirmed</h2>
-        <p class="subtle" id="handoff-subtitle"></p>
-        <div id="handoff-details" class="handoff-grid" data-testid="handoff-details"></div>
-        <button id="new-ride-btn" type="button" class="btn btn-primary btn-full" data-testid="new-ride-btn">
-          Book Another Ride
+    <!-- PAGE 3: AI Pool Matching Phase (Phase 2) -->
+    <section id="page-3-pool" class="container main-content hidden" data-testid="page-3-pool">
+      <div id="pool-empty-state" class="card page-1-wrap hidden" data-testid="pool-empty-state">
+        <h2 class="section-title">No AI Cab Pools Yet</h2>
+        <p class="subtle">Create a pre-landing ride request first to see live AI pool matching.</p>
+        <button id="empty-book-btn" type="button" class="btn btn-primary" data-testid="empty-book-btn">
+          Book a Ride →
         </button>
+      </div>
+
+      <div id="pool-workspace" class="pool-workspace hidden" data-testid="pool-workspace">
+        <div class="card pool-header-card">
+          <div>
+            <div class="pool-badges-row">
+              <span id="pool-id-badge" class="status-pill confirmed" data-testid="pool-id-badge">POOL-XXXX</span>
+              <span id="pool-status-pill" class="meta-pill" data-testid="pool-status-pill">Matched</span>
+              <span id="pool-night-pill" class="night-badge hidden" data-testid="pool-night-pill">Night Safety</span>
+              <span id="pool-women-pill" class="women-badge hidden" data-testid="pool-women-pill">Women-Only</span>
+            </div>
+            <h1 id="pool-headline" class="pool-title" data-testid="pool-headline">AI Cab Pool Arranged</h1>
+            <div id="pool-tiers-row" class="pool-tiers-row" data-testid="pool-tiers-row"></div>
+          </div>
+          <div class="pool-capacity-stats">
+            <div class="stat-box">
+              <small>Seats</small>
+              <strong id="pool-seats-stat" data-testid="pool-seats-stat">-/-</strong>
+            </div>
+            <div class="stat-box">
+              <small>Luggage</small>
+              <strong id="pool-luggage-stat" data-testid="pool-luggage-stat">-/-</strong>
+            </div>
+            <div class="stat-box">
+              <small>Max Detour</small>
+              <strong id="pool-detour-stat" data-testid="pool-detour-stat">+0%</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="page2-grid">
+          <!-- Left: Map (Ride Route OR Pickup Point Navigation) + Co-Passengers Flight Info -->
+          <div class="right-column">
+            <div class="card map-card">
+              <div class="card-header-tight">
+                <div>
+                  <h2 id="pool-map-title" class="section-title" data-testid="pool-map-title">Your Shared Ride Route</h2>
+                  <p id="pool-route-sub" class="subtle" data-testid="pool-route-sub">--</p>
+                </div>
+                <span id="pool-route-km" class="meta-pill" data-testid="pool-route-km">-- km</span>
+              </div>
+              <div class="map-viewport">
+                <div id="pool-map" class="pool-map-canvas" data-testid="pool-map"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header-tight">
+                <h2 class="section-title">Co-Passengers &amp; Flight Status</h2>
+                <span class="subtle">Live arrival sync</span>
+              </div>
+              <div id="pool-stops-list" class="stops-list" data-testid="pool-stops-list"></div>
+            </div>
+          </div>
+
+          <!-- Right: Pickup Point, Minutes Left & Navigate to Pickup Point -->
+          <div class="right-column">
+            <section class="card" data-testid="pool-meetup-card">
+              <div class="card-header-tight">
+                <h2 class="section-title">Pickup Point</h2>
+                <span id="pickup-minutes-left" class="countdown-pill" data-testid="pickup-minutes-left">-- min left</span>
+              </div>
+              <div class="meetup-unlocked-box">
+                <div id="pool-meetup-bay" class="meetup-bay" data-testid="pool-meetup-bay">--</div>
+                <div id="pool-meetup-zone" class="subtle" data-testid="pool-meetup-zone">--</div>
+                <div id="pool-ready-time" class="pickup-clock" data-testid="pool-ready-time">Pickup at --:--</div>
+                <p id="pool-meetup-walk" class="meetup-walk" data-testid="pool-meetup-walk">--</p>
+              </div>
+              <button
+                id="navigate-pickup-btn"
+                type="button"
+                class="btn btn-dark btn-full"
+                style="margin-top: 12px;"
+                data-testid="navigate-pickup-btn"
+              >
+                Navigate to Pickup Point →
+              </button>
+            </section>
+
+            <div class="page2-actions">
+              <button id="pool-new-ride-btn" type="button" class="btn btn-ghost" data-testid="pool-new-ride-btn">+ New Ride</button>
+              <button id="pool-profile-btn" type="button" class="btn btn-primary" data-testid="pool-profile-btn">My Rides &amp; Profile</button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>

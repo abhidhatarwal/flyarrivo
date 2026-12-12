@@ -7,7 +7,83 @@ const ALLOWED_PAYMENTS = new Set(['upi', 'card', 'corporate', 'wallet']);
 
 export function getProfile() {
   const store = readStore();
-  return store.profile;
+  return {
+    ...store.profile,
+    signedIn: Boolean(store.auth?.signedIn)
+  };
+}
+
+export function signInUser(payload = {}) {
+  const identifier = String(payload.identifier || '').trim();
+  const password = String(payload.password || '').trim();
+  if (!identifier || identifier.length < 3) {
+    return { error: 'Enter your registered email or phone number.', status: 400 };
+  }
+  if (!password || password.length < 4) {
+    return { error: 'Password must be at least 4 characters.', status: 400 };
+  }
+
+  const store = readStore();
+  if (identifier.includes('@')) {
+    store.profile.email = identifier;
+  } else {
+    store.profile.phone = identifier;
+  }
+  store.auth = { signedIn: true };
+  store.profile.updatedAt = new Date().toISOString();
+  writeStore(store);
+
+  return {
+    status: 200,
+    data: { ...store.profile, signedIn: true }
+  };
+}
+
+export function signUpUser(payload = {}) {
+  const fullName = String(payload.fullName || '').trim();
+  const phone = String(payload.phone || '').trim();
+  const email = String(payload.email || '').trim();
+  const password = String(payload.password || '').trim();
+  const gender = ALLOWED_GENDERS.has(payload.gender) ? payload.gender : 'prefer_not_to_say';
+
+  if (!fullName || fullName.length < 2) {
+    return { error: 'Full name must be at least 2 characters.', status: 400 };
+  }
+  if (!phone || phone.length < 7) {
+    return { error: 'Please enter a valid phone number.', status: 400 };
+  }
+  if (!password || password.length < 4) {
+    return { error: 'Password must be at least 4 characters.', status: 400 };
+  }
+
+  const store = readStore();
+  store.profile = {
+    ...store.profile,
+    fullName,
+    phone,
+    email: email || store.profile.email,
+    gender,
+    kycVerified: true,
+    kycMethod: 'Phone + PNR Verified',
+    updatedAt: new Date().toISOString()
+  };
+  store.auth = { signedIn: true };
+  writeStore(store);
+
+  return {
+    status: 201,
+    data: { ...store.profile, signedIn: true }
+  };
+}
+
+export function signOutUser() {
+  const store = readStore();
+  store.auth = { signedIn: false };
+  writeStore(store);
+  return {
+    status: 200,
+    data: { ...store.profile, signedIn: false }
+  };
 }
 
 export function updateProfile(payload = {}) {
@@ -109,5 +185,5 @@ export function updateProfile(payload = {}) {
 
   store.profile = updated;
   writeStore(store);
-  return { data: updated, status: 200 };
+  return { data: { ...updated, signedIn: Boolean(store.auth?.signedIn) }, status: 200 };
 }
