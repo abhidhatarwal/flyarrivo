@@ -9,7 +9,14 @@ import {
   LUGGAGE_WEIGHTS,
   VEHICLE_CATEGORIES
 } from './data/catalog.mjs';
-import { getStorageMode, readStore, resetStore, writeStore } from './data/store.mjs';
+import {
+  flushRemoteStore,
+  getStorageMode,
+  hydrateRemoteStore,
+  readStore,
+  resetStore,
+  writeStore
+} from './data/store.mjs';
 import {
   getProfileForRequest,
   resolveSessionUser,
@@ -111,16 +118,18 @@ function serveFileFromDir(baseDir, reqSubPath, res, fallbackToIndex = false) {
   if (!fs.existsSync(resolved) || fs.statSync(resolved).isDirectory()) {
     if (fallbackToIndex) {
       const fallback = path.join(PUBLIC_DIR, 'index.html');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      fs.createReadStream(fallback).pipe(res);
-      return;
+      if (fs.existsSync(fallback)) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        res.end(fs.readFileSync(fallback));
+        return;
+      }
     }
     sendJson(res, 404, { error: 'Not found' });
     return;
   }
   const ext = path.extname(resolved);
   res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-  fs.createReadStream(resolved).pipe(res);
+  res.end(fs.readFileSync(resolved));
 }
 
 function requireUser(req, res) {
@@ -613,7 +622,9 @@ export async function handleAppRequest(req, res) {
 
       if (pathname.startsWith('/vendor/leaflet/')) {
         const sub = pathname.replace('/vendor/leaflet', '');
-        serveFileFromDir(LEAFLET_DIR, sub, res, false);
+        const builtLeafletDir = path.join(PUBLIC_DIR, 'vendor', 'leaflet');
+        const targetDir = fs.existsSync(path.join(builtLeafletDir, `.${sub}`)) ? builtLeafletDir : LEAFLET_DIR;
+        serveFileFromDir(targetDir, sub, res, false);
         return;
       }
 
@@ -632,12 +643,22 @@ export function createAppServer() {
   return http.createServer((req, res) => handleAppRequest(req, res));
 }
 
+// Vercel Node Framework default export handler
+export default async function vercelHandler(req, res) {
+  await hydrateRemoteStore();
+  try {
+    await handleAppRequest(req, res);
+  } finally {
+    await flushRemoteStore();
+  }
+}
+
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;
-if (isDirectRun) {
+if (isDirectRun && !process.env.VERCEL) {
   const port = Number(process.env.PORT || 3000);
   const host = process.env.HOST || '127.0.0.1';
   const server = createAppServer();
   server.listen(port, host, () => {
-    console.log(`Arrivo Phase 3 server listening at http://${host}:${port}`);
+    console.log(`Arrivo server listening at http://${host}:${port}`);
   });
 }
