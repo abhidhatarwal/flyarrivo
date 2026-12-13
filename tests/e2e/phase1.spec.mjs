@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phase 1 — Premium Home (No Maroon / No Em-Dash / No Presets), Sign Up & My Places (Non-Headless)', () => {
+test.describe('Arrivo Phase 1 — Heritage Emerald/Ivory/Maroon/Gold Theme, Dark/Light Toggle & Guest Book Ride (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
@@ -29,18 +29,33 @@ test.describe('Arrivo Phase 1 — Premium Home (No Maroon / No Em-Dash / No Pres
     await expect(page.getByTestId('page-home')).toBeVisible();
     await expect(page.getByTestId('bottom-nav')).toBeVisible();
 
-    // Zero em-dashes in Home Page text & zero maroon styling anywhere
+    // Zero em-dashes in Home Page text & Heritage Maroon accent present
     const homeAudit = await page.evaluate(() => {
       const homeText = document.getElementById('page-home')?.innerText || '';
       const hasEmDash = /[\u2013\u2014]/.test(homeText);
       const html = document.documentElement.outerHTML;
       const hasMaroonClass = /maroon/i.test(html);
       const noOverflow = document.documentElement.scrollWidth <= window.innerWidth + 1;
-      return { hasEmDash, hasMaroonClass, noOverflow };
+      const initialTheme = document.documentElement.getAttribute('data-theme');
+      return { hasEmDash, hasMaroonClass, noOverflow, initialTheme };
     });
     expect(homeAudit.hasEmDash).toBeFalsy();
-    expect(homeAudit.hasMaroonClass).toBeFalsy();
+    expect(homeAudit.hasMaroonClass).toBeTruthy();
     expect(homeAudit.noOverflow).toBeTruthy();
+    expect(homeAudit.initialTheme).toBe('light');
+
+    // Toggle to Dark Mode via topbar and verify persistence across reload
+    await page.getByTestId('theme-toggle-btn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    // Toggle back to Light Mode via drawer theme button
+    await page.getByTestId('menu-open-btn').click();
+    await expect(page.getByTestId('drawer-theme-btn')).toBeVisible();
+    await page.getByTestId('drawer-theme-btn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.getByTestId('app-drawer')).toBeHidden();
 
     // Top-right button must not contain KYC & B2B entry must be absent
     await expect(page.getByTestId('open-profile-btn')).not.toContainText('KYC');

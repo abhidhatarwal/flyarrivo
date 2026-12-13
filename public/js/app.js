@@ -22,6 +22,28 @@ function getLuggageScore() {
   return luggage.cabin * w.cabin + luggage.checkin * w.checkin + luggage.oversized * w.oversized;
 }
 
+function applyTheme(theme) {
+  const mode = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', mode);
+  try {
+    localStorage.setItem('arrivo_theme', mode);
+  } catch {
+    // ignore storage limits
+  }
+  const isDark = mode === 'dark';
+  el('theme-icon-sun')?.classList.toggle('hidden', !isDark);
+  el('theme-icon-moon')?.classList.toggle('hidden', isDark);
+  const drawerLabel = el('drawer-theme-label');
+  if (drawerLabel) {
+    drawerLabel.textContent = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+  }
+}
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  applyTheme(cur === 'dark' ? 'light' : 'dark');
+}
+
 function isSignedIn() {
   return Boolean(appState.profile?.signedIn);
 }
@@ -708,7 +730,7 @@ function renderPoolMap(pool) {
       .addTo(poolLayerGroup);
   }
 
-  window.L.polyline(points, { color: '#1c4b3f', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
+  window.L.polyline(points, { color: '#0e4d3a', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
 
   setTimeout(() => {
     poolMap.invalidateSize();
@@ -1402,6 +1424,11 @@ function wireEvents() {
   el('menu-open-btn').addEventListener('click', openDrawer);
   el('menu-close-btn').addEventListener('click', closeDrawer);
   el('drawer-backdrop').addEventListener('click', closeDrawer);
+  el('theme-toggle-btn')?.addEventListener('click', toggleTheme);
+  el('drawer-theme-btn')?.addEventListener('click', () => {
+    toggleTheme();
+    closeDrawer();
+  });
 
   document.querySelectorAll('.drawer-item[data-nav]').forEach((item) => {
     item.addEventListener('click', () => {
@@ -1805,6 +1832,18 @@ function wireEvents() {
 }
 
 async function init() {
+  try {
+    const savedTheme = localStorage.getItem('arrivo_theme');
+    if (savedTheme === 'dark' || savedTheme === 'light') {
+      applyTheme(savedTheme);
+    } else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+      applyTheme('dark');
+    } else {
+      applyTheme('light');
+    }
+  } catch {
+    applyTheme('light');
+  }
   el('travel-date').value = appState.form.travelDate;
   wireEvents();
   setPage('home');
