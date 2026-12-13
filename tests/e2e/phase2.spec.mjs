@@ -56,9 +56,23 @@ test.describe('Arrivo Phase 2 — Real Co-Passenger Pooling, Pickup Countdown & 
   test('Second real traveler matches live with first traveler, views pickup countdown & toggles map navigation', async ({ page }) => {
     await page.goto('/');
 
-    // Real Passenger 2 signs up via UI -> Profile Setup -> Book Ride
+    // Real Passenger 2 starts as Guest directly from Home -> Book Ride -> Drop Pin!
     await page.getByTestId('hero-book-btn').click();
+    await expect(page.getByTestId('page-1')).toBeVisible();
+
+    await page.getByTestId('flight-query-input').fill('EK-512');
+    await page.getByTestId('lookup-btn').click();
+    await expect(page.getByTestId('flight-lookup-banner')).toContainText('Emirates');
+    await page.getByTestId('destination-search-input').fill('MG Road, Gurgaon');
+    await page.getByTestId('next-page-btn').click();
+
+    // Step 2 as guest -> confirm drop -> prompts auth to finalize booking
+    await expect(page.getByTestId('page-2')).toBeVisible();
+    await page.getByTestId('confirm-drop-btn').click();
+    await page.getByTestId('confirm-booking-btn').click();
+
     await expect(page.getByTestId('page-auth')).toBeVisible();
+    await expect(page.getByTestId('auth-context-banner')).toBeVisible();
     await page.getByTestId('tab-signup').click();
     await page.getByTestId('signup-name-input').fill('Rohan Verma');
     await page.getByTestId('signup-phone-input').fill('+91 98100 22222');
@@ -67,21 +81,9 @@ test.describe('Arrivo Phase 2 — Real Co-Passenger Pooling, Pickup Countdown & 
     await page.getByTestId('signup-password-input').fill('pass2');
     await page.getByTestId('signup-submit-btn').click();
 
+    // Complete profile setup -> resumes straight to Step 3 Live Ride matched pool!
     await expect(page.getByTestId('page-profile')).toBeVisible();
     await page.getByTestId('save-profile-btn').click();
-
-    // Book Ride
-    await expect(page.getByTestId('page-1')).toBeVisible();
-    await page.getByTestId('flight-query-input').fill('EK-512');
-    await page.getByTestId('lookup-btn').click();
-    await expect(page.getByTestId('flight-lookup-banner')).toContainText('Emirates');
-    await page.getByTestId('destination-search-input').fill('MG Road, Gurgaon');
-    await page.getByTestId('next-page-btn').click();
-
-    // Page 2: Drop confirm -> Live Pool
-    await expect(page.getByTestId('page-2')).toBeVisible();
-    await page.getByTestId('confirm-drop-btn').click();
-    await page.getByTestId('confirm-booking-btn').click();
 
     // Page 3: Real 2-Rider Pool Matched with Ananya K.
     await expect(page.getByTestId('page-3-pool')).toBeVisible();

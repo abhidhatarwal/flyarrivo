@@ -18,6 +18,8 @@ import {
   writeStore
 } from './data/store.mjs';
 import {
+  buildAuthCookies,
+  clearAuthCookies,
   getProfileForRequest,
   resolveSessionUser,
   signInUser,
@@ -203,7 +205,7 @@ export async function handleAppRequest(req, res) {
           return;
         }
         sendJson(res, result.status, result.data, {
-          'Set-Cookie': `arrivo_sid=${result.token}; Path=/; HttpOnly; SameSite=Lax`
+          'Set-Cookie': buildAuthCookies(result.fullUser, result.token)
         });
         return;
       }
@@ -216,7 +218,7 @@ export async function handleAppRequest(req, res) {
           return;
         }
         sendJson(res, result.status, result.data, {
-          'Set-Cookie': `arrivo_sid=${result.token}; Path=/; HttpOnly; SameSite=Lax`
+          'Set-Cookie': buildAuthCookies(result.fullUser, result.token)
         });
         return;
       }
@@ -225,7 +227,7 @@ export async function handleAppRequest(req, res) {
         const { token } = resolveSessionUser(req);
         const result = signOutUser(token);
         sendJson(res, result.status, result.data, {
-          'Set-Cookie': 'arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
+          'Set-Cookie': clearAuthCookies()
         });
         return;
       }
@@ -237,15 +239,20 @@ export async function handleAppRequest(req, res) {
       }
 
       if (pathname === '/api/profile' && req.method === 'PUT') {
-        const user = requireUser(req, res);
-        if (!user) return;
+        const { user, token } = resolveSessionUser(req);
+        if (!user) {
+          sendJson(res, 401, { error: 'Please sign in to continue.' });
+          return;
+        }
         const body = await readJsonBody(req);
         const result = updateProfile(user.id, body);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
         }
-        sendJson(res, result.status, result.data);
+        sendJson(res, result.status, result.data, {
+          'Set-Cookie': buildAuthCookies(result.fullUser, token || crypto.randomBytes(24).toString('hex'))
+        });
         return;
       }
 
@@ -610,7 +617,7 @@ export async function handleAppRequest(req, res) {
       if (pathname === '/api/test/reset' && req.method === 'POST') {
         const fresh = resetStore();
         sendJson(res, 200, { ok: true, users: fresh.users.length }, {
-          'Set-Cookie': 'arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
+          'Set-Cookie': clearAuthCookies()
         });
         return;
       }

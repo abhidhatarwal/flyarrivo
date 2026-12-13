@@ -39,18 +39,9 @@ test.describe('Arrivo Phase 4 — About Us, Complaints & Self-Registered Driver 
     await expect(page.getByTestId('cmp-feedback')).toContainText('CMP-');
     await expect(page.getByTestId('complaints-list')).toContainText('Bay signage clarity');
 
-    // 2. Passenger signs up & books ride (open pool waiting for live Driver Partner)
+    // 2. Passenger starts Book Ride -> Drop Pin -> Signs Up at Checkout -> Driver awaits
     await page.getByTestId('menu-open-btn').click();
     await page.getByTestId('drawer-book').click();
-    await expect(page.getByTestId('page-auth')).toBeVisible();
-    await page.getByTestId('tab-signup').click();
-    await page.getByTestId('signup-name-input').fill('Devika Rao');
-    await page.getByTestId('signup-phone-input').fill('+91 98100 33333');
-    await page.getByTestId('signup-email-input').fill('devika@example.com');
-    await page.getByTestId('signup-password-input').fill('pass123');
-    await page.getByTestId('signup-submit-btn').click();
-    await page.getByTestId('save-profile-btn').click();
-
     await expect(page.getByTestId('page-1')).toBeVisible();
     await page.getByTestId('flight-query-input').fill('EK-512');
     await page.getByTestId('lookup-btn').click();
@@ -61,6 +52,16 @@ test.describe('Arrivo Phase 4 — About Us, Complaints & Self-Registered Driver 
     await expect(page.getByTestId('page-2')).toBeVisible();
     await page.getByTestId('confirm-drop-btn').click();
     await page.getByTestId('confirm-booking-btn').click();
+
+    await expect(page.getByTestId('page-auth')).toBeVisible();
+    await page.getByTestId('tab-signup').click();
+    await page.getByTestId('signup-name-input').fill('Devika Rao');
+    await page.getByTestId('signup-phone-input').fill('+91 98100 33333');
+    await page.getByTestId('signup-email-input').fill('devika@example.com');
+    await page.getByTestId('signup-password-input').fill('pass123');
+    await page.getByTestId('signup-submit-btn').click();
+    await page.getByTestId('save-profile-btn').click();
+
     await expect(page.getByTestId('page-3-pool')).toBeVisible();
     await expect(page.getByTestId('driver-details-box')).toContainText('Awaiting Online Driver');
 

@@ -205,6 +205,9 @@
 
       <!-- SIGN IN / SIGN UP PAGE -->
       <section id="page-auth" class="mobile-pad hidden" data-testid="page-auth">
+        <div id="auth-context-banner" class="setup-banner hidden" style="margin-bottom: 12px;" data-testid="auth-context-banner">
+          Sign in or create an account to confirm your ride &amp; proceed to payment.
+        </div>
         <div class="card auth-card">
           <div class="auth-tabs">
             <button id="tab-signin" type="button" class="auth-tab active" data-testid="tab-signin">Sign In</button>
@@ -561,6 +564,7 @@
           <span class="step-pill active">1. Flight &amp; Ride</span>
           <span class="step-pill">2. Drop Pin</span>
           <span class="step-pill">3. Live Ride</span>
+          <span class="step-pill">4. Payment</span>
         </div>
 
         <div class="card intake-card">
@@ -686,6 +690,7 @@
           <span class="step-pill done">1. Flight &amp; Ride</span>
           <span class="step-pill active">2. Drop Pin</span>
           <span class="step-pill">3. Live Ride</span>
+          <span class="step-pill">4. Payment</span>
         </div>
 
         <div class="stack-page">
@@ -780,8 +785,15 @@
         </div>
       </section>
 
-      <!-- BOOKING STEP 3: Mobile Active Ride (Driver-Only OTP, No Footer Profile/Ride Buttons) -->
+      <!-- BOOKING STEP 3: Mobile Active Ride (Driver-Only OTP, Checkout button to Step 4 Payment) -->
       <section id="page-3-pool" class="mobile-pad hidden" data-testid="page-3-pool">
+        <div class="step-header-strip">
+          <span class="step-pill done">1. Flight &amp; Ride</span>
+          <span class="step-pill done">2. Drop Pin</span>
+          <span class="step-pill active">3. Live Ride</span>
+          <span class="step-pill">4. Payment</span>
+        </div>
+
         <div id="pool-empty-state" class="card stack-page hidden" data-testid="pool-empty-state">
           <h2 class="section-title">No Active Ride Yet</h2>
           <p class="subtle">Book an arrival cab to get matched with co-passengers.</p>
@@ -893,17 +905,71 @@
             <div id="sos-alert-box" class="alert-error hidden" style="margin-top: 10px;" data-testid="sos-alert-box"></div>
           </section>
 
-          <section class="card" data-testid="payment-card">
+          <section class="card" data-testid="pool-checkout-card">
             <div class="card-header-tight">
-              <h2 class="section-title">Fair Split Payment</h2>
+              <div>
+                <h2 class="section-title">Fare &amp; Final Checkout</h2>
+                <p id="pool-pay-amount" class="subtle" data-testid="pool-pay-amount">--</p>
+              </div>
+              <span id="pool-pay-status-pill" class="status-pill pending" data-testid="pool-pay-status-pill">UNPAID</span>
+            </div>
+            <button id="go-to-payment-btn" type="button" class="btn btn-gold btn-full" style="margin-top: 10px;" data-testid="go-to-payment-btn">
+              Proceed to Payment
+            </button>
+          </section>
+        </div>
+      </section>
+
+      <!-- BOOKING STEP 4: Dedicated Payment & Receipt Page -->
+      <section id="page-4-payment" class="mobile-pad hidden" data-testid="page-4-payment">
+        <div class="step-header-strip">
+          <span class="step-pill done">1. Flight &amp; Ride</span>
+          <span class="step-pill done">2. Drop Pin</span>
+          <span class="step-pill done">3. Live Ride</span>
+          <span class="step-pill active">4. Payment</span>
+        </div>
+
+        <div class="stack-page">
+          <div class="card royal-banner-card">
+            <div class="card-header-tight">
+              <div>
+                <div id="pay-pool-id" class="gold-pill" data-testid="pay-pool-id">POOL-XXXX</div>
+                <h1 class="page-title light" style="margin-top: 8px;">Complete Your Payment</h1>
+                <p id="pay-route-summary" class="subtle light" data-testid="pay-route-summary">--</p>
+              </div>
               <span id="payment-status-pill" class="status-pill pending" data-testid="payment-status-pill">UNPAID</span>
             </div>
-            <div class="fare-rows" id="payment-breakdown" data-testid="payment-breakdown"></div>
-            <button id="pay-btn" type="button" class="btn btn-gold btn-full" data-testid="pay-btn">
-              Pay Share &amp; Get Receipt
+          </div>
+
+          <section class="card" data-testid="payment-card">
+            <h2 class="section-title">Fare Summary</h2>
+            <div class="fare-rows" id="payment-breakdown" style="margin-top: 10px;" data-testid="payment-breakdown"></div>
+
+            <label class="field" style="margin-top: 12px;">
+              <span>Payment Method</span>
+              <select id="pay-method-select" class="input-control" data-testid="pay-method-select">
+                <option value="upi">UPI (GPay / PhonePe / Paytm)</option>
+                <option value="card">Credit / Debit Card</option>
+                <option value="wallet">Mobile Wallet</option>
+                <option value="corporate">Corporate Billing</option>
+              </select>
+            </label>
+
+            <button id="pay-btn" type="button" class="btn btn-gold btn-full" style="margin-top: 12px;" data-testid="pay-btn">
+              Pay Now &amp; Get Receipt
             </button>
-            <div id="receipt-box" class="receipt-box hidden" data-testid="receipt-box"></div>
+
+            <div id="receipt-box" class="receipt-box hidden" style="margin-top: 12px;" data-testid="receipt-box"></div>
           </section>
+
+          <div class="page2-actions">
+            <button id="payment-back-ride-btn" type="button" class="btn btn-ghost" data-testid="payment-back-ride-btn">
+              Back to Live Ride
+            </button>
+            <button id="payment-my-rides-btn" type="button" class="btn btn-navy" data-testid="payment-my-rides-btn">
+              Done · My Rides
+            </button>
+          </div>
         </div>
       </section>
 

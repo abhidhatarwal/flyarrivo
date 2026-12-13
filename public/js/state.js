@@ -1,6 +1,7 @@
 export const appState = {
   currentPage: 'home',
   postAuthTarget: 1,
+  pendingBookingConfirm: false,
   needsProfileSetup: false,
   navigatingToPickup: false,
   adminTab: 'pools',

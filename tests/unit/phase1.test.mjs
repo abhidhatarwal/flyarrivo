@@ -20,6 +20,7 @@ const { searchLocationsAsync, reverseGeocodeAsync } = await import('../../src/se
 const { parseGoogleFlightsHtml, searchFlights } = await import('../../src/services/flightService.mjs');
 const { adminAddOrUpdateFlight } = await import('../../src/services/adminService.mjs');
 const {
+  buildAuthCookies,
   updateProfile,
   signInUser,
   signUpUser,
@@ -156,6 +157,13 @@ test('Multi-user Sign Up (Passenger & Driver Partner), Sign In and isolated book
   assert.equal(inn.status, 200);
   const session = resolveSessionUser({ headers: { cookie: `arrivo_sid=${inn.token}` } });
   assert.equal(session.user.email, 'neha@example.com');
+
+  // Signed-in account cookie survives /tmp or cold-start store wipe
+  const cookies = buildAuthCookies(inn.fullUser, inn.token).map((c) => c.split(';')[0]).join('; ');
+  resetStore();
+  const recovered = resolveSessionUser({ headers: { cookie: cookies } });
+  assert.ok(recovered.user);
+  assert.equal(recovered.user.email, 'neha@example.com');
 
   const unconfirmed = createBooking({
     airportCode: 'DEL',

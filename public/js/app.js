@@ -46,6 +46,7 @@ function setPage(page) {
   el('page-1').classList.toggle('hidden', page !== 1);
   el('page-2').classList.toggle('hidden', page !== 2);
   el('page-3-pool').classList.toggle('hidden', page !== 3);
+  el('page-4-payment').classList.toggle('hidden', page !== 4);
   el('page-admin').classList.toggle('hidden', page !== 'admin');
   el('page-driver').classList.toggle('hidden', page !== 'driver');
 
@@ -59,7 +60,7 @@ function setPage(page) {
     const isActive =
       (target === 'home' && page === 'home') ||
       (target === 'book' && (page === 1 || page === 2)) ||
-      (target === 'rides' && (page === 'rides' || page === 3)) ||
+      (target === 'rides' && (page === 'rides' || page === 3 || page === 4)) ||
       (target === 'profile' && page === 'profile');
     btn.classList.toggle('active', isActive);
   });
@@ -70,8 +71,10 @@ function setPage(page) {
     switchAuthTab('signin');
     el('signin-error').classList.add('hidden');
     el('signup-error').classList.add('hidden');
+    el('auth-context-banner').classList.toggle('hidden', !appState.pendingBookingConfirm);
   }
   if (page === 3) renderPoolPage();
+  if (page === 4) renderPaymentPage();
   if (page === 'admin') loadAndRenderAdmin();
   if (page === 'driver') loadAndRenderDriver();
   if (page === 'about') loadAndRenderComplaints();
@@ -854,6 +857,40 @@ function renderPoolPage() {
   const savedAmt = Math.max(0, soloBench - totalPayable);
 
   const pay = pool.payment || { status: 'UNPAID' };
+  const poolPayPill = el('pool-pay-status-pill');
+  poolPayPill.textContent = pay.status;
+  poolPayPill.className = `status-pill ${pay.status === 'PAID' ? 'confirmed' : 'pending'}`;
+  el('pool-pay-amount').textContent =
+    pay.status === 'PAID'
+      ? `Paid ${formatInr(pay.totalPaid)} · Receipt ${pay.receiptId}`
+      : `Total payable ${formatInr(totalPayable)} · Saved ${formatInr(savedAmt)}`;
+  el('go-to-payment-btn').textContent =
+    pay.status === 'PAID' ? 'View Payment & Receipt' : `Proceed to Payment (${formatInr(totalPayable)})`;
+
+  renderPoolMap(pool);
+}
+
+function renderPaymentPage() {
+  const pool = appState.activePool || appState.pools[0] || null;
+  if (!pool) {
+    setPage(3);
+    return;
+  }
+
+  appState.activePool = pool;
+  const youStop = pool.stops.find((s) => s.isPrimaryUser) || pool.stops[0];
+  const booking = appState.bookings.find((b) => b.id === pool.primaryBookingId);
+  const pooledShare = youStop?.fareShare || 450;
+  const platformFee = 25;
+  const gst = Math.round((pooledShare + platformFee) * 0.05);
+  const totalPayable = pooledShare + platformFee + gst;
+  const soloBench = booking?.fare?.soloBenchmarkFare || totalPayable;
+  const savedAmt = Math.max(0, soloBench - totalPayable);
+
+  el('pay-pool-id').textContent = pool.id;
+  el('pay-route-summary').textContent = `${pool.airportCode} ${pool.terminal} → ${youStop?.dropAreaLabel || 'Drop Location'} · ${pool.stops.length} Rider(s)`;
+
+  const pay = pool.payment || { status: 'UNPAID' };
   const payPill = el('payment-status-pill');
   payPill.textContent = pay.status;
   payPill.className = `status-pill ${pay.status === 'PAID' ? 'confirmed' : 'pending'}`;
@@ -868,22 +905,27 @@ function renderPoolPage() {
     </div>
   `;
 
+  if (appState.profile?.preferredPaymentMethod) {
+    el('pay-method-select').value = appState.profile.preferredPaymentMethod;
+  }
+
   const payBtn = el('pay-btn');
+  const methodField = el('pay-method-select').closest('label');
   const receiptBox = el('receipt-box');
   if (pay.status === 'PAID') {
     payBtn.classList.add('hidden');
+    if (methodField) methodField.classList.add('hidden');
     receiptBox.classList.remove('hidden');
     receiptBox.innerHTML = `
       <strong>Receipt ${pay.receiptId}</strong> · Paid ${formatInr(pay.totalPaid)} via ${String(pay.method).toUpperCase()}<br />
-      <span class="subtle">Total saved vs solo cab: ${formatInr(pay.savings)}</span>
+      <span class="subtle">Total saved vs solo cab: ${formatInr(pay.savings ?? savedAmt)}</span>
     `;
   } else {
     payBtn.classList.remove('hidden');
+    if (methodField) methodField.classList.remove('hidden');
     payBtn.textContent = `Pay ${formatInr(totalPayable)} & Get Receipt`;
     receiptBox.classList.add('hidden');
   }
-
-  renderPoolMap(pool);
 }
 
 /* ---------- Admin Operations Console (No B2B tab) ---------- */
@@ -1294,8 +1336,23 @@ async function syncUserDataAfterAuth() {
   appState.pools = pRes.pools;
   appState.activePool = pRes.pools[0] || null;
   renderProfile();
-  applyProfileDefaultsToBooking();
+  if (!appState.pendingBookingConfirm) {
+    applyProfileDefaultsToBooking();
+  }
   renderBookings();
+}
+
+async function completeBookingAndPool() {
+  const created = await api.createBooking(appState.form);
+  const pool = await api.matchPool(created.id);
+  const [bRes, pRes] = await Promise.all([api.listBookings(), api.listPools()]);
+  appState.bookings = bRes.bookings;
+  appState.pools = pRes.pools;
+  appState.activePool = pool;
+  appState.navigatingToPickup = false;
+  appState.pendingBookingConfirm = false;
+  renderBookings();
+  setPage(3);
 }
 
 async function refreshQuote() {
@@ -1347,7 +1404,7 @@ function wireEvents() {
     item.addEventListener('click', () => {
       const nav = item.getAttribute('data-nav');
       if (nav === 'home') setPage('home');
-      else if (nav === 'book') navigateToProtected(1);
+      else if (nav === 'book') setPage(1);
       else if (nav === 'rides') navigateToProtected('rides');
       else if (nav === 'profile') navigateToProtected('profile');
       else if (nav === 'about') setPage('about');
@@ -1363,6 +1420,7 @@ function wireEvents() {
       appState.pools = [];
       appState.activePool = null;
       appState.needsProfileSetup = false;
+      appState.pendingBookingConfirm = false;
       renderProfile();
       renderBookings();
       setPage('home');
@@ -1375,7 +1433,7 @@ function wireEvents() {
     btn.addEventListener('click', () => {
       const target = btn.getAttribute('data-bnav');
       if (target === 'home') setPage('home');
-      else if (target === 'book') navigateToProtected(1);
+      else if (target === 'book') setPage(1);
       else if (target === 'rides') navigateToProtected('rides');
       else if (target === 'profile') navigateToProtected('profile');
     });
@@ -1385,15 +1443,15 @@ function wireEvents() {
   el('places-tab-btn').addEventListener('click', () => switchMyRidesTab('places'));
 
   el('brand-home-btn').addEventListener('click', () => setPage('home'));
-  el('top-get-started-btn').addEventListener('click', () => navigateToProtected(1));
-  el('hero-get-started-btn').addEventListener('click', () => navigateToProtected(1));
-  el('hero-book-btn').addEventListener('click', () => navigateToProtected(1));
-  el('home-concierge-btn')?.addEventListener('click', () => navigateToProtected(1));
+  el('top-get-started-btn').addEventListener('click', () => setPage(1));
+  el('hero-get-started-btn').addEventListener('click', () => setPage(1));
+  el('hero-book-btn').addEventListener('click', () => setPage(1));
+  el('home-concierge-btn')?.addEventListener('click', () => setPage(1));
   el('open-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
   el('open-admin-btn').addEventListener('click', () => setPage('admin'));
   el('open-driver-btn').addEventListener('click', () => setPage('driver'));
   el('driver-refresh-btn').addEventListener('click', loadAndRenderDriver);
-  el('empty-book-btn').addEventListener('click', () => navigateToProtected(1));
+  el('empty-book-btn').addEventListener('click', () => setPage(1));
 
   el('tab-signin').addEventListener('click', () => switchAuthTab('signin'));
   el('tab-signup').addEventListener('click', () => switchAuthTab('signup'));
@@ -1409,13 +1467,17 @@ function wireEvents() {
       });
       await syncUserDataAfterAuth();
       if (appState.profile.role === 'admin') {
+        appState.pendingBookingConfirm = false;
         setPage('admin');
       } else if (appState.profile.role === 'driver') {
+        appState.pendingBookingConfirm = false;
         setPage('driver');
       } else if (appState.profile.profileCompleted === false) {
         appState.needsProfileSetup = true;
         renderProfile();
         setPage('profile');
+      } else if (appState.pendingBookingConfirm) {
+        await completeBookingAndPool();
       } else {
         setPage(appState.postAuthTarget || 1);
       }
@@ -1495,11 +1557,15 @@ function wireEvents() {
       appState.needsProfileSetup = false;
       appState.profile = updated;
       renderProfile();
-      applyProfileDefaultsToBooking();
+      if (!appState.pendingBookingConfirm) {
+        applyProfileDefaultsToBooking();
+      }
       feedback.textContent = 'Profile settings saved.';
       await refreshQuote();
-      if (wasSetup) {
-        setPage(appState.postAuthTarget || 1);
+      if (appState.pendingBookingConfirm) {
+        await completeBookingAndPool();
+      } else if (wasSetup) {
+        setPage(appState.postAuthTarget && appState.postAuthTarget !== 'profile' ? appState.postAuthTarget : 1);
       }
     } catch (err) {
       feedback.textContent = err.message;
@@ -1682,21 +1748,23 @@ function wireEvents() {
   el('confirm-booking-btn').addEventListener('click', async () => {
     const errEl = el('booking-error');
     errEl.classList.add('hidden');
+    if (!isSignedIn()) {
+      appState.pendingBookingConfirm = true;
+      appState.postAuthTarget = 2;
+      setPage('auth');
+      return;
+    }
     try {
-      const created = await api.createBooking(appState.form);
-      const pool = await api.matchPool(created.id);
-      const [bRes, pRes] = await Promise.all([api.listBookings(), api.listPools()]);
-      appState.bookings = bRes.bookings;
-      appState.pools = pRes.pools;
-      appState.activePool = pool;
-      appState.navigatingToPickup = false;
-      renderBookings();
-      setPage(3);
+      await completeBookingAndPool();
     } catch (err) {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
     }
   });
+
+  el('go-to-payment-btn').addEventListener('click', () => setPage(4));
+  el('payment-back-ride-btn').addEventListener('click', () => setPage(3));
+  el('payment-my-rides-btn').addEventListener('click', () => setPage('rides'));
 
   el('navigate-pickup-btn').addEventListener('click', () => {
     appState.navigatingToPickup = !appState.navigatingToPickup;
@@ -1718,12 +1786,10 @@ function wireEvents() {
   });
 
   el('pay-btn').addEventListener('click', async () => {
-    const updated = await api.payPool(
-      appState.activePool.id,
-      appState.profile?.preferredPaymentMethod || 'upi'
-    );
+    const method = el('pay-method-select')?.value || appState.profile?.preferredPaymentMethod || 'upi';
+    const updated = await api.payPool(appState.activePool.id, method);
     appState.activePool = updated;
-    renderPoolPage();
+    renderPaymentPage();
   });
 
   document.querySelectorAll('.admin-tab').forEach((tab) => {

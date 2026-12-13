@@ -57,7 +57,16 @@ test.describe('Arrivo Phase 1 — Premium Home (No Maroon / No Em-Dash / No Pres
     await expect(page.getByTestId('drawer-about')).toContainText('About Us');
     await page.getByTestId('menu-close-btn').click();
 
+    // Guest can start Book Ride directly without forced Sign In upfront
     await page.getByTestId('top-get-started-btn').click();
+    await expect(page.getByTestId('page-1')).toBeVisible();
+    await expect(page.getByTestId('vehicle-card-sedan')).toHaveClass(/selected/);
+    await expect(page.getByTestId('flight-query-input')).toHaveValue('');
+    await expect(page.getByTestId('cabin-value')).toHaveText('0');
+    await expect(page.getByTestId('solo-fallback-toggle')).not.toBeChecked();
+
+    // Go to Profile / Sign In via top-right pill
+    await page.getByTestId('open-profile-btn').click();
     await expect(page.getByTestId('page-auth')).toBeVisible();
     await expect(page.locator('.auth-demo-hint')).toHaveCount(0);
 
@@ -78,18 +87,15 @@ test.describe('Arrivo Phase 1 — Premium Home (No Maroon / No Em-Dash / No Pres
     await page.getByTestId('profile-cab-select').selectOption('suv');
     await page.getByTestId('save-profile-btn').click();
 
-    // Lands on clean Book Ride page with nothing pre-filled (cabin=0, soloFallback unchecked, empty flight)
+    // Lands on Book Ride with SUV preference saved, lookup flight EK-512
     await expect(page.getByTestId('page-1')).toBeVisible();
     await expect(page.getByTestId('vehicle-card-suv')).toHaveClass(/selected/);
-    await expect(page.getByTestId('flight-query-input')).toHaveValue('');
-    await expect(page.getByTestId('cabin-value')).toHaveText('0');
-    await expect(page.getByTestId('solo-fallback-toggle')).not.toBeChecked();
-
-    // Lookup flight EK-512
     await page.getByTestId('flight-query-input').fill('EK-512');
     await page.getByTestId('lookup-btn').click();
     await expect(page.getByTestId('flight-lookup-banner')).toContainText('Emirates · DEL T3 · 02:10');
 
+    // Reload keeps signed-in account automatically!
+    await page.reload();
     await expect(page.getByTestId('open-profile-btn')).toContainText('Priya');
     await expect(page.getByTestId('open-profile-btn')).not.toContainText('KYC');
 

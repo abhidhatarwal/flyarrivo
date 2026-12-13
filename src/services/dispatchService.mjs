@@ -290,15 +290,21 @@ export function payPoolShare(poolId, paymentMethod = 'upi', user = null) {
 
   const myStop = pool.stops.find((s) => s.memberUserId === user?.id || s.isPrimaryUser) || pool.stops[0];
   const amount = myStop?.fareShare || pool.totalPoolFare;
-  const gst = Math.round(amount * 0.05);
-  const totalPaid = amount + gst;
+  const platformFee = 25;
+  const gst = Math.round((amount + platformFee) * 0.05);
+  const totalPaid = amount + platformFee + gst;
+  const booking = store.bookings.find((b) => b.id === pool.primaryBookingId);
+  const soloBench = booking?.fare?.soloBenchmarkFare || totalPaid;
+  const savings = Math.max(0, soloBench - totalPaid);
 
   pool.payment = {
     status: 'PAID',
     method: paymentMethod || 'upi',
     baseShare: amount,
+    platformFee,
     gstAmount: gst,
     totalPaid,
+    savings,
     receiptId: `INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
     paidAt: new Date().toISOString()
   };

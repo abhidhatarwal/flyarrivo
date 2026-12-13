@@ -556,16 +556,16 @@ body {
 /* Step Header Strip (Ola/Uber Style) */
 .step-header-strip {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
   margin-bottom: 12px;
 }
 
 .step-pill {
   text-align: center;
-  font-size: 0.74rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  padding: 6px 4px;
+  padding: 6px 3px;
   border-radius: 999px;
   background: var(--ivory-soft);
   color: var(--muted);

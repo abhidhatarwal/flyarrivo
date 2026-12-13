@@ -40,7 +40,7 @@ test.describe('Arrivo Phase 3 — Passenger PIN Display, Safety SOS, Payment & A
 
   test('Passenger signs up, books ride, sees PIN only, shares trip, triggers SOS, pays & Admin manages ops', async ({ page }) => {
     await page.goto('/');
-    await page.getByTestId('hero-get-started-btn').click();
+    await page.getByTestId('open-profile-btn').click();
 
     await page.getByTestId('tab-signup').click();
     await page.getByTestId('signup-name-input').fill('Kabir Sharma');
@@ -77,9 +77,14 @@ test.describe('Arrivo Phase 3 — Passenger PIN Display, Safety SOS, Payment & A
     await page.getByTestId('sos-btn').click();
     await expect(page.getByTestId('sos-alert-box')).toContainText('SOS Alert');
 
+    // Last step: Dedicated Payment page (Step 4)
+    await page.getByTestId('go-to-payment-btn').click();
+    await expect(page.getByTestId('page-4-payment')).toBeVisible();
+    await page.getByTestId('pay-method-select').selectOption('card');
     await page.getByTestId('pay-btn').click();
     await expect(page.getByTestId('payment-status-pill')).toHaveText('PAID');
     await expect(page.getByTestId('receipt-box')).toContainText('INV-');
+    await expect(page.getByTestId('receipt-box')).toContainText('CARD');
 
     await page.getByTestId('bnav-rides').click();
     await expect(page.getByTestId('page-rides')).toBeVisible();

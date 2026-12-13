@@ -5,6 +5,59 @@ const ALLOWED_GENDERS = new Set(['female', 'male', 'non_binary', 'prefer_not_to_
 const ALLOWED_CABS = new Set(['economy', 'sedan', 'suv', 'luxury']);
 const ALLOWED_PAYMENTS = new Set(['upi', 'card', 'corporate', 'wallet']);
 
+function getSessionSecret() {
+  return (
+    process.env.ARRIVO_SESSION_SECRET ||
+    process.env.VERCEL_PROJECT_ID ||
+    'arrivo-persistent-session-secret-v1'
+  );
+}
+
+function createSignedAccountToken(user) {
+  if (!user) return '';
+  const payload = Buffer.from(JSON.stringify(user), 'utf-8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifySignedAccountToken(rawToken) {
+  if (!rawToken || !rawToken.includes('.')) return null;
+  const [payload, sig] = String(rawToken).split('.');
+  if (!payload || !sig) return null;
+  const expected = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(payload)
+    .digest('base64url');
+  try {
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    return parsed && parsed.id && parsed.email ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function buildAuthCookies(user, sessionToken) {
+  const maxAge = 60 * 60 * 24 * 30; // 30 days
+  const acctToken = createSignedAccountToken(user);
+  return [
+    `arrivo_sid=${encodeURIComponent(sessionToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`,
+    `arrivo_account=${encodeURIComponent(acctToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`
+  ];
+}
+
+export function clearAuthCookies() {
+  return [
+    'arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
+    'arrivo_account=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
+  ];
+}
+
 export function sanitizeUser(user) {
   if (!user) return null;
   const { passwordHash, ...safe } = user;
@@ -29,8 +82,27 @@ export function resolveSessionUser(req) {
   const cookies = parseCookies(req?.headers?.cookie);
   const token = cookies.arrivo_sid || req?.headers?.['x-session-token'] || '';
   const userId = token ? store.sessions[token] : null;
-  if (!userId) return { user: null, token: null };
-  const user = store.users.find((u) => u.id === userId) || null;
+  const user = userId ? store.users.find((u) => u.id === userId) || null : null;
+
+  if (!user && cookies.arrivo_account) {
+    const restored = verifySignedAccountToken(cookies.arrivo_account);
+    if (restored) {
+      let existing = store.users.find(
+        (u) =>
+          u.id === restored.id ||
+          String(u.email || '').toLowerCase() === String(restored.email || '').toLowerCase()
+      );
+      if (!existing) {
+        store.users.push(restored);
+        existing = restored;
+      }
+      const nextToken = token || crypto.randomBytes(24).toString('hex');
+      store.sessions[nextToken] = existing.id;
+      writeStore(store);
+      return { user: existing, token: nextToken };
+    }
+  }
+
   return { user, token: user ? token : null };
 }
 
@@ -70,6 +142,7 @@ export function signInUser(payload = {}) {
   return {
     status: 200,
     token,
+    fullUser: user,
     data: {
       ...sanitizeUser(user),
       signedIn: true
@@ -164,6 +237,7 @@ export function signUpUser(payload = {}) {
   return {
     status: 201,
     token,
+    fullUser: newUser,
     data: {
       ...sanitizeUser(newUser),
       signedIn: true
@@ -284,5 +358,5 @@ export function updateProfile(userId, payload = {}) {
 
   store.users[idx] = updated;
   writeStore(store);
-  return { data: { ...sanitizeUser(updated), signedIn: true }, status: 200 };
+  return { fullUser: updated, data: { ...sanitizeUser(updated), signedIn: true }, status: 200 };
 }
