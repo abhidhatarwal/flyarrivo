@@ -582,7 +582,10 @@ function applyMatchedFlight(info) {
   const gfLinkHtml = info.googleFlightsUrl
     ? `<a class="gf-link" href="${info.googleFlightsUrl}" target="_blank" rel="noopener">Google Flights ↗</a>`
     : '';
-  hint.innerHTML = `${info.airline} · ${info.airportCode} ${appState.form.terminal} · ${timeText} ${gfLinkHtml}`;
+  const gsLinkHtml = info.googleSearchUrl
+    ? `<a class="gf-link" href="${info.googleSearchUrl}" target="_blank" rel="noopener">Google Search ↗</a>`
+    : '';
+  hint.innerHTML = `${info.airline} · ${info.airportCode} ${appState.form.terminal} · ${timeText} ${gfLinkHtml} ${gsLinkHtml}`;
   el('flight-results').classList.add('hidden');
   el('page1-error').classList.add('hidden');
   refreshQuote();
@@ -705,7 +708,7 @@ function renderPoolMap(pool) {
       .addTo(poolLayerGroup);
   }
 
-  window.L.polyline(points, { color: '#13285b', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
+  window.L.polyline(points, { color: '#1c4b3f', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
 
   setTimeout(() => {
     poolMap.invalidateSize();

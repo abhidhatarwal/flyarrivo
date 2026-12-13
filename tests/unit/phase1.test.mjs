@@ -17,7 +17,7 @@ const {
   cancelBooking
 } = await import('../../src/services/bookingService.mjs');
 const { searchLocationsAsync, reverseGeocodeAsync } = await import('../../src/services/geoService.mjs');
-const { parseGoogleFlightsHtml, searchFlights } = await import('../../src/services/flightService.mjs');
+const { parseFlightDesignator, parseGoogleFlightsHtml, searchFlights } = await import('../../src/services/flightService.mjs');
 const { adminAddOrUpdateFlight } = await import('../../src/services/adminService.mjs');
 const {
   buildAuthCookies,
@@ -60,6 +60,27 @@ test('Google Flights HTML parser extracts real carrier, route, times, and aircra
   assert.equal(parsed.matchedLeg.scheduledDepartureTime, '21:30');
   assert.equal(parsed.matchedLeg.scheduledArrivalTime, '02:10');
   assert.equal(parsed.matchedLeg.aircraft, 'Airbus A380');
+});
+
+test('Flight designator parser normalizes missing hyphens, spaces, and case', () => {
+  assert.deepEqual(parseFlightDesignator('ek512'), {
+    carrier: 'EK',
+    num: '512',
+    compact: 'EK512',
+    formatted: 'EK-512'
+  });
+  assert.deepEqual(parseFlightDesignator('6e 6112'), {
+    carrier: '6E',
+    num: '6112',
+    compact: '6E6112',
+    formatted: '6E-6112'
+  });
+  assert.deepEqual(parseFlightDesignator('AI--302'), {
+    carrier: 'AI',
+    num: '302',
+    compact: 'AI302',
+    formatted: 'AI-302'
+  });
 });
 
 test('Clean initial store has zero fake candidates and resolves admin-added flights cleanly', async () => {
