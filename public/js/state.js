@@ -21,6 +21,7 @@ export const appState = {
   bookings: [],
   pools: [],
   activePool: null,
+  inspectedFlight: null,
   quote: null,
   form: {
     pnr: null,

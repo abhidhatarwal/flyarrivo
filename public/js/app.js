@@ -61,6 +61,7 @@ function closeDrawer() {
 function setPage(page) {
   appState.currentPage = page;
   el('page-home').classList.toggle('hidden', page !== 'home');
+  el('page-flight-status').classList.toggle('hidden', page !== 'flight-status');
   el('page-auth').classList.toggle('hidden', page !== 'auth');
   el('page-rides').classList.toggle('hidden', page !== 'rides');
   el('page-profile').classList.toggle('hidden', page !== 'profile');
@@ -614,14 +615,12 @@ function applyMatchedFlight(info) {
   refreshQuote();
 }
 
-async function openFlightSuggestions(query) {
-  const menu = el('flight-results');
+async function showFlightSuggestionsInMenu(menu, query, date, onPick, testIdPrefix = 'flight-option') {
   const clean = String(query || '').trim();
   if (clean.length < 2) {
     menu.classList.add('hidden');
     return;
   }
-  const date = el('travel-date').value;
   const res = await api.searchFlights(clean, '', date).catch(() => ({ flights: [] }));
   const items = res.flights || [];
   if (items.length === 0) {
@@ -632,7 +631,7 @@ async function openFlightSuggestions(query) {
   menu.innerHTML = items
     .map(
       (f, idx) => `
-      <button type="button" class="autocomplete-item" data-gf-idx="${idx}" data-testid="flight-option-${idx}">
+      <button type="button" class="autocomplete-item" data-gf-idx="${idx}" data-testid="${testIdPrefix}-${idx}">
         <div>
           <strong>${f.flightNumber} · ${f.airline}</strong>
           <small style="display:block;">${f.origin || ''} → ${f.airportCode} · Arrives ${f.scheduledArrivalTime}${f.aircraft ? ` · ${f.aircraft}` : ''}</small>
@@ -647,9 +646,116 @@ async function openFlightSuggestions(query) {
   menu.querySelectorAll('[data-gf-idx]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const picked = items[Number(btn.getAttribute('data-gf-idx'))];
-      if (picked) applyMatchedFlight(picked);
+      if (picked) onPick(picked);
     });
   });
+}
+
+async function openFlightSuggestions(query) {
+  return showFlightSuggestionsInMenu(
+    el('flight-results'),
+    query,
+    el('travel-date').value,
+    applyMatchedFlight,
+    'flight-option'
+  );
+}
+
+function renderLiveFlightStatusCard(info) {
+  appState.inspectedFlight = info;
+  el('status-flight-results')?.classList.add('hidden');
+  el('status-flight-error')?.classList.add('hidden');
+
+  if (el('status-flight-query').value.trim() !== info.flightNumber) {
+    el('status-flight-query').value = info.flightNumber;
+  }
+
+  const delayMin = Number(info.delayMinutes || 0);
+  const statusText = info.status || (delayMin > 0 ? `Delayed +${delayMin}m` : 'Scheduled');
+  const isDelayed = delayMin > 0 || /delay/i.test(statusText);
+
+  el('fs-flight-title').textContent = `${info.flightNumber} · ${info.airline || ''}`.trim();
+  el('fs-airline-sub').textContent = `${info.travelDate || el('status-travel-date').value || ''} · ${info.airportCity || info.airportCode || ''}`;
+
+  const badge = el('fs-status-badge');
+  badge.textContent = statusText;
+  badge.className = `status-pill ${isDelayed ? 'delayed' : 'confirmed'}`;
+
+  el('fs-origin').textContent = info.origin || info.originCode || '--';
+  el('fs-destination').textContent = info.airportName
+    ? `${info.airportCode} · ${info.airportName}`
+    : info.airportCode || '--';
+
+  el('fs-dep-time').textContent = info.scheduledDepartureTime || '--';
+  const depParts = [info.departureTerminal, info.departureGate ? `Gate ${info.departureGate}` : ''].filter(Boolean);
+  el('fs-dep-meta').textContent = depParts.join(' · ');
+
+  el('fs-arr-time').textContent = info.estimatedArrivalTime || info.scheduledArrivalTime || '--';
+  el('fs-arr-meta').textContent =
+    info.scheduledArrivalRaw && info.estimatedArrivalTime && info.scheduledArrivalRaw !== info.estimatedArrivalTime
+      ? `Scheduled ${info.scheduledArrivalRaw}`
+      : '';
+
+  el('fs-terminal').textContent = info.terminal || 'T1';
+  const arrExtras = [
+    info.arrivalGate ? `Gate ${info.arrivalGate}` : '',
+    info.baggageClaim ? `Belt ${info.baggageClaim}` : ''
+  ].filter(Boolean);
+  el('fs-arr-extra').textContent = arrExtras.join(' · ');
+
+  el('fs-delay').textContent = delayMin > 0 ? `+${delayMin} min` : 'On Time (0 min)';
+  el('fs-type').textContent = info.flightType
+    ? `${info.flightType.charAt(0).toUpperCase()}${info.flightType.slice(1)}`
+    : 'Scheduled';
+  el('fs-aircraft').textContent =
+    info.aircraft || (info.durationMinutes ? `${info.durationMinutes} min flight` : 'Verified Live');
+
+  el('fs-source-badge').textContent =
+    info.source === 'google_flights'
+      ? 'Google Flights Live'
+      : info.source === 'admin_override'
+        ? 'Live Schedule'
+        : 'Live Tracker';
+
+  const gfLink = el('fs-gf-link');
+  if (info.googleFlightsUrl) {
+    gfLink.href = info.googleFlightsUrl;
+    gfLink.classList.remove('hidden');
+  } else {
+    gfLink.classList.add('hidden');
+  }
+
+  const gsLink = el('fs-gs-link');
+  if (info.googleSearchUrl) {
+    gsLink.href = info.googleSearchUrl;
+    gsLink.classList.remove('hidden');
+  } else {
+    gsLink.classList.add('hidden');
+  }
+
+  el('flight-status-result').classList.remove('hidden');
+}
+
+async function performStatusFlightLookup(queryInput) {
+  const errEl = el('status-flight-error');
+  errEl.classList.add('hidden');
+  const query = String(queryInput ?? el('status-flight-query').value).trim();
+  const date = el('status-travel-date').value;
+  if (!query) {
+    errEl.textContent = 'Enter a flight number (e.g. EK-512) or route (e.g. DXB to DEL).';
+    errEl.classList.remove('hidden');
+    return false;
+  }
+  try {
+    const info = await api.lookupFlight(query, date);
+    renderLiveFlightStatusCard(info);
+    return true;
+  } catch (err) {
+    el('flight-status-result').classList.add('hidden');
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+    return false;
+  }
 }
 
 function renderPoolMap(pool) {
@@ -1483,6 +1589,35 @@ function wireEvents() {
     }
   });
   el('home-concierge-btn')?.addEventListener('click', () => setPage(1));
+  el('hero-flight-status-btn')?.addEventListener('click', () => setPage('flight-status'));
+  el('status-lookup-btn')?.addEventListener('click', () => performStatusFlightLookup());
+  el('status-check-submit-btn')?.addEventListener('click', () => performStatusFlightLookup());
+  el('status-flight-query')?.addEventListener('input', (e) => {
+    const val = e.target.value;
+    clearTimeout(flightSearchDebounceTimer);
+    flightSearchDebounceTimer = setTimeout(() => {
+      showFlightSuggestionsInMenu(
+        el('status-flight-results'),
+        val,
+        el('status-travel-date').value,
+        renderLiveFlightStatusCard,
+        'status-flight-option'
+      );
+    }, 280);
+  });
+  el('status-flight-query')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      performStatusFlightLookup();
+    }
+  });
+  el('fs-back-home-btn')?.addEventListener('click', () => setPage('home'));
+  el('fs-book-ride-btn')?.addEventListener('click', () => {
+    if (appState.inspectedFlight) {
+      applyMatchedFlight(appState.inspectedFlight);
+    }
+    setPage(1);
+  });
   el('open-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
   el('open-admin-btn').addEventListener('click', () => setPage('admin'));
   el('open-driver-btn').addEventListener('click', () => setPage('driver'));
@@ -1670,6 +1805,7 @@ function wireEvents() {
     if (!e.target.closest('.autocomplete-wrap')) {
       el('destination-results').classList.add('hidden');
       el('flight-results').classList.add('hidden');
+      el('status-flight-results')?.classList.add('hidden');
     }
   });
 
@@ -1851,6 +1987,7 @@ async function init() {
     applyTheme('light');
   }
   el('travel-date').value = appState.form.travelDate;
+  if (el('status-travel-date')) el('status-travel-date').value = appState.form.travelDate;
   wireEvents();
   setPage('home');
 

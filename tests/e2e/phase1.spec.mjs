@@ -108,6 +108,23 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await page.getByTestId('brand-home-btn').click();
     await expect(page.getByTestId('page-home')).toBeVisible();
 
+    // Home Live Flight Status button opens tracker and displays live flight details (even without hyphen)
+    await expect(page.getByTestId('hero-flight-status-btn')).toBeVisible();
+    await page.getByTestId('hero-flight-status-btn').click();
+    await expect(page.getByTestId('page-flight-status')).toBeVisible();
+    await page.getByTestId('status-flight-query-input').fill('ek512');
+    await page.getByTestId('status-check-submit-btn').click();
+    await expect(page.getByTestId('flight-status-result')).toBeVisible();
+    await expect(page.getByTestId('fs-flight-title')).toContainText('EK-512');
+    await expect(page.getByTestId('fs-flight-title')).toContainText('Emirates');
+    await expect(page.getByTestId('fs-origin')).toContainText('DXB (Dubai)');
+    await expect(page.getByTestId('fs-destination')).toContainText('DEL');
+    await expect(page.getByTestId('fs-arr-time')).toContainText('02:10');
+    await expect(page.getByTestId('fs-terminal')).toContainText('T3');
+    await expect(page.getByTestId('fs-type')).toContainText('International');
+    await page.getByTestId('fs-back-home-btn').click();
+    await expect(page.getByTestId('page-home')).toBeVisible();
+
     // Open slide-out app menu drawer and verify options
     await page.getByTestId('menu-open-btn').click();
     await expect(page.getByTestId('app-drawer')).toBeVisible();

@@ -2059,3 +2059,124 @@ body {
   font-weight: 700;
   color: #c7d9fa;
 }
+
+.btn-hero-status {
+  margin-top: 10px;
+  width: 100%;
+  border: 1px solid rgba(250, 246, 236, 0.34);
+  border-radius: 10px;
+  padding: 11px 16px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #faf6ec;
+  background: rgba(250, 246, 236, 0.1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.btn-hero-status:hover {
+  background: rgba(250, 246, 236, 0.18);
+}
+
+.fs-route-strip {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--ivory);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fs-route-point {
+  min-width: 0;
+  flex: 1;
+}
+
+.fs-route-point.end {
+  text-align: right;
+}
+
+.fs-route-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fs-route-val {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.fs-route-arrow {
+  color: var(--sapphire);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.fs-details-grid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fs-detail-cell {
+  background: var(--ivory);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.fs-detail-cell small {
+  display: block;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fs-detail-cell strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.fs-detail-cell .fs-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.fs-links-row {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.status-pill.delayed {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
