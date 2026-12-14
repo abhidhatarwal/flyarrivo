@@ -212,4 +212,129 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await page.getByTestId('signin-submit-btn').click();
     await expect(page.getByTestId('profile-sos-name-input')).toHaveValue('Kiran Nair');
   });
+
+  test('Mobile 375px layout audit: date bar and all controls stay inside cards across every screen', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+
+    const assertNoOverflow = async (label) => {
+      const result = await page.evaluate((viewLabel) => {
+        const vw = window.innerWidth;
+        const docScrollWidth = document.documentElement.scrollWidth;
+        const violations = [];
+
+        if (docScrollWidth > vw + 1) {
+          violations.push(`${viewLabel}: document scrollWidth (${docScrollWidth}) > innerWidth (${vw})`);
+        }
+
+        const els = document.querySelectorAll('main input, main select, main textarea, main button, main .card, main .input-shell, main .luggage-segment, main .step-pill, main .switch-card, main .table-scroll');
+        for (const el of els) {
+          if (el.closest('.table-scroll') && !el.classList.contains('table-scroll')) continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          const style = getComputedStyle(el);
+          if (style.display === 'none' || style.visibility === 'hidden') continue;
+
+          if (rect.left < -1 || rect.right > vw + 1) {
+            violations.push(`${viewLabel}: ${el.tagName.toLowerCase()}#${el.id || el.className} [${Math.round(rect.left)}..${Math.round(rect.right)}] outside viewport ${vw}`);
+          }
+
+          const card = el.closest('.card');
+          if (card && card !== el) {
+            const cardRect = card.getBoundingClientRect();
+            if (rect.right > cardRect.right + 1 || rect.left < cardRect.left - 1) {
+              violations.push(`${viewLabel}: ${el.tagName.toLowerCase()}#${el.id || el.className} [${Math.round(rect.left)}..${Math.round(rect.right)}] outside .card [${Math.round(cardRect.left)}..${Math.round(cardRect.right)}]`);
+            }
+          }
+        }
+        return violations;
+      }, label);
+
+      expect(result, `Overflow detected on ${label}`).toEqual([]);
+    };
+
+    // 1. Home
+    await expect(page.getByTestId('page-home')).toBeVisible();
+    await assertNoOverflow('home');
+
+    // 2. Live Flight Status (specifically check date input bar inside card!)
+    await page.getByTestId('hero-flight-status-btn').click();
+    await expect(page.getByTestId('page-flight-status')).toBeVisible();
+    await assertNoOverflow('flight-status-initial');
+    await page.getByTestId('status-flight-query-input').fill('EK-512');
+    await page.getByTestId('status-check-submit-btn').click();
+    await expect(page.getByTestId('flight-status-result')).toBeVisible();
+    await assertNoOverflow('flight-status-result');
+
+    // 3. Auth (Sign In & Sign Up)
+    await page.getByTestId('open-profile-btn').click();
+    await expect(page.getByTestId('page-auth')).toBeVisible();
+    await assertNoOverflow('auth-signin');
+    await page.getByTestId('tab-signup').click();
+    await expect(page.getByTestId('signup-form')).toBeVisible();
+    await assertNoOverflow('auth-signup-passenger');
+    await page.getByTestId('signup-role-select').selectOption('driver');
+    await expect(page.locator('#signup-driver-fields')).toBeVisible();
+    await assertNoOverflow('auth-signup-driver');
+
+    // 4. Sign in as admin to inspect Admin console + Profile + Book Ride + My Rides + About Us
+    await page.getByTestId('tab-signin').click();
+    await page.getByTestId('signin-identifier-input').fill('admin@vayoralink.live');
+    await page.getByTestId('signin-password-input').fill('admin123');
+    await page.getByTestId('signin-submit-btn').click();
+    await expect(page.getByTestId('page-admin')).toBeVisible();
+    await assertNoOverflow('admin-pools');
+    await page.getByTestId('admin-tab-flights').click();
+    await assertNoOverflow('admin-flights');
+    await page.getByTestId('admin-tab-users').click();
+    await assertNoOverflow('admin-users');
+    await page.getByTestId('admin-tab-sos').click();
+    await assertNoOverflow('admin-sos');
+
+    // 5. Book Ride Step 1 (Flight+Date, Passengers+Luggage, Cab Category, Switches)
+    await page.getByTestId('bnav-book').click();
+    await expect(page.getByTestId('page-1')).toBeVisible();
+    await assertNoOverflow('book-step1');
+
+    // 6. Book Ride Step 2 (Map + Confirm + Fare)
+    await page.getByTestId('flight-query-input').fill('EK-512');
+    await page.getByTestId('lookup-btn').click();
+    await expect(page.getByTestId('flight-lookup-banner')).toContainText('DEL T3');
+    await page.getByTestId('destination-search-input').fill('Connaught Place');
+    await page.getByTestId('destination-search-input').press('Enter');
+    await page.getByTestId('next-page-btn').click();
+    await expect(page.getByTestId('page-2')).toBeVisible();
+    await assertNoOverflow('book-step2');
+
+    // 7. Confirm Drop -> Step 3 Live Ride -> Step 4 Payment
+    await page.getByTestId('confirm-drop-btn').click();
+    await expect(page.getByTestId('confirm-booking-btn')).toBeEnabled();
+    await page.getByTestId('confirm-booking-btn').click();
+    await expect(page.getByTestId('page-3-pool')).toBeVisible();
+    await assertNoOverflow('book-step3-pool');
+
+    await page.getByTestId('go-to-payment-btn').click();
+    await expect(page.getByTestId('page-4-payment')).toBeVisible();
+    await assertNoOverflow('book-step4-payment');
+
+    // 8. My Rides & My Places
+    await page.getByTestId('bnav-rides').click();
+    await expect(page.getByTestId('page-rides')).toBeVisible();
+    await assertNoOverflow('rides-list');
+    await page.getByTestId('places-tab-btn').click();
+    await expect(page.getByTestId('my-places-panel')).toBeVisible();
+    await assertNoOverflow('rides-places');
+
+    // 9. Profile
+    await page.getByTestId('bnav-account').click();
+    await expect(page.getByTestId('page-profile')).toBeVisible();
+    await assertNoOverflow('profile');
+
+    // 10. Drawer & About Us
+    await page.getByTestId('menu-open-btn').click();
+    await expect(page.getByTestId('app-drawer')).toBeVisible();
+    await page.getByTestId('drawer-about').click();
+    await expect(page.getByTestId('page-about')).toBeVisible();
+    await assertNoOverflow('about-us');
+  });
 });

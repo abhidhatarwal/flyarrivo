@@ -1072,7 +1072,7 @@ function renderAdminConsole() {
     ${
       data.bookings.length === 0
         ? '<p class="subtle">No passenger bookings yet.</p>'
-        : `<table class="admin-table">
+        : `<div class="table-scroll"><table class="admin-table">
             <thead><tr><th>Booking</th><th>Passenger</th><th>Flight</th><th>Destination</th><th>Pool / Driver</th><th>Actions</th></tr></thead>
             <tbody>
               ${data.bookings
@@ -1093,7 +1093,7 @@ function renderAdminConsole() {
                 })
                 .join('')}
             </tbody>
-          </table>`
+          </table></div>`
     }
   `;
   poolsPanel.querySelectorAll('[data-admin-backfill]').forEach((btn) => {
@@ -1122,7 +1122,7 @@ function renderAdminConsole() {
       <input id="af-time" type="text" class="input-control" placeholder="ETA 22:45" value="22:45" required data-testid="af-time" />
       <button type="submit" class="btn btn-gold" data-testid="af-submit">Add Flight</button>
     </form>
-    <table class="admin-table">
+    <div class="table-scroll"><table class="admin-table">
       <thead><tr><th>Flight</th><th>Airline</th><th>Origin</th><th>Arrival</th><th>Status</th><th>Delay</th></tr></thead>
       <tbody>
         ${data.flights
@@ -1143,7 +1143,7 @@ function renderAdminConsole() {
           )
           .join('')}
       </tbody>
-    </table>
+    </table></div>
   `;
   el('admin-add-flight-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1169,7 +1169,7 @@ function renderAdminConsole() {
   const usersPanel = el('admin-panel-users');
   usersPanel.innerHTML = `
     <h2 class="section-title" style="margin-bottom:10px;">Registered Users</h2>
-    <table class="admin-table">
+    <div class="table-scroll"><table class="admin-table">
       <thead><tr><th>Name</th><th>Email / Phone</th><th>Role</th><th>Verified</th><th>Action</th></tr></thead>
       <tbody>
         ${data.users
@@ -1189,7 +1189,7 @@ function renderAdminConsole() {
           )
           .join('')}
       </tbody>
-    </table>
+    </table></div>
   `;
   usersPanel.querySelectorAll('[data-kyc-user]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -1207,7 +1207,7 @@ function renderAdminConsole() {
     ${
       data.sosIncidents.length === 0
         ? '<p class="subtle">No SOS alerts triggered.</p>'
-        : `<table class="admin-table">
+        : `<div class="table-scroll"><table class="admin-table">
             <thead><tr><th>ID</th><th>Passenger</th><th>Pool / Cab</th><th>Emergency Contact</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
               ${data.sosIncidents
@@ -1230,7 +1230,7 @@ function renderAdminConsole() {
                 )
                 .join('')}
             </tbody>
-          </table>`
+          </table></div>`
     }
   `;
   sosPanel.querySelectorAll('[data-resolve-sos]').forEach((btn) => {

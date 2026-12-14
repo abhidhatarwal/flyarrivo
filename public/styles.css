@@ -71,6 +71,15 @@
   box-sizing: border-box;
 }
 
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
@@ -82,6 +91,7 @@ body {
 
 /* Mobile-First Centered App Shell */
 .app-frame {
+  width: 100%;
   max-width: 460px;
   min-height: 100vh;
   margin: 0 auto;
@@ -89,6 +99,7 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.45);
 }
 
@@ -341,6 +352,9 @@ body {
 /* Main Content Area */
 .main-shell {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
   padding-bottom: 84px;
 }
 
@@ -352,6 +366,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card {
@@ -360,6 +376,8 @@ body {
   border-radius: var(--radius);
   padding: 18px;
   box-shadow: var(--shadow);
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Editorial Home Page (Rich Emerald Green & Warm Ivory Only) */
@@ -641,12 +659,13 @@ body {
 /* Step Header Strip (Ola/Uber Style) */
 .step-header-strip {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
   margin-bottom: 12px;
 }
 
 .step-pill {
+  min-width: 0;
   text-align: center;
   font-size: 0.68rem;
   font-weight: 700;
@@ -705,6 +724,8 @@ body {
   flex-direction: column;
   gap: 11px;
   margin-top: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .grid-2 {
@@ -713,10 +734,17 @@ body {
   gap: 10px;
 }
 
+.grid-2 > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .field {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field label,
@@ -730,6 +758,8 @@ body {
 
 .input-control {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 42px;
   padding: 0 11px;
   border: 1px solid var(--border);
@@ -739,15 +769,44 @@ body {
   background: var(--input-bg);
 }
 
+input[type="date"].input-control,
+input[type="time"].input-control,
+input[type="datetime-local"].input-control {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 42px;
+  line-height: 1.25;
+  text-align: left;
+  overflow: hidden;
+  padding: 0 11px;
+}
+
+input[type="date"].input-control::-webkit-date-and-time-value {
+  text-align: left;
+  width: 100%;
+  min-height: 1.2em;
+  margin: 0;
+}
+
 .input-control:focus {
   outline: none;
   border-color: var(--forest);
-  box-shadow: 0 0 0 3px rgba(14, 77, 58, 0.14);
+  box-shadow: 0 0 0 3px rgba(19, 55, 114, 0.16);
 }
 
 .input-shell {
   display: flex;
   align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   height: 42px;
   border: 1px solid var(--border);
   border-radius: 11px;
@@ -759,6 +818,8 @@ body {
   border: none;
   outline: none;
   width: 100%;
+  min-width: 0;
+  flex: 1;
   font-size: 0.88rem;
   color: var(--ink);
   background: transparent;
@@ -773,6 +834,8 @@ body {
   padding: 6px 9px;
   border-radius: 8px;
   cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .resolved-hint {
@@ -787,6 +850,8 @@ body {
 
 .autocomplete-wrap {
   position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .autocomplete-menu {
@@ -873,11 +938,12 @@ body {
   border-radius: 11px;
   background: var(--input-bg);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   overflow: hidden;
 }
 
 .luggage-cell {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -918,7 +984,7 @@ body {
 
 .segmented-vehicles {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   background: var(--ivory-soft);
   padding: 4px;
   border-radius: 12px;
@@ -926,6 +992,7 @@ body {
 }
 
 .vehicle-pill {
+  min-width: 0;
   height: 36px;
   border: none;
   border-radius: 9px;
@@ -948,11 +1015,12 @@ body {
 
 .switches-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
 .switch-card {
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 10px 12px;
@@ -961,6 +1029,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
@@ -971,6 +1040,7 @@ body {
   display: inline-flex;
   width: 38px;
   height: 22px;
+  flex-shrink: 0;
 }
 
 .switch-input {
@@ -1115,7 +1185,7 @@ body {
 /* Auth & Profile */
 .auth-tabs {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   background: var(--ivory-soft);
   padding: 4px;
   border-radius: 11px;
@@ -1155,6 +1225,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
 }
 
@@ -1162,6 +1233,7 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .avatar-circle {
@@ -1206,6 +1278,11 @@ body {
   margin-top: 10px;
 }
 
+.saved-place-add > input {
+  flex: 1;
+  min-width: 0;
+}
+
 .saved-places-list {
   display: flex;
   flex-direction: column;
@@ -1223,6 +1300,14 @@ body {
   border-radius: 10px;
   background: var(--ivory);
   font-size: 0.83rem;
+  min-width: 0;
+}
+
+.saved-place-row > span,
+.saved-place-row > strong,
+.saved-place-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .place-actions {
@@ -1250,6 +1335,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 10px;
 }
 
@@ -1486,7 +1573,12 @@ body {
 
 .page2-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.page2-actions .btn {
+  min-width: 0;
 }
 
 .page2-actions .btn-gold {
@@ -1548,11 +1640,12 @@ body {
 
 .pool-capacity-stats {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
 .stat-box {
+  min-width: 0;
   background: rgba(250, 246, 236, 0.1);
   border: 1px solid rgba(250, 246, 236, 0.16);
   border-radius: 10px;
@@ -1673,6 +1766,12 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+
+.stop-left > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .stop-num {
@@ -1721,7 +1820,7 @@ body {
 
 .safety-actions-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-top: 10px;
 }
@@ -1762,6 +1861,12 @@ body {
   align-items: center;
   gap: 8px;
   font-size: 0.82rem;
+  min-width: 0;
+}
+
+.booking-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .btn-cancel {
@@ -1809,6 +1914,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   background: var(--navy-950);
   color: #ffffff;
@@ -1882,7 +1988,7 @@ body {
 
 .admin-inline-form {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -1922,7 +2028,7 @@ body {
   background: var(--nav-bg);
   border-top: 1px solid var(--border);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   z-index: 50;
 }
 
@@ -1984,6 +2090,12 @@ body {
   border-radius: 12px;
   background: var(--ivory);
   font-size: 0.86rem;
+  min-width: 0;
+}
+
+.care-row > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .input-area {
@@ -2135,6 +2247,7 @@ body {
 }
 
 .fs-detail-cell {
+  min-width: 0;
   background: var(--ivory);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -2179,4 +2292,25 @@ body {
 .status-pill.delayed {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+@media (max-width: 420px) {
+  .grid-2.stack-mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .step-pill {
+    font-size: 0.63rem;
+    padding: 6px 2px;
+  }
+
+  .vehicle-pill {
+    font-size: 0.76rem;
+    padding: 0 4px;
+  }
+
+  .switch-card {
+    padding: 10px;
+    font-size: 0.77rem;
+  }
 }
