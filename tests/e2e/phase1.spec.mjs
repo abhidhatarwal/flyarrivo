@@ -48,26 +48,57 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     expect(homeAudit.noOverflow).toBeTruthy();
     expect(homeAudit.initialTheme).toBe('light');
 
-    // Toggle to Dark Mode via topbar and verify persistence across reload
-    await page.getByTestId('theme-toggle-btn').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await page.reload();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // Browser tab favicons return 200 OK
+    for (const favPath of ['/favicon.ico', '/favicon-32x32.png', '/favicon-192x192.png', '/apple-touch-icon.png']) {
+      const favRes = await page.request.get(favPath);
+      expect(favRes.status()).toBe(200);
+    }
 
-    // Toggle back to Light Mode via drawer theme button
-    await page.getByTestId('menu-open-btn').click();
-    await expect(page.getByTestId('drawer-theme-btn')).toBeVisible();
-    await page.getByTestId('drawer-theme-btn').click();
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(page.getByTestId('app-drawer')).toBeHidden();
-
-    // Topbar has ivory theme, no Get Started button, profile emoji without "Sign In"/"KYC" text, and no B2B button
+    // Topbar has ivory background, no dark toggle, no Get Started button, and SVG profile symbol without text
+    await expect(page.getByTestId('theme-toggle-btn')).toHaveCount(0);
     await expect(page.getByTestId('top-get-started-btn')).toHaveCount(0);
-    await expect(page.getByTestId('open-profile-btn')).toContainText('👤');
+    await expect(page.locator('#open-profile-btn svg')).toHaveCount(1);
+    await expect(page.getByTestId('open-profile-btn')).not.toContainText('👤');
     await expect(page.getByTestId('open-profile-btn')).not.toContainText('Sign In');
     await expect(page.getByTestId('open-profile-btn')).not.toContainText('KYC');
     await expect(page.locator('#kyc-dot')).toHaveCount(0);
     await expect(page.getByTestId('open-partners-btn')).toHaveCount(0);
+
+    // Menu drawer in Light Mode is Ivory with Dark Navy text, and Dark Mode toggle sits right after About Us
+    await page.getByTestId('menu-open-btn').click();
+    await expect(page.getByTestId('app-drawer')).toBeVisible();
+    const lightDrawerAudit = await page.evaluate(() => {
+      const drawer = document.getElementById('app-drawer');
+      const style = getComputedStyle(drawer);
+      const navButtons = Array.from(drawer.querySelectorAll('.drawer-links > button')).map((b) => b.id || b.dataset.testid);
+      return { bg: style.backgroundColor, color: style.color, navButtons };
+    });
+    expect(lightDrawerAudit.bg).toBe('rgb(250, 246, 236)');
+    expect(lightDrawerAudit.color).toBe('rgb(7, 22, 54)');
+    expect(lightDrawerAudit.navButtons.indexOf('drawer-theme-btn')).toBe(
+      lightDrawerAudit.navButtons.indexOf('drawer-about') + 1
+    );
+
+    // Toggle to Dark Mode from drawer, reload to verify persistence, check Dark Navy drawer with Ivory text
+    await page.getByTestId('drawer-theme-btn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.getByTestId('app-drawer')).toBeHidden();
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    await page.getByTestId('menu-open-btn').click();
+    const darkDrawerAudit = await page.evaluate(() => {
+      const drawer = document.getElementById('app-drawer');
+      const style = getComputedStyle(drawer);
+      return { bg: style.backgroundColor, color: style.color };
+    });
+    expect(darkDrawerAudit.bg).toBe('rgb(6, 19, 43)');
+    expect(darkDrawerAudit.color).toBe('rgb(246, 241, 228)');
+
+    // Toggle back to Light Mode via drawer
+    await page.getByTestId('drawer-theme-btn').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.getByTestId('app-drawer')).toBeHidden();
 
     // Home hero has Sign In replacing Book Ride
     await expect(page.getByTestId('hero-book-btn')).toHaveCount(0);

@@ -4,7 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Vayora Link | Better Journeys, Together</title>
-  <link rel="icon" href="/images/vayora-logo.jpg" type="image/jpeg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+  <link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -19,23 +22,13 @@
           </button>
           <button id="brand-home-btn" class="brand" type="button" data-testid="brand-home-btn">
             <div class="brand-mark" aria-hidden="true">
-              <img src="/images/vayora-logo.jpg" alt="Vayora Link" class="brand-logo-img" data-testid="brand-logo-img" />
+              <img src="/images/vayora-emblem.png" alt="Vayora Link" class="brand-logo-img" data-testid="brand-logo-img" />
             </div>
             <span class="brand-title">Vayora Link</span>
           </button>
         </div>
 
         <div class="topbar-nav">
-          <button
-            id="theme-toggle-btn"
-            class="icon-btn"
-            type="button"
-            aria-label="Toggle dark and light mode"
-            data-testid="theme-toggle-btn"
-          >
-            <svg id="theme-icon-moon" class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            <svg id="theme-icon-sun" class="ico sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-          </button>
           <button id="open-driver-btn" class="role-pill hidden" type="button" data-testid="open-driver-btn">
             Driver
           </button>
@@ -43,7 +36,7 @@
             Admin
           </button>
           <button id="open-profile-btn" class="profile-pill" type="button" aria-label="Account" data-testid="open-profile-btn">
-            <span class="profile-emoji" aria-hidden="true">👤</span><span id="profile-pill-label"></span>
+            <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span id="profile-pill-label"></span>
           </button>
         </div>
       </div>
@@ -60,7 +53,7 @@
             <div id="drawer-user-sub" class="drawer-sub">Sign in to manage rides</div>
           </div>
         </div>
-        <button id="menu-close-btn" type="button" class="icon-btn light" aria-label="Close menu" data-testid="menu-close-btn">
+        <button id="menu-close-btn" type="button" class="icon-btn drawer-close-btn" aria-label="Close menu" data-testid="menu-close-btn">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
@@ -86,6 +79,11 @@
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
           <span>About Us</span>
         </button>
+        <button id="drawer-theme-btn" type="button" class="drawer-item" data-testid="drawer-theme-btn">
+          <svg id="theme-icon-moon" class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="theme-icon-sun" class="ico sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <span id="drawer-theme-label">Switch to Dark Mode</span>
+        </button>
         <button id="drawer-driver-btn" type="button" class="drawer-item hidden" data-nav="driver" data-testid="drawer-driver">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><line x1="12" y1="3" x2="12" y2="10"/><line x1="5" y1="16" x2="10.3" y2="13"/><line x1="19" y1="16" x2="13.7" y2="13"/></svg>
           <span>Driver Portal</span>
@@ -97,10 +95,6 @@
       </nav>
 
       <div class="drawer-footer">
-        <button id="drawer-theme-btn" type="button" class="drawer-item" style="width:100%; margin-bottom:8px;" data-testid="drawer-theme-btn">
-          <svg class="ico sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <span id="drawer-theme-label">Switch to Dark Mode</span>
-        </button>
         <button id="drawer-auth-btn" type="button" class="btn btn-gold btn-full" data-testid="drawer-auth-btn">
           Sign In / Sign Up
         </button>

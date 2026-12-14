@@ -96,14 +96,14 @@ body {
   display: none !important;
 }
 
-/* Topbar: Warm Ivory matching Vayora Link logo so mark merges seamlessly */
+/* Topbar: Warm Ivory matching Vayora Link emblem so logo merges seamlessly */
 .topbar {
-  background: #f5e7d2;
+  background: #f6ebd8;
   color: #08233e;
   position: sticky;
   top: 0;
   z-index: 40;
-  border-bottom: 1px solid #e2d3ba;
+  border-bottom: 1px solid #dfd1ba;
 }
 
 .topbar-inner {
@@ -127,7 +127,7 @@ body {
   border-radius: 10px;
   border: 1px solid rgba(250, 246, 238, 0.22);
   background: rgba(255, 255, 255, 0.08);
-  color: var(--ivory);
+  color: #faf6ec;
   font-size: 1.05rem;
   cursor: pointer;
   display: grid;
@@ -143,7 +143,7 @@ body {
 .brand {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   border: none;
   background: transparent;
   cursor: pointer;
@@ -152,33 +152,28 @@ body {
 }
 
 .brand-mark {
-  width: 44px;
-  height: 34px;
+  width: 54px;
+  height: 28px;
   border: none;
   border-radius: 0;
   background: transparent;
-  color: #08233e;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
+  overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 }
 
 .brand-logo-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: 50% 39%;
-  transform: scale(1.45);
-  mix-blend-mode: multiply;
-  -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 56%, transparent 98%);
-  mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 56%, transparent 98%);
+  object-fit: contain;
   display: block;
 }
 
 .brand-title {
   font-weight: 800;
-  font-size: 1.04rem;
+  font-size: 1.06rem;
   letter-spacing: -0.02em;
   color: #08233e;
 }
@@ -217,9 +212,10 @@ body {
   cursor: pointer;
 }
 
-.profile-emoji {
-  font-size: 0.98rem;
-  line-height: 1;
+.profile-pill.active {
+  background: #08233e;
+  border-color: #08233e;
+  color: #faf6ec;
 }
 
 .dot {
@@ -247,14 +243,20 @@ body {
   bottom: 0;
   left: max(0px, calc(50% - 230px));
   width: 290px;
-  background: var(--header-bg);
-  border-right: 1px solid var(--header-border);
-  color: #faf5eb;
+  background: #faf6ec;
+  border-right: 1px solid #dcd5c3;
+  color: #071636;
   z-index: 70;
   display: flex;
   flex-direction: column;
   padding: 18px 16px;
-  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.4);
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .app-drawer {
+  background: #06132b;
+  border-right-color: #1d315c;
+  color: #f6f1e4;
 }
 
 .drawer-header {
@@ -262,7 +264,23 @@ body {
   justify-content: space-between;
   align-items: center;
   padding-bottom: 16px;
-  border-bottom: 1px solid var(--header-border);
+  border-bottom: 1px solid #dcd5c3;
+}
+
+[data-theme="dark"] .drawer-header {
+  border-bottom-color: #1d315c;
+}
+
+.drawer-close-btn {
+  border-color: rgba(7, 22, 54, 0.18);
+  background: rgba(7, 22, 54, 0.06);
+  color: #071636;
+}
+
+[data-theme="dark"] .drawer-close-btn {
+  border-color: rgba(246, 241, 228, 0.22);
+  background: rgba(246, 241, 228, 0.08);
+  color: #f6f1e4;
 }
 
 .drawer-user {
@@ -278,7 +296,11 @@ body {
 
 .drawer-sub {
   font-size: 0.75rem;
-  color: #cbd4ce;
+  color: #4d5a73;
+}
+
+[data-theme="dark"] .drawer-sub {
+  color: #a4b2ce;
 }
 
 .drawer-links {
@@ -297,7 +319,7 @@ body {
   border: none;
   border-radius: 10px;
   background: transparent;
-  color: #faf5eb;
+  color: #071636;
   font-size: 0.9rem;
   font-weight: 600;
   text-align: left;
@@ -305,7 +327,15 @@ body {
 }
 
 .drawer-item:hover {
-  background: rgba(166, 128, 54, 0.16);
+  background: #e7eef9;
+}
+
+[data-theme="dark"] .drawer-item {
+  color: #f6f1e4;
+}
+
+[data-theme="dark"] .drawer-item:hover {
+  background: rgba(246, 241, 228, 0.1);
 }
 
 /* Main Content Area */
@@ -645,7 +675,7 @@ body {
 }
 
 .page-title.light {
-  color: var(--ivory);
+  color: #faf6ec;
 }
 
 .section-title {
@@ -1007,6 +1037,12 @@ body {
 }
 
 .drawer-footer .btn-gold {
+  background: #0b214d;
+  color: #faf6ec;
+  border: 1px solid rgba(7, 22, 54, 0.25);
+}
+
+[data-theme="dark"] .drawer-footer .btn-gold {
   background: #faf6ec;
   color: #071636;
   border: 1px solid rgba(250, 246, 236, 0.45);
@@ -1144,7 +1180,7 @@ body {
   width: 38px;
   height: 38px;
   font-size: 1rem;
-  border: 1px solid #353841;
+  border: 1px solid rgba(250, 246, 236, 0.28);
 }
 
 .profile-name-title {
@@ -1695,7 +1731,7 @@ body {
   padding: 9px 11px;
   border-radius: 9px;
   background: var(--gold-soft);
-  color: var(--navy-900);
+  color: var(--ink);
   font-size: 0.76rem;
   word-break: break-all;
 }
@@ -1705,7 +1741,7 @@ body {
   padding: 11px 12px;
   border-radius: 10px;
   background: var(--emerald-soft);
-  border: 1px solid #a7f3d0;
+  border: 1px solid var(--sapphire);
   font-size: 0.8rem;
 }
 
@@ -1928,7 +1964,7 @@ body {
 }
 
 .inline-star {
-  color: var(--gold);
+  color: var(--sapphire);
   vertical-align: -2px;
 }
 

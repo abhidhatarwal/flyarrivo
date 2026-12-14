@@ -1425,7 +1425,6 @@ function wireEvents() {
   el('menu-open-btn').addEventListener('click', openDrawer);
   el('menu-close-btn').addEventListener('click', closeDrawer);
   el('drawer-backdrop').addEventListener('click', closeDrawer);
-  el('theme-toggle-btn')?.addEventListener('click', toggleTheme);
   el('drawer-theme-btn')?.addEventListener('click', () => {
     toggleTheme();
     closeDrawer();
