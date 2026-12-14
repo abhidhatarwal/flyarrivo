@@ -96,14 +96,14 @@ body {
   display: none !important;
 }
 
-/* Topbar */
+/* Topbar: Warm Ivory matching Vayora Link logo so mark merges seamlessly */
 .topbar {
-  background: var(--header-bg);
-  color: #faf5eb;
+  background: #f5e7d2;
+  color: #08233e;
   position: sticky;
   top: 0;
   z-index: 40;
-  border-bottom: 1px solid var(--header-border);
+  border-bottom: 1px solid #e2d3ba;
 }
 
 .topbar-inner {
@@ -134,24 +134,30 @@ body {
   place-items: center;
 }
 
+.topbar .icon-btn {
+  border-color: rgba(8, 35, 62, 0.16);
+  background: rgba(8, 35, 62, 0.06);
+  color: #08233e;
+}
+
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   border: none;
   background: transparent;
   cursor: pointer;
   padding: 0;
-  color: var(--ivory);
+  color: #08233e;
 }
 
 .brand-mark {
-  width: 34px;
-  height: 30px;
-  border-radius: 8px;
-  background: #faf6ec;
-  color: #071636;
-  border: 1px solid rgba(250, 246, 236, 0.45);
+  width: 44px;
+  height: 34px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #08233e;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -164,6 +170,9 @@ body {
   object-fit: cover;
   object-position: 50% 39%;
   transform: scale(1.45);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 56%, transparent 98%);
+  mask-image: radial-gradient(ellipse 76% 74% at 50% 50%, #000 56%, transparent 98%);
   display: block;
 }
 
@@ -171,6 +180,7 @@ body {
   font-weight: 800;
   font-size: 1.04rem;
   letter-spacing: -0.02em;
+  color: #08233e;
 }
 
 .topbar-nav {
@@ -179,20 +189,9 @@ body {
   gap: 6px;
 }
 
-.btn-top-cta {
-  border: 1px solid rgba(250, 246, 236, 0.45);
-  background: #faf6ec;
-  color: #071636;
-  font-size: 0.78rem;
-  font-weight: 800;
-  padding: 7px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
 .role-pill {
-  border: 1px solid rgba(250, 246, 236, 0.28);
-  background: rgba(250, 246, 236, 0.14);
+  border: 1px solid #08233e;
+  background: #08233e;
   color: #faf6ec;
   padding: 5px 10px;
   border-radius: 8px;
@@ -204,15 +203,23 @@ body {
 .profile-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: rgba(250, 246, 236, 0.1);
-  border: 1px solid rgba(250, 246, 236, 0.26);
-  color: #faf6ec;
-  padding: 5px 10px;
-  border-radius: 8px;
+  justify-content: center;
+  gap: 5px;
+  min-width: 34px;
+  height: 34px;
+  background: rgba(8, 35, 62, 0.07);
+  border: 1px solid rgba(8, 35, 62, 0.18);
+  color: #08233e;
+  padding: 0 9px;
+  border-radius: 10px;
   font-size: 0.76rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
+}
+
+.profile-emoji {
+  font-size: 0.98rem;
+  line-height: 1;
 }
 
 .dot {

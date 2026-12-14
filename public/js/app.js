@@ -75,7 +75,6 @@ function setPage(page) {
   el('open-profile-btn').classList.toggle('active', page === 'profile');
   el('open-admin-btn').classList.toggle('active', page === 'admin');
   el('open-driver-btn').classList.toggle('active', page === 'driver');
-  el('top-get-started-btn').classList.toggle('hidden', page !== 'home');
 
   document.querySelectorAll('.bottom-nav-btn').forEach((btn) => {
     const target = btn.getAttribute('data-bnav');
@@ -146,17 +145,19 @@ function renderProfile() {
   el('drawer-driver-btn').classList.toggle('hidden', !isDriver);
 
   if (!p.signedIn) {
-    el('profile-pill-label').textContent = 'Sign In';
+    el('profile-pill-label').textContent = '';
     el('drawer-avatar').textContent = 'V';
     el('drawer-user-name').textContent = 'Guest Traveler';
     el('drawer-user-sub').textContent = 'Sign in to manage rides';
     el('drawer-auth-btn').textContent = 'Sign In / Sign Up';
+    if (el('hero-signin-btn')) el('hero-signin-btn').textContent = 'Sign In';
     return;
   }
 
-  // Top-right shows passenger first name only (no KYC text)
+  // Top-right shows profile emoji + passenger first name only (no KYC text)
   const first = (p.fullName || 'User').split(' ')[0];
   el('profile-pill-label').textContent = first;
+  if (el('hero-signin-btn')) el('hero-signin-btn').textContent = 'My Account';
   el('drawer-avatar').textContent = first.charAt(0).toUpperCase();
   el('drawer-user-name').textContent = p.fullName;
   el('drawer-user-sub').textContent = p.phone || p.email;
@@ -1473,9 +1474,15 @@ function wireEvents() {
   el('places-tab-btn').addEventListener('click', () => switchMyRidesTab('places'));
 
   el('brand-home-btn').addEventListener('click', () => setPage('home'));
-  el('top-get-started-btn').addEventListener('click', () => setPage(1));
   el('hero-get-started-btn').addEventListener('click', () => setPage(1));
-  el('hero-book-btn').addEventListener('click', () => setPage(1));
+  el('hero-signin-btn')?.addEventListener('click', () => {
+    if (isSignedIn()) {
+      setPage('profile');
+    } else {
+      switchAuthTab('signin');
+      setPage('auth');
+    }
+  });
   el('home-concierge-btn')?.addEventListener('click', () => setPage(1));
   el('open-profile-btn').addEventListener('click', () => navigateToProtected('profile'));
   el('open-admin-btn').addEventListener('click', () => setPage('admin'));

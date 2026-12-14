@@ -61,10 +61,21 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.getByTestId('app-drawer')).toBeHidden();
 
-    // Top-right button must not contain KYC & B2B entry must be absent
+    // Topbar has ivory theme, no Get Started button, profile emoji without "Sign In"/"KYC" text, and no B2B button
+    await expect(page.getByTestId('top-get-started-btn')).toHaveCount(0);
+    await expect(page.getByTestId('open-profile-btn')).toContainText('👤');
+    await expect(page.getByTestId('open-profile-btn')).not.toContainText('Sign In');
     await expect(page.getByTestId('open-profile-btn')).not.toContainText('KYC');
     await expect(page.locator('#kyc-dot')).toHaveCount(0);
     await expect(page.getByTestId('open-partners-btn')).toHaveCount(0);
+
+    // Home hero has Sign In replacing Book Ride
+    await expect(page.getByTestId('hero-book-btn')).toHaveCount(0);
+    await expect(page.getByTestId('hero-signin-btn')).toContainText('Sign In');
+    await page.getByTestId('hero-signin-btn').click();
+    await expect(page.getByTestId('page-auth')).toBeVisible();
+    await page.getByTestId('brand-home-btn').click();
+    await expect(page.getByTestId('page-home')).toBeVisible();
 
     // Open slide-out app menu drawer and verify options
     await page.getByTestId('menu-open-btn').click();
@@ -76,8 +87,8 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await expect(page.getByTestId('drawer-about')).toContainText('About Us');
     await page.getByTestId('menu-close-btn').click();
 
-    // Guest can start Book Ride directly without forced Sign In upfront
-    await page.getByTestId('top-get-started-btn').click();
+    // Guest can start Book Ride directly via Get Started on Home without forced Sign In upfront
+    await page.getByTestId('hero-get-started-btn').click();
     await expect(page.getByTestId('page-1')).toBeVisible();
     await expect(page.getByTestId('vehicle-card-sedan')).toHaveClass(/selected/);
     await expect(page.getByTestId('flight-query-input')).toHaveValue('');

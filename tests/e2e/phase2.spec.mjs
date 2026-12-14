@@ -57,7 +57,7 @@ test.describe('Vayora Link Phase 2 — Real Co-Passenger Pooling, Pickup Countdo
     await page.goto('/');
 
     // Real Passenger 2 starts as Guest directly from Home -> Book Ride -> Drop Pin!
-    await page.getByTestId('hero-book-btn').click();
+    await page.getByTestId('hero-get-started-btn').click();
     await expect(page.getByTestId('page-1')).toBeVisible();
 
     await page.getByTestId('flight-query-input').fill('EK-512');
