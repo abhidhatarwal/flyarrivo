@@ -46,13 +46,15 @@ export function buildAuthCookies(user, sessionToken) {
   const maxAge = 60 * 60 * 24 * 30; // 30 days
   const acctToken = createSignedAccountToken(user);
   return [
-    `arrivo_sid=${encodeURIComponent(sessionToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`,
-    `arrivo_account=${encodeURIComponent(acctToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`
+    `vayora_sid=${encodeURIComponent(sessionToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`,
+    `vayora_account=${encodeURIComponent(acctToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`
   ];
 }
 
 export function clearAuthCookies() {
   return [
+    'vayora_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
+    'vayora_account=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
     'arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
     'arrivo_account=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
   ];
@@ -80,12 +82,13 @@ export function parseCookies(cookieHeader) {
 export function resolveSessionUser(req) {
   const store = readStore();
   const cookies = parseCookies(req?.headers?.cookie);
-  const token = cookies.arrivo_sid || req?.headers?.['x-session-token'] || '';
+  const token = cookies.vayora_sid || cookies.arrivo_sid || req?.headers?.['x-session-token'] || '';
   const userId = token ? store.sessions[token] : null;
   const user = userId ? store.users.find((u) => u.id === userId) || null : null;
 
-  if (!user && cookies.arrivo_account) {
-    const restored = verifySignedAccountToken(cookies.arrivo_account);
+  const accountCookie = cookies.vayora_account || cookies.arrivo_account;
+  if (!user && accountCookie) {
+    const restored = verifySignedAccountToken(accountCookie);
     if (restored) {
       let existing = store.users.find(
         (u) =>

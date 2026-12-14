@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phase 4 — About Us, Complaints & Self-Registered Driver Partner Portal (Non-Headless)', () => {
+test.describe('Vayora Link Phase 4 — About Us, Complaints & Self-Registered Driver Partner Portal (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
 
     await request.post('/api/auth/signin', {
-      data: { identifier: 'admin@arrivo.app', password: 'admin123' }
+      data: { identifier: 'admin@vayoralink.live', password: 'admin123' }
     });
     await request.post('/api/admin/flights', {
       data: {
@@ -30,7 +30,7 @@ test.describe('Arrivo Phase 4 — About Us, Complaints & Self-Registered Driver 
     await page.getByTestId('drawer-about').click();
     await expect(page.getByTestId('page-about')).toBeVisible();
     await expect(page.getByTestId('customer-care-card')).toContainText('1800-112-900');
-    await expect(page.getByTestId('customer-care-card')).toContainText('support@arrivo.app');
+    await expect(page.getByTestId('customer-care-card')).toContainText('care@vayoralink.live');
 
     await page.getByTestId('cmp-category').selectOption('Ride Experience');
     await page.getByTestId('cmp-subject').fill('Bay signage clarity');
@@ -75,7 +75,7 @@ test.describe('Arrivo Phase 4 — About Us, Complaints & Self-Registered Driver 
     await page.getByTestId('signup-role-select').selectOption('driver');
     await page.getByTestId('signup-name-input').fill('Vikram Singh');
     await page.getByTestId('signup-phone-input').fill('+91 98100 88888');
-    await page.getByTestId('signup-email-input').fill('vikram.drv@arrivo.app');
+    await page.getByTestId('signup-email-input').fill('vikram.drv@vayoralink.live');
     await page.getByTestId('signup-airport-input').fill('DEL');
     await page.getByTestId('signup-vehicle-model-input').fill('Toyota Innova Crysta');
     await page.getByTestId('signup-license-plate-input').fill('DL 1Z D 9042');

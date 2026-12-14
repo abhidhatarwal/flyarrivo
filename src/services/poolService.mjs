@@ -54,7 +54,7 @@ function getMeetupPoint(airport, terminal) {
   const fallback = {
     DEL: {
       T3: {
-        bay: 'Arrivo Smart Bay A4 · Pillar 6',
+        bay: 'Vayora Link Smart Bay A4 · Pillar 6',
         zone: 'Terminal 3 Arrival Forecourt, Lane 2',
         walkGuide: 'Exit Arrival Gate 5 → cross pedestrian lane → Pillar 6 (3 min walk)',
         walkMinutes: 3,
@@ -65,7 +65,7 @@ function getMeetupPoint(airport, terminal) {
         pickupLng: airport.lng + 0.0006
       },
       T2: {
-        bay: 'Arrivo Zone B1 · Pillar 3',
+        bay: 'Vayora Link Zone B1 · Pillar 3',
         zone: 'Terminal 2 Ground Arrival Pickup Lane',
         walkGuide: 'Exit Main Arrival Hall → turn left toward Pickup Zone B (2 min walk)',
         walkMinutes: 2,
@@ -76,7 +76,7 @@ function getMeetupPoint(airport, terminal) {
         pickupLng: airport.lng + 0.0005
       },
       T1: {
-        bay: 'Arrivo Express Bay C2',
+        bay: 'Vayora Link Express Bay C2',
         zone: 'Terminal 1D Arrival Forecourt',
         walkGuide: 'Exit T1 Arrival Gate 2 → follow App-Cab signage to Bay C2 (3 min walk)',
         walkMinutes: 3,
@@ -89,7 +89,7 @@ function getMeetupPoint(airport, terminal) {
     },
     BOM: {
       T2: {
-        bay: 'Arrivo Zone B2 · P4 Level',
+        bay: 'Vayora Link Zone B2 · P4 Level',
         zone: 'Terminal 2 Multi-Level Car Park, Level P4',
         walkGuide: 'Take Arrival Elevator to P4 → App-Cab Pickup Zone B2 (4 min walk)',
         walkMinutes: 4,
@@ -102,7 +102,7 @@ function getMeetupPoint(airport, terminal) {
     },
     BLR: {
       T1: {
-        bay: 'Arrivo Express Bay 7',
+        bay: 'Vayora Link Express Bay 7',
         zone: 'Terminal 1 Arrival Lane C',
         walkGuide: 'Exit Arrival Hall → cross to Lane C, Bay 7 (3 min walk)',
         walkMinutes: 3,
@@ -117,7 +117,7 @@ function getMeetupPoint(airport, terminal) {
   return (
     fallback[airport.code]?.[terminal] ||
     Object.values(fallback[airport.code] || {})[0] || {
-      bay: 'Arrivo Smart Bay A1',
+      bay: 'Vayora Link Smart Bay A1',
       zone: `${airport.code} Terminal ${terminal} Arrival Forecourt`,
       walkGuide: 'Follow App-Cab signs at terminal arrival exit.',
       walkMinutes: 3,

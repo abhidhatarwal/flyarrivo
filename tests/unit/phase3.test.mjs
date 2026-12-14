@@ -84,7 +84,7 @@ test('Phase 3 end-to-end: Dispatch registered driver, verify OTP, live trip, sha
 
   const shared = createTripShare(pool.id, user.id);
   assert.equal(shared.status, 200);
-  assert.match(shared.data.shareUrl, /arrivo\.app\/track\//);
+  assert.match(shared.data.shareUrl, /vayoralink\.live\/track\//);
 
   const sos = triggerSosAlert(pool.id, 'Test SOS alert', user);
   assert.equal(sos.status, 201);
@@ -101,7 +101,7 @@ test('Phase 3 end-to-end: Dispatch registered driver, verify OTP, live trip, sha
   assert.equal(paid.data.payment.status, 'PAID');
   assert.match(paid.data.payment.receiptId, /^INV-/);
 
-  const admin = signInUser({ identifier: 'admin@arrivo.app', password: 'admin123' }).data;
+  const admin = signInUser({ identifier: 'admin@vayoralink.live', password: 'admin123' }).data;
   assert.equal(admin.role, 'admin');
 
   const overview = getAdminOverview();

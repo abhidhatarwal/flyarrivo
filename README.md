@@ -1,10 +1,10 @@
-# Arrivo | AI Airport Cab Pooling
+# Vayora Link | Airport Cab Pooling
 
 > *"Land smoothly. Your shared cab awaits."*
 
 ## Live Architecture & Accounts
 
-Arrivo runs with live data and zero pre-set demo passengers, demo co-flyers, or hardcoded ride locations:
+Vayora Link runs with live data and zero pre-set demo passengers, demo co-flyers, or hardcoded ride locations:
 
 - **Live Flight Matching (Google Flights + ADSBDB):** Enter any flight number (e.g. `EK-512`, `AI-102`, `BA-257`, `LH-760`) or route (e.g. `DXB to DEL`) on **Book Ride** to fetch live schedule, arrival airport, and duration data from **Google Flights**.
 - **Live Address & Map Pinning (Google Maps / OpenStreetMap):** Destination search and map pin-drops center dynamically around your matched flight's arrival airport coordinates anywhere in the world.
@@ -15,7 +15,9 @@ Arrivo runs with live data and zero pre-set demo passengers, demo co-flyers, or 
 
 | Role | Email | Password | Access |
 | :--- | :--- | :--- | :--- |
-| **Admin Ops** | `admin@arrivo.app` | `admin123` | Admin Operations Console (Pools, Flights Overrides, Users & KYC, SOS Incidents, Analytics) |
+| **Admin Ops** | `admin@vayoralink.live` | `admin123` | Admin Operations Console (Pools, Flights Overrides, Users & KYC, SOS Incidents, Analytics) |
+
+*Customer Care: `care@vayoralink.live`*
 
 *Passengers and Driver Partners can create real accounts anytime on the **Sign Up** screen (`Driver Partner` option collects hub airport, vehicle model, and plate number).*
 
@@ -24,7 +26,7 @@ Arrivo runs with live data and zero pre-set demo passengers, demo co-flyers, or 
 ## Quick Start
 
 ```bash
-cd /Users/abhishekdhatarwal/Documents/Apps/Arrivo
+cd "/Users/abhishekdhatarwal/Documents/Apps/Vayora Link"
 npm start
 ```
 
@@ -36,9 +38,9 @@ Open `http://127.0.0.1:3000` in your browser.
 
 ## Hosting on Vercel & Custom Domain
 
-Arrivo includes Vercel deployment configuration (`vercel.json`, `api/index.mjs`, `scripts/build-public.mjs` for Leaflet static assets, serverless `/tmp` safe fallback, and optional **Upstash Redis** REST persistence):
+Vayora Link includes Vercel deployment configuration (`vercel.json`, `api/index.mjs`, `scripts/build-public.mjs` for Leaflet static assets, serverless `/tmp` safe fallback, and optional **Upstash Redis** REST persistence):
 
-1. Push `/Users/abhishekdhatarwal/Documents/Apps/Arrivo` to GitHub (or install Vercel CLI: `npm i -g vercel`).
+1. Push `/Users/abhishekdhatarwal/Documents/Apps/Vayora Link` to GitHub (or install Vercel CLI: `npm i -g vercel`).
 2. Import the repository at **vercel.com/new** (or run `vercel --prod` from this directory).
 3. **(Recommended for persistent multi-user production data)** Open Project **Storage / Marketplace → Upstash Redis** and connect a database so `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` are automatically configured.
 4. Open **Project Settings → Domains**, add your custom domain, and add the exact DNS records (`A` / `CNAME` / `TXT`) shown by Vercel at your domain registrar.

@@ -221,7 +221,7 @@ export function createTripShare(poolId, userId = null) {
   if (!pool.trip) pool.trip = {};
   if (!pool.trip.shareToken) {
     pool.trip.shareToken = crypto.randomBytes(4).toString('hex').toUpperCase();
-    pool.trip.shareUrl = `https://arrivo.app/track/${pool.trip.shareToken}`;
+    pool.trip.shareUrl = `https://vayoralink.live/track/${pool.trip.shareToken}`;
     pool.events = [
       ...(pool.events || []),
       { timestamp: new Date().toISOString(), message: `Live trip sharing link activated (${pool.trip.shareUrl}).` }
@@ -266,7 +266,7 @@ export function triggerSosAlert(poolId, note = '', user = null) {
     ...(pool.events || []),
     {
       timestamp: new Date().toISOString(),
-      message: `EMERGENCY SOS ${incident.id} triggered · Escalated to Arrivo Safety Ops & ${incident.emergencyContact}.`
+      message: `EMERGENCY SOS ${incident.id} triggered · Escalated to Vayora Link Safety Ops & ${incident.emergencyContact}.`
     }
   ];
   pool.updatedAt = new Date().toISOString();

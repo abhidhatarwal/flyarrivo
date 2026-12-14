@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phase 2 — Real Co-Passenger Pooling, Pickup Countdown & Nav Toggle (Non-Headless)', () => {
+test.describe('Vayora Link Phase 2 — Real Co-Passenger Pooling, Pickup Countdown & Nav Toggle (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
 
     await request.post('/api/auth/signin', {
-      data: { identifier: 'admin@arrivo.app', password: 'admin123' }
+      data: { identifier: 'admin@vayoralink.live', password: 'admin123' }
     });
     await request.post('/api/admin/flights', {
       data: {
@@ -92,12 +92,12 @@ test.describe('Arrivo Phase 2 — Real Co-Passenger Pooling, Pickup Countdown & 
 
     await expect(page.getByTestId('pool-meetup-card')).toBeVisible();
     await expect(page.getByTestId('pickup-minutes-left')).toContainText('min left');
-    await expect(page.getByTestId('pool-meetup-bay')).toContainText('Arrivo Smart Bay A4');
+    await expect(page.getByTestId('pool-meetup-bay')).toContainText('Vayora Link Smart Bay A4');
     await expect(page.getByTestId('stop-flight-status-1')).toBeVisible();
 
     await expect(page.getByTestId('pool-map-title')).toHaveText('Your Shared Ride Route');
     await page.getByTestId('navigate-pickup-btn').click();
-    await expect(page.getByTestId('pool-map-title')).toContainText('Walking to Arrivo Smart Bay A4');
+    await expect(page.getByTestId('pool-map-title')).toContainText('Walking to Vayora Link Smart Bay A4');
     await page.getByTestId('navigate-pickup-btn').click();
     await expect(page.getByTestId('pool-map-title')).toHaveText('Your Shared Ride Route');
   });

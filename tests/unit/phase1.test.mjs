@@ -176,7 +176,7 @@ test('Multi-user Sign Up (Passenger & Driver Partner), Sign In and isolated book
   signOutUser(drv.token);
   const inn = signInUser({ identifier: 'neha@example.com', password: 'secret' });
   assert.equal(inn.status, 200);
-  const session = resolveSessionUser({ headers: { cookie: `arrivo_sid=${inn.token}` } });
+  const session = resolveSessionUser({ headers: { cookie: `vayora_sid=${inn.token}` } });
   assert.equal(session.user.email, 'neha@example.com');
 
   // Signed-in account cookie survives /tmp or cold-start store wipe

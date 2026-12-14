@@ -171,7 +171,7 @@ export async function handleAppRequest(req, res) {
     if (pathname === '/api/health' && req.method === 'GET') {
       sendJson(res, 200, {
         ok: true,
-        service: 'arrivo',
+        service: 'vayora-link',
         phase: 5,
         storage: getStorageMode()
       });
@@ -666,6 +666,6 @@ if (isDirectRun && !process.env.VERCEL) {
   const host = process.env.HOST || '127.0.0.1';
   const server = createAppServer();
   server.listen(port, host, () => {
-    console.log(`Arrivo server listening at http://${host}:${port}`);
+    console.log(`Vayora Link server listening at http://${host}:${port}`);
   });
 }

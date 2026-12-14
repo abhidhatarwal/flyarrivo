@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phase 3 — Passenger PIN Display, Safety SOS, Payment & Admin Ops (Non-Headless)', () => {
+test.describe('Vayora Link Phase 3 — Passenger PIN Display, Safety SOS, Payment & Admin Ops (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
 
     await request.post('/api/auth/signin', {
-      data: { identifier: 'admin@arrivo.app', password: 'admin123' }
+      data: { identifier: 'admin@vayoralink.live', password: 'admin123' }
     });
     await request.post('/api/admin/flights', {
       data: {
@@ -27,7 +27,7 @@ test.describe('Arrivo Phase 3 — Passenger PIN Display, Safety SOS, Payment & A
         role: 'driver',
         fullName: 'Rajesh Driver',
         phone: '+91 98100 77412',
-        email: 'rajesh.drv@arrivo.app',
+        email: 'rajesh.drv@vayoralink.live',
         airportCode: 'DEL',
         vehicleCategory: 'sedan',
         vehicleModel: 'Maruti Dzire Tour S',
@@ -72,7 +72,7 @@ test.describe('Arrivo Phase 3 — Passenger PIN Display, Safety SOS, Payment & A
     expect(pin).toMatch(/^\d{4}$/);
 
     await page.getByTestId('share-trip-btn').click();
-    await expect(page.getByTestId('share-link-box')).toContainText('arrivo.app/track/');
+    await expect(page.getByTestId('share-link-box')).toContainText('vayoralink.live/track/');
 
     await page.getByTestId('sos-btn').click();
     await expect(page.getByTestId('sos-alert-box')).toContainText('SOS Alert');
@@ -96,7 +96,7 @@ test.describe('Arrivo Phase 3 — Passenger PIN Display, Safety SOS, Payment & A
     await page.getByTestId('signout-btn').click();
 
     await page.getByTestId('open-profile-btn').click();
-    await page.getByTestId('signin-identifier-input').fill('admin@arrivo.app');
+    await page.getByTestId('signin-identifier-input').fill('admin@vayoralink.live');
     await page.getByTestId('signin-password-input').fill('admin123');
     await page.getByTestId('signin-submit-btn').click();
 

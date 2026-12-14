@@ -93,7 +93,7 @@ async function searchOsmNominatim(query, airport) {
       `&q=${encodeURIComponent(scopedQ)}${viewboxParam}`;
     const res = await fetchWithTimeout(
       url,
-      { headers: { 'User-Agent': 'ArrivoAirportCabApp/1.0' } },
+      { headers: { 'User-Agent': 'VayoraLinkAirportCabApp/1.0' } },
       2800
     );
     if (!res.ok) return [];
@@ -127,7 +127,7 @@ async function searchPhoton(query, airport) {
       ? `&lat=${airport.lat}&lon=${airport.lng}`
       : '';
     const url = `https://photon.komoot.io/api/?limit=5&q=${encodeURIComponent(query)}${bias}`;
-    const res = await fetchWithTimeout(url, { headers: { 'User-Agent': 'ArrivoAirportCabApp/1.0' } }, 2500);
+    const res = await fetchWithTimeout(url, { headers: { 'User-Agent': 'VayoraLinkAirportCabApp/1.0' } }, 2500);
     if (!res.ok) return [];
     const json = await res.json();
     const feats = Array.isArray(json?.features) ? json.features : [];
@@ -227,7 +227,7 @@ export async function reverseGeocodeAsync(lat, lng, fallbackLabel) {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`;
       const res = await fetchWithTimeout(
         url,
-        { headers: { 'User-Agent': 'ArrivoAirportCabApp/1.0' } },
+        { headers: { 'User-Agent': 'VayoraLinkAirportCabApp/1.0' } },
         2500
       );
       if (res.ok) {

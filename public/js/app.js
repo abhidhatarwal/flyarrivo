@@ -26,7 +26,7 @@ function applyTheme(theme) {
   const mode = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.setAttribute('data-theme', mode);
   try {
-    localStorage.setItem('arrivo_theme', mode);
+    localStorage.setItem('vayora_theme', mode);
   } catch {
     // ignore storage limits
   }
@@ -147,7 +147,7 @@ function renderProfile() {
 
   if (!p.signedIn) {
     el('profile-pill-label').textContent = 'Sign In';
-    el('drawer-avatar').textContent = 'A';
+    el('drawer-avatar').textContent = 'V';
     el('drawer-user-name').textContent = 'Guest Traveler';
     el('drawer-user-sub').textContent = 'Sign in to manage rides';
     el('drawer-auth-btn').textContent = 'Sign In / Sign Up';
@@ -756,7 +756,7 @@ function renderPoolPage() {
   workspaceEl.classList.remove('hidden');
 
   try {
-    localStorage.setItem(`arrivo_pass_${pool.id}`, JSON.stringify(pool));
+    localStorage.setItem(`vayora_pass_${pool.id}`, JSON.stringify(pool));
   } catch {
     // ignore
   }
@@ -1833,7 +1833,7 @@ function wireEvents() {
 
 async function init() {
   try {
-    const savedTheme = localStorage.getItem('arrivo_theme');
+    const savedTheme = localStorage.getItem('vayora_theme') || localStorage.getItem('arrivo_theme');
     if (savedTheme === 'dark' || savedTheme === 'light') {
       applyTheme(savedTheme);
     } else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {

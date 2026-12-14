@@ -1,7 +1,7 @@
 {
-  "name": "arrivo",
+  "name": "vayora-link",
   "version": "0.1.0",
-  "description": "Arrivo — AI-powered airport cab-pooling platform",
+  "description": "Vayora Link — Airport cab-pooling platform",
   "type": "module",
   "scripts": {
     "build": "node scripts/build-public.mjs",

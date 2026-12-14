@@ -240,7 +240,7 @@ async function ensureAirportCoords(airportCode, airportNameHint = '', cityHint =
   const query = airportNameHint || (cityHint ? `${cityHint} Airport` : `${airportCode} Airport`);
   const rows = await fetchJsonWithTimeout(
     `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`,
-    { headers: { 'User-Agent': 'ArrivoAirportCabApp/1.0' } },
+    { headers: { 'User-Agent': 'VayoraLinkAirportCabApp/1.0' } },
     3500
   );
   const top = Array.isArray(rows) ? rows[0] : null;

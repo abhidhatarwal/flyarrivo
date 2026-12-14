@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Arrivo Phase 1 — Heritage Emerald/Ivory/Maroon/Gold Theme, Dark/Light Toggle & Guest Book Ride (Non-Headless)', () => {
+test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light Toggle & Guest Book Ride (Non-Headless)', () => {
   test.beforeEach(async ({ request }) => {
     const res = await request.post('/api/test/reset');
     expect(res.ok()).toBeTruthy();
 
     // Seed a real schedule entry via Admin API for offline Playwright test mode
     await request.post('/api/auth/signin', {
-      data: { identifier: 'admin@arrivo.app', password: 'admin123' }
+      data: { identifier: 'admin@vayoralink.live', password: 'admin123' }
     });
     await request.post('/api/admin/flights', {
       data: {
@@ -29,7 +29,8 @@ test.describe('Arrivo Phase 1 — Heritage Emerald/Ivory/Maroon/Gold Theme, Dark
     await expect(page.getByTestId('page-home')).toBeVisible();
     await expect(page.getByTestId('bottom-nav')).toBeVisible();
 
-    // Zero em-dashes in Home Page text & Heritage Maroon accent present
+    // Verify Vayora Link title, zero em-dashes, zero maroon styling anywhere
+    await expect(page).toHaveTitle(/Vayora Link/);
     const homeAudit = await page.evaluate(() => {
       const homeText = document.getElementById('page-home')?.innerText || '';
       const hasEmDash = /[\u2013\u2014]/.test(homeText);
@@ -40,7 +41,7 @@ test.describe('Arrivo Phase 1 — Heritage Emerald/Ivory/Maroon/Gold Theme, Dark
       return { hasEmDash, hasMaroonClass, noOverflow, initialTheme };
     });
     expect(homeAudit.hasEmDash).toBeFalsy();
-    expect(homeAudit.hasMaroonClass).toBeTruthy();
+    expect(homeAudit.hasMaroonClass).toBeFalsy();
     expect(homeAudit.noOverflow).toBeTruthy();
     expect(homeAudit.initialTheme).toBe('light');
 

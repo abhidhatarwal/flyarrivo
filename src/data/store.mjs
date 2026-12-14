@@ -44,9 +44,9 @@ function createBootstrapUsers() {
     {
       id: 'usr-admin',
       role: 'admin',
-      fullName: 'Arrivo Ops Admin',
+      fullName: 'Vayora Link Ops Admin',
       phone: '+91 98000 00001',
-      email: 'admin@arrivo.app',
+      email: 'admin@vayoralink.live',
       passwordHash: SEED_PASS_ADMIN,
       gender: 'prefer_not_to_say',
       profileCompleted: true,
