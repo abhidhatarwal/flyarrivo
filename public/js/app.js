@@ -603,13 +603,7 @@ function applyMatchedFlight(info) {
   const timeText = info.scheduledDepartureTime
     ? `${info.scheduledDepartureTime} → ${info.scheduledArrivalTime}`
     : info.scheduledArrivalTime;
-  const gfLinkHtml = info.googleFlightsUrl
-    ? `<a class="gf-link" href="${info.googleFlightsUrl}" target="_blank" rel="noopener">Google Flights ↗</a>`
-    : '';
-  const gsLinkHtml = info.googleSearchUrl
-    ? `<a class="gf-link" href="${info.googleSearchUrl}" target="_blank" rel="noopener">Google Search ↗</a>`
-    : '';
-  hint.innerHTML = `${info.airline} · ${info.airportCode} ${appState.form.terminal} · ${timeText} ${gfLinkHtml} ${gsLinkHtml}`;
+  hint.textContent = `${info.airline} · ${info.airportCode} ${appState.form.terminal} · ${timeText} · Live Flight Synced`;
   el('flight-results').classList.add('hidden');
   el('page1-error').classList.add('hidden');
   refreshQuote();
@@ -636,7 +630,7 @@ async function showFlightSuggestionsInMenu(menu, query, date, onPick, testIdPref
           <strong>${f.flightNumber} · ${f.airline}</strong>
           <small style="display:block;">${f.origin || ''} → ${f.airportCode} · Arrives ${f.scheduledArrivalTime}${f.aircraft ? ` · ${f.aircraft}` : ''}</small>
         </div>
-        <span class="source-badge">${f.source === 'google_flights' ? 'Google Flights' : 'Live'}</span>
+        <span class="source-badge">Live Sync</span>
       </button>
     `
     )
@@ -710,28 +704,7 @@ function renderLiveFlightStatusCard(info) {
   el('fs-aircraft').textContent =
     info.aircraft || (info.durationMinutes ? `${info.durationMinutes} min flight` : 'Verified Live');
 
-  el('fs-source-badge').textContent =
-    info.source === 'google_flights'
-      ? 'Google Flights Live'
-      : info.source === 'admin_override'
-        ? 'Live Schedule'
-        : 'Live Tracker';
-
-  const gfLink = el('fs-gf-link');
-  if (info.googleFlightsUrl) {
-    gfLink.href = info.googleFlightsUrl;
-    gfLink.classList.remove('hidden');
-  } else {
-    gfLink.classList.add('hidden');
-  }
-
-  const gsLink = el('fs-gs-link');
-  if (info.googleSearchUrl) {
-    gsLink.href = info.googleSearchUrl;
-    gsLink.classList.remove('hidden');
-  } else {
-    gsLink.classList.add('hidden');
-  }
+  el('fs-source-badge').textContent = 'Live Flight Synced';
 
   el('flight-status-result').classList.remove('hidden');
 }
@@ -1541,6 +1514,7 @@ function wireEvents() {
       const nav = item.getAttribute('data-nav');
       if (nav === 'home') setPage('home');
       else if (nav === 'book') setPage(1);
+      else if (nav === 'flight-status') setPage('flight-status');
       else if (nav === 'rides') navigateToProtected('rides');
       else if (nav === 'profile') navigateToProtected('profile');
       else if (nav === 'about') setPage('about');
@@ -1841,7 +1815,7 @@ function wireEvents() {
     errEl.classList.add('hidden');
 
     if (!el('flight-query').value.trim()) {
-      errEl.textContent = 'Please search and select a flight from Google Flights.';
+      errEl.textContent = 'Please search and select a flight or route.';
       errEl.classList.remove('hidden');
       return;
     }

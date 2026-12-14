@@ -48,8 +48,18 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     expect(homeAudit.noOverflow).toBeTruthy();
     expect(homeAudit.initialTheme).toBe('light');
 
-    // Browser tab favicons return 200 OK
-    for (const favPath of ['/favicon.ico', '/favicon-32x32.png', '/favicon-192x192.png', '/apple-touch-icon.png']) {
+    // Home page does not leak flight data source branding ("Google")
+    await expect(page.getByTestId('page-home')).not.toContainText(/google/i);
+
+    // Browser tab favicons (including SVG and Safari pinned tab mask-icon) return 200 OK
+    for (const favPath of [
+      '/favicon.svg',
+      '/safari-pinned-tab.svg',
+      '/favicon.ico',
+      '/favicon-32x32.png',
+      '/favicon-192x192.png',
+      '/apple-touch-icon.png'
+    ]) {
       const favRes = await page.request.get(favPath);
       expect(favRes.status()).toBe(200);
     }
@@ -125,19 +135,24 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await page.getByTestId('fs-back-home-btn').click();
     await expect(page.getByTestId('page-home')).toBeVisible();
 
-    // Open slide-out app menu drawer and verify options
+    // Open slide-out app menu drawer and verify options including Live Flight Status
     await page.getByTestId('menu-open-btn').click();
     await expect(page.getByTestId('app-drawer')).toBeVisible();
     await expect(page.getByTestId('drawer-home')).toContainText('Home');
     await expect(page.getByTestId('drawer-book')).toContainText('Book Ride');
+    await expect(page.getByTestId('drawer-flight-status')).toContainText('Live Flight Status');
     await expect(page.getByTestId('drawer-rides')).toContainText('My Rides');
     await expect(page.getByTestId('drawer-profile')).toContainText('Profile');
     await expect(page.getByTestId('drawer-about')).toContainText('About Us');
-    await page.getByTestId('menu-close-btn').click();
+    await page.getByTestId('drawer-flight-status').click();
+    await expect(page.getByTestId('page-flight-status')).toBeVisible();
+    await page.getByTestId('brand-home-btn').click();
+    await expect(page.getByTestId('page-home')).toBeVisible();
 
-    // Guest can start Book Ride directly via Get Started on Home without forced Sign In upfront
+    // Guest can start Book Ride directly via Get Started on Home without forced Sign In upfront (no Google Flight text)
     await page.getByTestId('hero-get-started-btn').click();
     await expect(page.getByTestId('page-1')).toBeVisible();
+    await expect(page.getByTestId('page-1')).not.toContainText(/google/i);
     await expect(page.getByTestId('vehicle-card-sedan')).toHaveClass(/selected/);
     await expect(page.getByTestId('flight-query-input')).toHaveValue('');
     await expect(page.getByTestId('cabin-value')).toHaveText('0');
