@@ -1,6 +1,6 @@
-# Vayora Link | Airport Cab Pooling
+# Vayora Link | Better Journeys, Together
 
-> *"Land smoothly. Your shared cab awaits."*
+> *"Better Journeys, Together"*
 
 ## Live Architecture & Accounts
 

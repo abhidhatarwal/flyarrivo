@@ -29,8 +29,11 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await expect(page.getByTestId('page-home')).toBeVisible();
     await expect(page.getByTestId('bottom-nav')).toBeVisible();
 
-    // Verify Vayora Link title, zero em-dashes, zero maroon styling anywhere
-    await expect(page).toHaveTitle(/Vayora Link/);
+    // Verify Vayora Link title, logo, tagline, zero em-dashes, zero maroon styling anywhere
+    await expect(page).toHaveTitle(/Vayora Link \| Better Journeys, Together/);
+    await expect(page.getByTestId('page-home')).toContainText('BETTER JOURNEYS, TOGETHER');
+    const logoLoaded = await page.getByTestId('brand-logo-img').evaluate((img) => img.complete && img.naturalWidth > 0);
+    expect(logoLoaded).toBeTruthy();
     const homeAudit = await page.evaluate(() => {
       const homeText = document.getElementById('page-home')?.innerText || '';
       const hasEmDash = /[\u2013\u2014]/.test(homeText);

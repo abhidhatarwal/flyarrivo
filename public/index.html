@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Vayora Link | Airport Cab Pooling</title>
+  <title>Vayora Link | Better Journeys, Together</title>
+  <link rel="icon" href="/images/vayora-logo.jpg" type="image/jpeg" />
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -17,7 +18,9 @@
             <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
           </button>
           <button id="brand-home-btn" class="brand" type="button" data-testid="brand-home-btn">
-            <div class="brand-mark" aria-hidden="true">V</div>
+            <div class="brand-mark" aria-hidden="true">
+              <img src="/images/vayora-logo.jpg" alt="Vayora Link" class="brand-logo-img" data-testid="brand-logo-img" />
+            </div>
             <span class="brand-title">Vayora Link</span>
           </button>
         </div>
@@ -115,7 +118,7 @@
           <div class="hero-copy">
             <div class="hero-pill">
               <span class="hero-pill-dot" aria-hidden="true"></span>
-              <span>AIRPORT CHAUFFEUR POOLING</span>
+              <span>BETTER JOURNEYS, TOGETHER</span>
             </div>
             <h1>
               Land smoothly.<br />
@@ -223,6 +226,10 @@
           Sign in or create an account to confirm your ride &amp; proceed to payment.
         </div>
         <div class="card auth-card">
+          <div class="auth-brand-header">
+            <img src="/images/vayora-logo.jpg" alt="Vayora Link logo" class="auth-brand-logo" data-testid="auth-brand-logo" />
+            <div class="auth-brand-tagline">Better Journeys, Together</div>
+          </div>
           <div class="auth-tabs">
             <button id="tab-signin" type="button" class="auth-tab active" data-testid="tab-signin">Sign In</button>
             <button id="tab-signup" type="button" class="auth-tab" data-testid="tab-signup">Sign Up</button>
@@ -500,9 +507,15 @@
       <section id="page-about" class="mobile-pad hidden" data-testid="page-about">
         <div class="stack-page">
           <div class="card royal-banner-card">
-            <div class="hero-pill">ABOUT VAYORA LINK</div>
-            <h1 class="page-title light">Pre-Arranged Airport Mobility</h1>
-            <p class="subtle light" style="margin-top:6px;">
+            <div class="about-brand-row">
+              <img src="/images/vayora-logo.jpg" alt="Vayora Link logo" class="about-logo-img" data-testid="about-brand-logo" />
+              <div>
+                <div class="hero-pill" style="margin-bottom:6px;">ABOUT VAYORA LINK</div>
+                <h1 class="page-title light">Pre-Arranged Airport Mobility</h1>
+                <div class="about-tagline">Better Journeys, Together</div>
+              </div>
+            </div>
+            <p class="subtle light" style="margin-top:10px;">
               Vayora Link connects travelers landing at the same airport who are heading in the same direction, delivering lower fares, faster terminal exits, and safer night commutes.
             </p>
           </div>

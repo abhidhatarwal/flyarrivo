@@ -146,16 +146,25 @@ body {
 }
 
 .brand-mark {
-  width: 30px;
+  width: 34px;
   height: 30px;
   border-radius: 8px;
   background: #faf6ec;
   color: #071636;
-  border: 1px solid rgba(250, 246, 236, 0.4);
-  font-weight: 800;
-  font-size: 0.92rem;
+  border: 1px solid rgba(250, 246, 236, 0.45);
+  overflow: hidden;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 39%;
+  transform: scale(1.45);
+  display: block;
 }
 
 .brand-title {
@@ -1959,4 +1968,51 @@ body {
 
 .gf-link:hover {
   text-decoration: underline;
+}
+
+.auth-brand-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.auth-brand-logo {
+  width: 78px;
+  height: 78px;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 10px rgba(7, 22, 54, 0.12);
+}
+
+.auth-brand-tagline {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--sapphire);
+}
+
+.about-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.about-logo-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  object-fit: cover;
+  border: 1px solid rgba(250, 246, 236, 0.35);
+  flex-shrink: 0;
+}
+
+.about-tagline {
+  margin-top: 3px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #c7d9fa;
 }
