@@ -31,6 +31,7 @@ test.describe('Vayora Link Phase 4 — About Us, Complaints & Self-Registered Dr
     await expect(page.getByTestId('page-about')).toBeVisible();
     await expect(page.getByTestId('customer-care-card')).toContainText('1800-112-900');
     await expect(page.getByTestId('customer-care-card')).toContainText('care@vayoralink.live');
+    await expect(page.getByTestId('customer-care-card')).toContainText('info@vayoralink.live');
 
     await page.getByTestId('cmp-category').selectOption('Ride Experience');
     await page.getByTestId('cmp-subject').fill('Bay signage clarity');

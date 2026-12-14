@@ -697,7 +697,7 @@ function renderPoolMap(pool) {
 
     window.L.marker(startPt, { icon: youIcon }).bindTooltip('Arrival Gate / Baggage').addTo(poolLayerGroup);
     window.L.marker(endPt, { icon: bayIcon }).bindTooltip(mp.bay).addTo(poolLayerGroup);
-    window.L.polyline([startPt, endPt], { color: '#059669', weight: 5, dashArray: '6 6' }).addTo(poolLayerGroup);
+    window.L.polyline([startPt, endPt], { color: '#1e468c', weight: 5, dashArray: '6 6' }).addTo(poolLayerGroup);
 
     setTimeout(() => {
       poolMap.invalidateSize();
@@ -730,7 +730,7 @@ function renderPoolMap(pool) {
       .addTo(poolLayerGroup);
   }
 
-  window.L.polyline(points, { color: '#0e4d3a', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
+  window.L.polyline(points, { color: '#0b214d', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
 
   setTimeout(() => {
     poolMap.invalidateSize();
@@ -973,7 +973,7 @@ function renderAdminConsole() {
     <div class="admin-metric-card"><small>Bookings</small><strong data-testid="admin-kpi-bookings">${m.totalBookings}</strong></div>
     <div class="admin-metric-card"><small>Pools (${m.poolMatchRatePct}%)</small><strong data-testid="admin-kpi-pools">${m.totalPools}</strong></div>
     <div class="admin-metric-card"><small>Occupancy</small><strong data-testid="admin-kpi-occupancy">${m.avgOccupancy} pax</strong></div>
-    <div class="admin-metric-card"><small>Active SOS</small><strong style="color:${m.activeSosCount > 0 ? '#9f1239' : '#0f7653'}">${m.activeSosCount}</strong></div>
+    <div class="admin-metric-card"><small>Active SOS</small><strong style="color:${m.activeSosCount > 0 ? '#9f1239' : 'var(--sapphire)'}">${m.activeSosCount}</strong></div>
     <div class="admin-metric-card"><small>Revenue</small><strong>${formatInr(m.totalRevenue)}</strong></div>
   `;
 

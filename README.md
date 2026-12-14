@@ -17,7 +17,7 @@ Vayora Link runs with live data and zero pre-set demo passengers, demo co-flyers
 | :--- | :--- | :--- | :--- |
 | **Admin Ops** | `admin@vayoralink.live` | `admin123` | Admin Operations Console (Pools, Flights Overrides, Users & KYC, SOS Incidents, Analytics) |
 
-*Customer Care: `care@vayoralink.live`*
+*Customer Care: `care@vayoralink.live` · Info: `info@vayoralink.live`*
 
 *Passengers and Driver Partners can create real accounts anytime on the **Sign Up** screen (`Driver Partner` option collects hub airport, vehicle model, and plate number).*
 

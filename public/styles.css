@@ -1,70 +1,70 @@
 :root {
-  /* Vayora Link Luxury: Rich Emerald Green & Warm Ivory ONLY (Light Mode) */
-  --navy-950: #052e22;
-  --navy-900: #084030;
-  --navy-800: #0d5742;
-  --navy-700: #147056;
-  --sapphire: #0a4e3a;
-  --sapphire-soft: #e3f0eb;
+  /* Vayora Link Luxury: Deep Navy Blue & Ivory Background (Light Mode) */
+  --navy-950: #071636;
+  --navy-900: #0b214d;
+  --navy-800: #13326b;
+  --navy-700: #1e468c;
+  --sapphire: #163a78;
+  --sapphire-soft: #e7eef9;
   --ivory: #faf6ec;
-  --ivory-soft: #efe9d9;
-  --card: #fffdf8;
+  --ivory-soft: #f0eadb;
+  --card: #fffdf9;
   --input-bg: #ffffff;
-  --nav-bg: #fffdf8;
-  --border: #dcd4bf;
-  --ink: #0c2019;
-  --muted: #4c6158;
+  --nav-bg: #fffdf9;
+  --border: #dcd5c3;
+  --ink: #0c172e;
+  --muted: #4d5a73;
   --gold-light: #faf6ec;
-  --gold: #0b4f3b;
-  --gold-dark: #063527;
-  --gold-soft: #e5f2ed;
-  --forest: #084030;
-  --forest-hover: #052e22;
-  --emerald: #0e6c50;
-  --emerald-soft: #e2f2eb;
-  --amber: #0d5742;
-  --amber-soft: #e8f3ee;
+  --gold: #0f295c;
+  --gold-dark: #091d42;
+  --gold-soft: #e8effa;
+  --forest: #0b214d;
+  --forest-hover: #071636;
+  --emerald: #13387a;
+  --emerald-soft: #e6eefb;
+  --amber: #1b3d7a;
+  --amber-soft: #eaf0fa;
   --danger: #9e1b32;
   --danger-soft: #fcebed;
-  --outer-bg: #081812;
-  --header-bg: linear-gradient(155deg, #04291e 0%, #094534 100%);
-  --header-border: rgba(250, 246, 236, 0.22);
+  --outer-bg: #050e24;
+  --header-bg: linear-gradient(155deg, #071636 0%, #0e285c 100%);
+  --header-border: rgba(250, 246, 236, 0.2);
   --radius: 14px;
-  --shadow: 0 2px 10px rgba(8, 32, 24, 0.06);
+  --shadow: 0 2px 10px rgba(7, 22, 54, 0.06);
 }
 
 [data-theme="dark"] {
-  /* Vayora Link Luxury Dark Mode: Deep Velvet Emerald & Warm Ivory Ink */
-  --navy-950: #041d15;
-  --navy-900: #072e22;
-  --navy-800: #0d4b39;
-  --navy-700: #15664e;
-  --sapphire: #7bd8b7;
-  --sapphire-soft: rgba(21, 102, 78, 0.28);
-  --ivory: #06130e;
-  --ivory-soft: #0e221a;
-  --card: #0b1c15;
-  --input-bg: #08140f;
-  --nav-bg: #091712;
-  --border: #1d392d;
+  /* Vayora Link Luxury Dark Mode: Midnight Deep Navy & Warm Ivory Ink */
+  --navy-950: #040d21;
+  --navy-900: #081838;
+  --navy-800: #112b5e;
+  --navy-700: #1c4287;
+  --sapphire: #8ab4f8;
+  --sapphire-soft: rgba(30, 70, 140, 0.28);
+  --ivory: #061026;
+  --ivory-soft: #0d1b3d;
+  --card: #0a1633;
+  --input-bg: #071129;
+  --nav-bg: #08132e;
+  --border: #1d315c;
   --ink: #f6f1e4;
-  --muted: #9eb5aa;
+  --muted: #a4b2ce;
   --gold-light: #f6f1e4;
-  --gold: #157356;
-  --gold-dark: #a6e6ce;
-  --gold-soft: rgba(21, 115, 86, 0.26);
-  --forest: #12694e;
-  --forest-hover: #0d523c;
-  --emerald: #7bd8b7;
-  --emerald-soft: rgba(18, 105, 78, 0.3);
-  --amber: #9fe2c9;
-  --amber-soft: rgba(18, 105, 78, 0.22);
+  --gold: #1c4287;
+  --gold-dark: #b8d0fa;
+  --gold-soft: rgba(28, 66, 135, 0.28);
+  --forest: #153775;
+  --forest-hover: #0f2a5c;
+  --emerald: #8ab4f8;
+  --emerald-soft: rgba(28, 66, 135, 0.3);
+  --amber: #b8d0fa;
+  --amber-soft: rgba(28, 66, 135, 0.24);
   --danger: #f08da0;
   --danger-soft: rgba(158, 27, 50, 0.25);
-  --outer-bg: #030a07;
-  --header-bg: linear-gradient(155deg, #041c14 0%, #093528 100%);
+  --outer-bg: #030814;
+  --header-bg: linear-gradient(155deg, #040d21 0%, #0b204a 100%);
   --header-border: rgba(246, 241, 228, 0.16);
-  --shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.42);
 }
 
 * {
@@ -150,7 +150,7 @@ body {
   height: 30px;
   border-radius: 8px;
   background: #faf6ec;
-  color: #052e22;
+  color: #071636;
   border: 1px solid rgba(250, 246, 236, 0.4);
   font-weight: 800;
   font-size: 0.92rem;
@@ -173,7 +173,7 @@ body {
 .btn-top-cta {
   border: 1px solid rgba(250, 246, 236, 0.45);
   background: #faf6ec;
-  color: #052e22;
+  color: #071636;
   font-size: 0.78rem;
   font-weight: 800;
   padding: 7px 12px;
@@ -359,12 +359,12 @@ body {
 }
 
 .hero-accent {
-  color: #cde8dc;
+  color: #c7d9fa;
 }
 
 .hero-vision {
   margin: 0 0 18px;
-  color: #dbe8e1;
+  color: #d8e2f3;
   font-size: 0.91rem;
   line-height: 1.55;
 }
@@ -381,7 +381,7 @@ body {
   padding: 13px 16px;
   font-size: 0.91rem;
   font-weight: 800;
-  color: #052e22;
+  color: #071636;
   background: #faf6ec;
   cursor: pointer;
 }
@@ -420,7 +420,7 @@ body {
   position: absolute;
   inset: auto 0 0 0;
   padding: 36px 14px 12px;
-  background: linear-gradient(180deg, transparent 0%, rgba(11, 51, 40, 0.92) 100%);
+  background: linear-gradient(180deg, transparent 0%, rgba(7, 22, 54, 0.92) 100%);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -430,15 +430,15 @@ body {
 .hero-photo-caption {
   font-size: 0.76rem;
   font-weight: 600;
-  color: #faf5eb;
+  color: #faf6ec;
   letter-spacing: 0.01em;
 }
 
 .hero-photo-badge {
   font-size: 0.68rem;
   font-weight: 800;
-  color: #111c18;
-  background: #dfc17f;
+  color: #071636;
+  background: #faf6ec;
   padding: 3px 9px;
   border-radius: 6px;
 }
@@ -550,10 +550,10 @@ body {
   margin-bottom: 7px;
 }
 
-.showcase-tag.emerald {
-  background: var(--emerald-soft);
-  border-color: rgba(14, 108, 80, 0.28);
-  color: var(--emerald);
+.showcase-tag.navy {
+  background: var(--sapphire-soft);
+  border-color: rgba(22, 58, 120, 0.26);
+  color: var(--sapphire);
 }
 
 .showcase-body h3 {
@@ -588,7 +588,7 @@ body {
 .home-concierge-cta p {
   margin: 0;
   font-size: 0.82rem;
-  color: #d6e6de;
+  color: #d8e2f3;
   line-height: 1.45;
 }
 
@@ -992,7 +992,7 @@ body {
 
 .drawer-footer .btn-gold {
   background: #faf6ec;
-  color: #052e22;
+  color: #071636;
   border: 1px solid rgba(250, 246, 236, 0.45);
 }
 
@@ -1024,8 +1024,8 @@ body {
 }
 
 [data-theme="dark"] .btn-navy-outline {
-  color: #a6e6ce;
-  border-color: rgba(166, 230, 206, 0.45);
+  color: #b8d0fa;
+  border-color: rgba(184, 208, 250, 0.45);
 }
 
 .btn-navy-outline.sm {
@@ -1279,15 +1279,15 @@ body {
 
 .stop-marker-badge.primary {
   background: #faf6ec;
-  color: #052e22;
-  border: 2px solid #084030;
+  color: #071636;
+  border: 2px solid #0b214d;
 }
 
 .airport-marker-badge {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #084030;
+  background: #0b214d;
   color: #faf6ec;
   font-weight: 800;
   display: grid;
@@ -1455,8 +1455,8 @@ body {
 }
 
 .night-badge {
-  background: #272930;
-  color: #f2f1ed;
+  background: rgba(250, 246, 236, 0.14);
+  color: #faf6ec;
   padding: 4px 9px;
   border-radius: 6px;
   font-size: 0.7rem;
@@ -1485,9 +1485,9 @@ body {
 }
 
 .tier-chip {
-  background: #23252b;
-  border: 1px solid #383b43;
-  color: #e6e2d8;
+  background: rgba(250, 246, 236, 0.1);
+  border: 1px solid rgba(250, 246, 236, 0.22);
+  color: #faf6ec;
   padding: 3px 9px;
   border-radius: 6px;
   font-size: 0.7rem;
@@ -1501,7 +1501,8 @@ body {
 }
 
 .stat-box {
-  background: #23252b;
+  background: rgba(250, 246, 236, 0.1);
+  border: 1px solid rgba(250, 246, 236, 0.16);
   border-radius: 10px;
   padding: 8px;
   text-align: center;
@@ -1510,7 +1511,7 @@ body {
 .stat-box small {
   display: block;
   font-size: 0.68rem;
-  color: #a4a6ad;
+  color: #c7d3eb;
 }
 
 .stat-box strong {
@@ -1519,7 +1520,7 @@ body {
 
 .countdown-pill {
   background: var(--sapphire-soft);
-  color: var(--forest);
+  color: var(--sapphire);
   padding: 4px 11px;
   border-radius: 8px;
   font-size: 0.78rem;
@@ -1535,7 +1536,7 @@ body {
 
 .meetup-bay {
   font-weight: 800;
-  color: var(--navy-800);
+  color: var(--sapphire);
   font-size: 0.94rem;
 }
 
@@ -1565,8 +1566,8 @@ body {
 
 .otp-badge {
   background: var(--navy-950);
-  color: #ffffff;
-  border: 1px solid #353841;
+  color: #faf6ec;
+  border: 1px solid var(--header-border);
   border-radius: 10px;
   padding: 7px 11px;
   text-align: center;
@@ -1576,7 +1577,7 @@ body {
 .otp-badge small {
   display: block;
   font-size: 0.65rem;
-  color: #b5b7bd;
+  color: #c7d3eb;
 }
 
 .otp-badge strong {
