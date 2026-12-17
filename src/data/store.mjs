@@ -520,7 +520,8 @@ export async function hydrateRemoteStore() {
   if (sb) {
     try {
       await hydrateFromSupabase(sb);
-    } catch {
+    } catch (err) {
+      console.error('[vayora-store] Supabase hydrate failed:', err?.message || err);
       if (!fs.existsSync(getDbPath())) {
         writeLocalFile(createInitialState());
       }
@@ -592,7 +593,10 @@ export function writeStore(state) {
     lastHydratedState = nextSnapshot;
     pendingFlush = pendingFlush
       .then(() => syncStateToSupabase(sb, prevSnapshot, nextSnapshot))
-      .catch(() => null);
+      .catch((err) => {
+        console.error('[vayora-store] Supabase flush failed:', err?.message || err);
+        return null;
+      });
     return;
   }
 
