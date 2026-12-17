@@ -8,6 +8,7 @@ const ALLOWED_PAYMENTS = new Set(['upi', 'card', 'corporate', 'wallet']);
 function getSessionSecret() {
   return (
     process.env.ARRIVO_SESSION_SECRET ||
+    process.env.SESSION_SECRET ||
     process.env.VERCEL_PROJECT_ID ||
     'arrivo-persistent-session-secret-v1'
   );
@@ -15,7 +16,8 @@ function getSessionSecret() {
 
 function createSignedAccountToken(user) {
   if (!user) return '';
-  const payload = Buffer.from(JSON.stringify(user), 'utf-8').toString('base64url');
+  const safeUser = sanitizeUser(user);
+  const payload = Buffer.from(JSON.stringify(safeUser), 'utf-8').toString('base64url');
   const sig = crypto
     .createHmac('sha256', getSessionSecret())
     .update(payload)
@@ -42,21 +44,23 @@ function verifySignedAccountToken(rawToken) {
   }
 }
 
-export function buildAuthCookies(user, sessionToken) {
+export function buildAuthCookies(user, sessionToken, { isSecure = false } = {}) {
   const maxAge = 60 * 60 * 24 * 30; // 30 days
   const acctToken = createSignedAccountToken(user);
+  const sec = isSecure ? '; Secure' : '';
   return [
-    `vayora_sid=${encodeURIComponent(sessionToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`,
-    `vayora_account=${encodeURIComponent(acctToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax`
+    `vayora_sid=${encodeURIComponent(sessionToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${sec}`,
+    `vayora_account=${encodeURIComponent(acctToken)}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${sec}`
   ];
 }
 
-export function clearAuthCookies() {
+export function clearAuthCookies({ isSecure = false } = {}) {
+  const sec = isSecure ? '; Secure' : '';
   return [
-    'vayora_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
-    'vayora_account=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
-    'arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
-    'arrivo_account=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax'
+    `vayora_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${sec}`,
+    `vayora_account=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${sec}`,
+    `arrivo_sid=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${sec}`,
+    `arrivo_account=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${sec}`
   ];
 }
 

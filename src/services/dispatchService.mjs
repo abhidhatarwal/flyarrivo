@@ -220,8 +220,9 @@ export function createTripShare(poolId, userId = null) {
 
   if (!pool.trip) pool.trip = {};
   if (!pool.trip.shareToken) {
+    const baseUrl = String(process.env.PUBLIC_BASE_URL || 'https://www.vayoralink.live').replace(/\/+$/, '');
     pool.trip.shareToken = crypto.randomBytes(4).toString('hex').toUpperCase();
-    pool.trip.shareUrl = `https://vayoralink.live/track/${pool.trip.shareToken}`;
+    pool.trip.shareUrl = `${baseUrl}/track/${pool.trip.shareToken}`;
     pool.events = [
       ...(pool.events || []),
       { timestamp: new Date().toISOString(), message: `Live trip sharing link activated (${pool.trip.shareUrl}).` }

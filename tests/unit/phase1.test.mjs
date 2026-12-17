@@ -6,7 +6,15 @@ import path from 'node:path';
 process.env.DB_PATH = './data/unit-test-db.json';
 process.env.DISABLE_REMOTE_GEO = '1';
 
-const { resetStore } = await import('../../src/data/store.mjs');
+const {
+  buildSupabaseHeaders,
+  flushRemoteStore,
+  getStorageMode,
+  hydrateRemoteStore,
+  readStore,
+  resetStore,
+  writeStore
+} = await import('../../src/data/store.mjs');
 const {
   lookupFlightOrPnr,
   evaluateLuggageAndCapacity,
@@ -219,4 +227,73 @@ test('Multi-user Sign Up (Passenger & Driver Partner), Sign In and isolated book
 
   const cancelled = cancelBooking(created.data.id, inn.data.id);
   assert.equal(cancelled.status, 200);
+});
+
+test('Supabase persistence adapter formats headers cleanly, hydrates rows, and flushes diff upserts/deletes', async () => {
+  const secretHeaders = buildSupabaseHeaders('sb_secret_test_123');
+  assert.equal(secretHeaders.apikey, 'sb_secret_test_123');
+  assert.equal(secretHeaders.Authorization, undefined);
+
+  const legacyHeaders = buildSupabaseHeaders('eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test');
+  assert.equal(legacyHeaders.Authorization, 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test');
+
+  const origFetch = globalThis.fetch;
+  const origUrl = process.env.SUPABASE_URL;
+  const origKey = process.env.SUPABASE_SECRET_KEY;
+  const calls = [];
+
+  try {
+    process.env.SUPABASE_URL = 'https://ypirkamnhorinecnqiud.supabase.co';
+    process.env.SUPABASE_SECRET_KEY = 'sb_secret_test_123';
+    assert.equal(getStorageMode(), 'supabase-postgres');
+
+    globalThis.fetch = async (url, init = {}) => {
+      calls.push({ url, method: init.method || 'GET', body: init.body ? JSON.parse(init.body) : null });
+      const reqUrl = String(url);
+      if ((init.method || 'GET') === 'GET') {
+        if (reqUrl.includes('/rest/v1/users?')) {
+          return new Response(
+            JSON.stringify([
+              {
+                id: 'usr-admin',
+                role: 'admin',
+                full_name: 'Vayora Link Ops Admin',
+                email: 'admin@vayoralink.live',
+                data: { id: 'usr-admin', role: 'admin', fullName: 'Vayora Link Ops Admin', email: 'admin@vayoralink.live' }
+              }
+            ]),
+            { status: 200 }
+          );
+        }
+        return new Response('[]', { status: 200 });
+      }
+      return new Response('', { status: 204 });
+    };
+
+    await hydrateRemoteStore();
+    const state = readStore();
+    assert.equal(state.users[0].id, 'usr-admin');
+
+    state.complaints.push({
+      id: 'CMP-1234',
+      userId: null,
+      userName: 'Tester',
+      subject: 'Test ticket',
+      details: 'Checking Supabase sync',
+      status: 'OPEN',
+      createdAt: '2026-12-17T06:00:00Z'
+    });
+    writeStore(state);
+    await flushRemoteStore();
+
+    const complaintUpsert = calls.find((c) => c.method === 'POST' && c.url.includes('/rest/v1/complaints'));
+    assert.ok(complaintUpsert);
+    assert.equal(complaintUpsert.body[0].id, 'CMP-1234');
+  } finally {
+    globalThis.fetch = origFetch;
+    if (origUrl === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = origUrl;
+    if (origKey === undefined) delete process.env.SUPABASE_SECRET_KEY;
+    else process.env.SUPABASE_SECRET_KEY = origKey;
+  }
 });

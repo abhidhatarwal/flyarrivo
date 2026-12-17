@@ -164,11 +164,45 @@ function requireDriver(req, res) {
   return user;
 }
 
+function isHttpsRequest(req) {
+  const proto = String(req?.headers?.['x-forwarded-proto'] || '').toLowerCase();
+  return proto.includes('https') || process.env.VERCEL_ENV === 'production';
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderPublicTripTrackPage(pool) {
+  if (!pool) {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Trip Not Found · Vayora Link</title></head><body style="font-family:-apple-system,sans-serif;background:#faf6ec;color:#071636;padding:32px 16px;text-align:center;"><h1>Trip Link Not Found</h1><p>This Vayora Link shared ride link may have expired or is invalid.</p><a href="/" style="color:#0b214d;font-weight:700;">Open Vayora Link</a></body></html>`;
+  }
+  const driver = pool.dispatch?.driverName || 'Assigned Driver';
+  const vehicle = pool.dispatch ? `${pool.dispatch.vehicleModel} · ${pool.dispatch.licensePlate}` : 'Dispatching';
+  const stage = pool.trip?.stage || pool.status || 'SCHEDULED';
+  const stopsHtml = (pool.stops || [])
+    .map(
+      (s, i) =>
+        `<li style="margin:6px 0;"><strong>Stop ${i + 1}:</strong> ${escapeHtml(s.dropAreaLabel || 'Drop Point')} · ${escapeHtml(s.passengerMasked || 'Traveler')}</li>`
+    )
+    .join('');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Live Trip ${escapeHtml(pool.id)} · Vayora Link</title></head><body style="margin:0;font-family:-apple-system,sans-serif;background:#071636;color:#faf6ec;min-height:100vh;padding:24px 16px;"><div style="max-width:460px;margin:0 auto;background:#fffdf9;color:#0c172e;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);"><div style="font-size:12px;font-weight:800;letter-spacing:0.08em;color:#0b214d;">VAYORA LINK LIVE TRIP</div><h1 style="margin:6px 0 4px;font-size:20px;">${escapeHtml(pool.airportCode)} ${escapeHtml(pool.terminal || '')} · ${escapeHtml(stage)}</h1><p style="margin:0 0 14px;color:#4d5a73;font-size:14px;">Pool ${escapeHtml(pool.id)} · Driver: <strong>${escapeHtml(driver)}</strong> (${escapeHtml(vehicle)})</p><div style="background:#faf6ec;border:1px solid #dcd5c3;border-radius:12px;padding:12px;"><div style="font-weight:700;margin-bottom:6px;">Scheduled Stops</div><ol style="margin:0;padding-left:18px;font-size:14px;">${stopsHtml}</ol></div><p style="margin:14px 0 0;font-size:13px;color:#4d5a73;">24/7 Safety Desk: +91 11 4000 9112</p></div></body></html>`;
+}
+
 export async function handleAppRequest(req, res) {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
+  const secureCookie = isHttpsRequest(req);
 
   try {
+    if (pathname.startsWith('/api/') || pathname.startsWith('/track/')) {
+      await hydrateRemoteStore();
+    }
+
     if (pathname === '/api/health' && req.method === 'GET') {
       sendJson(res, 200, {
         ok: true,
@@ -176,6 +210,17 @@ export async function handleAppRequest(req, res) {
         phase: 5,
         storage: getStorageMode()
       });
+      return;
+    }
+
+    if (pathname.startsWith('/track/') && req.method === 'GET') {
+      const shareToken = decodeURIComponent(pathname.slice('/track/'.length)).trim().toUpperCase();
+      const store = readStore();
+      const pool = (store.pools || []).find(
+        (p) => String(p.trip?.shareToken || '').toUpperCase() === shareToken
+      );
+      res.writeHead(pool ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(renderPublicTripTrackPage(pool));
       return;
     }
 
@@ -206,7 +251,7 @@ export async function handleAppRequest(req, res) {
           return;
         }
         sendJson(res, result.status, result.data, {
-          'Set-Cookie': buildAuthCookies(result.fullUser, result.token)
+          'Set-Cookie': buildAuthCookies(result.fullUser, result.token, { isSecure: secureCookie })
         });
         return;
       }
@@ -219,7 +264,7 @@ export async function handleAppRequest(req, res) {
           return;
         }
         sendJson(res, result.status, result.data, {
-          'Set-Cookie': buildAuthCookies(result.fullUser, result.token)
+          'Set-Cookie': buildAuthCookies(result.fullUser, result.token, { isSecure: secureCookie })
         });
         return;
       }
@@ -228,7 +273,7 @@ export async function handleAppRequest(req, res) {
         const { token } = resolveSessionUser(req);
         const result = signOutUser(token);
         sendJson(res, result.status, result.data, {
-          'Set-Cookie': clearAuthCookies()
+          'Set-Cookie': clearAuthCookies({ isSecure: secureCookie })
         });
         return;
       }
@@ -252,7 +297,7 @@ export async function handleAppRequest(req, res) {
           return;
         }
         sendJson(res, result.status, result.data, {
-          'Set-Cookie': buildAuthCookies(result.fullUser, token || crypto.randomBytes(24).toString('hex'))
+          'Set-Cookie': buildAuthCookies(result.fullUser, token || crypto.randomBytes(24).toString('hex'), { isSecure: secureCookie })
         });
         return;
       }
@@ -616,9 +661,16 @@ export async function handleAppRequest(req, res) {
       }
 
       if (pathname === '/api/test/reset' && req.method === 'POST') {
+        if (
+          process.env.VERCEL_ENV === 'production' ||
+          (process.env.NODE_ENV === 'production' && process.env.ALLOW_TEST_RESET !== '1')
+        ) {
+          sendJson(res, 403, { error: 'Test reset endpoint is disabled in production.' });
+          return;
+        }
         const fresh = resetStore();
         sendJson(res, 200, { ok: true, users: fresh.users.length }, {
-          'Set-Cookie': clearAuthCookies()
+          'Set-Cookie': clearAuthCookies({ isSecure: secureCookie })
         });
         return;
       }
@@ -648,12 +700,17 @@ export async function handleAppRequest(req, res) {
 }
 
 export function createAppServer() {
-  return http.createServer((req, res) => handleAppRequest(req, res));
+  return http.createServer(async (req, res) => {
+    try {
+      await handleAppRequest(req, res);
+    } finally {
+      await flushRemoteStore();
+    }
+  });
 }
 
 // Vercel Node Framework default export handler
 export default async function vercelHandler(req, res) {
-  await hydrateRemoteStore();
   try {
     await handleAppRequest(req, res);
   } finally {
