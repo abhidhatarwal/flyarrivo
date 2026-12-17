@@ -267,7 +267,7 @@ test('Supabase persistence adapter formats headers cleanly, hydrates rows, and f
         }
         return new Response('[]', { status: 200 });
       }
-      return new Response('', { status: 204 });
+      return new Response(null, { status: 204 });
     };
 
     await hydrateRemoteStore();

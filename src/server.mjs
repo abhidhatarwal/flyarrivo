@@ -699,23 +699,49 @@ export async function handleAppRequest(req, res) {
     }
 }
 
+async function runWithFlushedResponse(req, res) {
+  let buffered = null;
+  const proxyHeaders = {};
+  const proxyRes = {
+    setHeader(name, value) {
+      proxyHeaders[name] = value;
+      return proxyRes;
+    },
+    writeHead(statusCode, headers = {}) {
+      buffered = {
+        statusCode,
+        headers: { ...proxyHeaders, ...headers },
+        body: buffered?.body
+      };
+      return proxyRes;
+    },
+    end(body) {
+      if (!buffered) {
+        buffered = { statusCode: 200, headers: { ...proxyHeaders }, body };
+      } else {
+        buffered.body = body;
+      }
+      proxyRes.writableEnded = true;
+    },
+    writableEnded: false
+  };
+
+  await handleAppRequest(req, proxyRes);
+  await flushRemoteStore();
+
+  if (buffered && !res.writableEnded) {
+    res.writeHead(buffered.statusCode || 200, buffered.headers || {});
+    res.end(buffered.body);
+  }
+}
+
 export function createAppServer() {
-  return http.createServer(async (req, res) => {
-    try {
-      await handleAppRequest(req, res);
-    } finally {
-      await flushRemoteStore();
-    }
-  });
+  return http.createServer((req, res) => runWithFlushedResponse(req, res));
 }
 
 // Vercel Node Framework default export handler
 export default async function vercelHandler(req, res) {
-  try {
-    await handleAppRequest(req, res);
-  } finally {
-    await flushRemoteStore();
-  }
+  await runWithFlushedResponse(req, res);
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;
