@@ -163,12 +163,22 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await expect(page.getByTestId('page-auth')).toBeVisible();
     await expect(page.locator('.auth-demo-hint')).toHaveCount(0);
 
-    // Sign up new passenger -> Profile Setup
+    // Sign up new passenger: Step 1 Email OTP -> Verify -> Step 2 Account Setup -> Profile Setup
     await page.getByTestId('tab-signup').click();
+    await page.getByTestId('signup-email-input').fill('priya@example.com');
+    await page.getByTestId('signup-send-otp-btn').click();
+    await expect(page.getByTestId('signup-otp-box')).toBeVisible();
+    await expect(page.getByTestId('signup-otp-status')).not.toContainText('Code:');
+    const otpInboxRes = await page.request.get('/api/test/last-otp?email=priya@example.com');
+    const otpInboxJson = await otpInboxRes.json();
+    await expect(page.getByTestId('signup-otp-status')).not.toContainText(otpInboxJson.code);
+    await page.getByTestId('signup-otp-input').fill(otpInboxJson.code);
+    await page.getByTestId('signup-verify-otp-btn').click();
+    await expect(page.getByTestId('signup-step-details')).toBeVisible();
+
     await page.getByTestId('signup-name-input').fill('Priya Nair');
     await page.getByTestId('signup-phone-input').fill('+91 98200 11223');
     await page.getByTestId('signup-gender-select').selectOption('female');
-    await page.getByTestId('signup-email-input').fill('priya@example.com');
     await page.getByTestId('signup-password-input').fill('pass1234');
     await page.getByTestId('signup-submit-btn').click();
 
@@ -272,6 +282,14 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await assertNoOverflow('auth-signin');
     await page.getByTestId('tab-signup').click();
     await expect(page.getByTestId('signup-form')).toBeVisible();
+    await assertNoOverflow('auth-signup-step1-email');
+    await page.getByTestId('signup-email-input').fill('layout-audit@example.com');
+    await page.getByTestId('signup-send-otp-btn').click();
+    await expect(page.getByTestId('signup-otp-box')).toBeVisible();
+    const auditOtp = await (await page.request.get('/api/test/last-otp?email=layout-audit@example.com')).json();
+    await page.getByTestId('signup-otp-input').fill(auditOtp.code);
+    await page.getByTestId('signup-verify-otp-btn').click();
+    await expect(page.getByTestId('signup-step-details')).toBeVisible();
     await assertNoOverflow('auth-signup-passenger');
     await page.getByTestId('signup-role-select').selectOption('driver');
     await expect(page.locator('#signup-driver-fields')).toBeVisible();
@@ -339,11 +357,11 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await expect(page.getByTestId('my-places-panel')).toBeVisible();
     await assertNoOverflow('rides-places');
 
-    // 9. Profile (OTP send/verify & Notifications)
+    // 9. Profile (Password security & Notifications — no OTP clutter in Profile)
     await page.getByTestId('bnav-account').click();
     await expect(page.getByTestId('page-profile')).toBeVisible();
-    await page.getByTestId('send-phone-otp-btn').click();
-    await expect(page.getByTestId('account-otp-feedback')).toContainText('Code:');
+    await expect(page.getByTestId('send-phone-otp-btn')).toHaveCount(0);
+    await expect(page.getByTestId('profile-security-card')).toBeVisible();
     await assertNoOverflow('profile');
 
     // 10. Drawer & About Us (Legal/SLA tabs)

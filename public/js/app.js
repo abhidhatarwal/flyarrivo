@@ -150,6 +150,18 @@ function navigateToProtected(targetPage) {
   setPage(targetPage);
 }
 
+let signupEmailVerificationToken = '';
+let signupVerifiedEmail = '';
+
+function setSignupStep(step) {
+  const isStep1 = step === 1;
+  el('signup-step-pill-1')?.classList.toggle('active', isStep1);
+  el('signup-step-pill-2')?.classList.toggle('active', !isStep1);
+  el('signup-step-email')?.classList.toggle('hidden', !isStep1);
+  el('signup-step-details')?.classList.toggle('hidden', isStep1);
+  el('signup-error')?.classList.add('hidden');
+}
+
 function switchAuthTab(mode) {
   const isSignIn = mode === 'signin';
   el('tab-signin').classList.toggle('active', isSignIn);
@@ -157,6 +169,9 @@ function switchAuthTab(mode) {
   el('signin-form').classList.toggle('hidden', !isSignIn);
   el('signup-form').classList.toggle('hidden', isSignIn);
   el('forgot-password-panel')?.classList.add('hidden');
+  if (!isSignIn) {
+    setSignupStep(signupEmailVerificationToken ? 2 : 1);
+  }
 }
 
 function switchMyRidesTab(tab) {
@@ -1827,17 +1842,68 @@ function wireEvents() {
     el('signup-license-plate').required = isDriver;
   });
 
+  el('signup-send-otp-btn')?.addEventListener('click', async () => {
+    const email = el('signup-email').value.trim();
+    const statusEl = el('signup-otp-status');
+    const errEl = el('signup-error');
+    errEl.classList.add('hidden');
+    statusEl.classList.add('hidden');
+    try {
+      const res = await api.sendSignupOtp(email);
+      el('signup-otp-box').classList.remove('hidden');
+      statusEl.textContent = `Verification OTP sent to ${res.emailMasked}. Check your email inbox.`;
+      statusEl.classList.remove('hidden');
+      el('signup-otp-input')?.focus();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  el('signup-verify-otp-btn')?.addEventListener('click', async () => {
+    const email = el('signup-email').value.trim();
+    const code = el('signup-otp-input').value.trim();
+    const errEl = el('signup-error');
+    errEl.classList.add('hidden');
+    try {
+      const res = await api.verifySignupOtp(email, code);
+      signupEmailVerificationToken = res.emailVerificationToken;
+      signupVerifiedEmail = res.email;
+      el('signup-verified-email-label').textContent = res.email;
+      setSignupStep(2);
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  el('signup-change-email-btn')?.addEventListener('click', () => {
+    signupEmailVerificationToken = '';
+    signupVerifiedEmail = '';
+    el('signup-otp-input').value = '';
+    el('signup-otp-box').classList.add('hidden');
+    el('signup-otp-status').classList.add('hidden');
+    setSignupStep(1);
+  });
+
   el('signup-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const errEl = el('signup-error');
     errEl.classList.add('hidden');
     try {
+      if (!signupEmailVerificationToken) {
+        setSignupStep(1);
+        errEl.textContent = 'Please verify your email via OTP first.';
+        errEl.classList.remove('hidden');
+        return;
+      }
       const role = el('signup-role').value;
       appState.profile = await api.signUp({
         role,
         fullName: el('signup-name').value,
         phone: el('signup-phone').value,
-        email: el('signup-email').value,
+        email: signupVerifiedEmail || el('signup-email').value,
+        emailVerificationToken: signupEmailVerificationToken,
         gender: el('signup-gender').value,
         airportCode: el('signup-airport').value,
         vehicleCategory: el('signup-vehicle-cat').value,
@@ -1847,6 +1913,8 @@ function wireEvents() {
         rcNumber: el('signup-rc-number')?.value || '',
         password: el('signup-password').value
       });
+      signupEmailVerificationToken = '';
+      signupVerifiedEmail = '';
       appState.needsProfileSetup = role !== 'driver';
       await syncUserDataAfterAuth();
       setPage(role === 'driver' ? 'driver' : 'profile');
@@ -1871,9 +1939,7 @@ function wireEvents() {
     try {
       const res = await api.forgotPassword(el('reset-identifier').value);
       el('reset-code-step').classList.remove('hidden');
-      fb.textContent = res.previewResetCode
-        ? `${res.message} Code: ${res.previewResetCode}`
-        : res.message;
+      fb.textContent = res.message;
     } catch (err) {
       fb.textContent = err.message;
     }
@@ -1891,34 +1957,6 @@ function wireEvents() {
       });
       fb.textContent = res.message;
       setTimeout(() => switchAuthTab('signin'), 700);
-    } catch (err) {
-      fb.textContent = err.message;
-    }
-  });
-
-  const handleSendOtp = async (channel) => {
-    const fb = el('account-otp-feedback');
-    fb.classList.remove('hidden');
-    try {
-      const res = await api.sendOtp(channel);
-      fb.textContent = res.previewOtp
-        ? `OTP sent to ${res.recipientMasked}. Code: ${res.previewOtp}`
-        : `OTP dispatched to ${res.recipientMasked} via ${res.provider}.`;
-      loadAndRenderNotifications();
-    } catch (err) {
-      fb.textContent = err.message;
-    }
-  };
-  el('send-phone-otp-btn')?.addEventListener('click', () => handleSendOtp('phone'));
-  el('send-email-otp-btn')?.addEventListener('click', () => handleSendOtp('email'));
-
-  el('verify-account-otp-btn')?.addEventListener('click', async () => {
-    const fb = el('account-otp-feedback');
-    fb.classList.remove('hidden');
-    try {
-      appState.profile = await api.verifyOtp(el('account-otp-input').value);
-      renderProfile();
-      fb.textContent = 'Account OTP verified cleanly.';
     } catch (err) {
       fb.textContent = err.message;
     }

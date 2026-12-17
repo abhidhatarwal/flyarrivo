@@ -23,13 +23,15 @@ const {
 const { createPoolPaymentOrder, verifyAndCapturePayment } = await import('../../src/services/paymentService.mjs');
 const { cancelBookingWithRefund } = await import('../../src/services/bookingService.mjs');
 const {
+  sendSignupEmailOtp,
+  verifySignupEmailOtp,
   sendVerificationOtp,
   verifyVerificationOtp,
   requestPasswordReset,
   completePasswordReset,
   updateDriverDocuments
 } = await import('../../src/services/profileService.mjs');
-const { listNotificationsForUser } = await import('../../src/services/notificationsService.mjs');
+const { getLastTestInboxCode, listNotificationsForUser } = await import('../../src/services/notificationsService.mjs');
 const { updateDriverLocation } = await import('../../src/services/driverService.mjs');
 const {
   getAdminOverview,
@@ -139,34 +141,48 @@ test('Phase 3 end-to-end: Dispatch registered driver, verify OTP, live trip, sha
 });
 
 test('Stage 1 & 2 flows: OTP, Forgot Password, Payment Orders & Refund, Pool Chat masking, Driver GPS & KYC Review', async () => {
+  // Pre-signup email OTP (never returned in API response)
+  const preSent = await sendSignupEmailOtp('fresh.user@example.com');
+  assert.equal(preSent.status, 200);
+  assert.equal(preSent.data.previewOtp, undefined);
+  const preCode = getLastTestInboxCode('fresh.user@example.com');
+  assert.match(preCode, /^\d{6}$/);
+  const preVerified = verifySignupEmailOtp('fresh.user@example.com', preCode);
+  assert.equal(preVerified.status, 200);
+  assert.ok(preVerified.data.emailVerificationToken);
+
   const userRes = signUpUser({
     fullName: 'Vikram Sen',
     phone: '+91 98111 22334',
-    email: 'vikram@example.com',
+    email: 'fresh.user@example.com',
+    emailVerificationToken: preVerified.data.emailVerificationToken,
     gender: 'male',
     password: 'oldpass'
   });
   const user = userRes.data;
+  assert.equal(user.emailVerified, true);
 
-  // OTP send & verify
+  // OTP send & verify (never leaked in API response)
   const otpSent = await sendVerificationOtp(user.id, 'phone');
   assert.equal(otpSent.status, 200);
-  assert.match(otpSent.data.previewOtp, /^\d{6}$/);
-  const otpVer = verifyVerificationOtp(user.id, otpSent.data.previewOtp);
+  assert.equal(otpSent.data.previewOtp, undefined);
+  const phoneOtp = getLastTestInboxCode('+91 98111 22334');
+  const otpVer = verifyVerificationOtp(user.id, phoneOtp);
   assert.equal(otpVer.status, 200);
   assert.equal(otpVer.data.phoneVerified, true);
 
-  // Forgot & Reset password
-  const reqReset = await requestPasswordReset('vikram@example.com');
+  // Forgot & Reset password (never leaked in API response)
+  const reqReset = await requestPasswordReset('fresh.user@example.com');
   assert.equal(reqReset.status, 200);
-  assert.ok(reqReset.data.previewResetCode);
+  assert.equal(reqReset.data.previewResetCode, undefined);
+  const resetCode = getLastTestInboxCode('fresh.user@example.com');
   const doneReset = completePasswordReset({
-    identifier: 'vikram@example.com',
-    code: reqReset.data.previewResetCode,
+    identifier: 'fresh.user@example.com',
+    code: resetCode,
     newPassword: 'newpass123'
   });
   assert.equal(doneReset.status, 200);
-  const loginNew = signInUser({ identifier: 'vikram@example.com', password: 'newpass123' });
+  const loginNew = signInUser({ identifier: 'fresh.user@example.com', password: 'newpass123' });
   assert.equal(loginNew.status, 200);
 
   // Driver onboarding documents + Admin review

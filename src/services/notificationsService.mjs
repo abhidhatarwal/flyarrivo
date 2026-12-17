@@ -1,5 +1,31 @@
 import crypto from 'node:crypto';
+import nodemailer from 'nodemailer';
 import { readStore, writeStore } from '../data/store.mjs';
+
+// Ephemeral non-production inbox used strictly by local automated tests
+const localTestMailInbox = new Map();
+
+export function getLastTestInboxCode(recipient) {
+  const key = String(recipient || '').trim().toLowerCase();
+  return localTestMailInbox.get(key) || null;
+}
+
+export function clearTestInbox() {
+  localTestMailInbox.clear();
+}
+
+function getSmtpConfig() {
+  const url = String(process.env.SMTP_URL || '').trim();
+  const host = String(process.env.SMTP_HOST || '').trim();
+  const user = String(process.env.SMTP_USER || '').trim();
+  const pass = String(process.env.SMTP_PASS || '').trim();
+  const port = Number(process.env.SMTP_PORT || 587);
+  const from = String(process.env.SMTP_FROM || process.env.RESEND_FROM_EMAIL || user || 'Vayora Link <care@vayoralink.live>').trim();
+
+  if (url) return { url, from };
+  if (host && user && pass) return { host, port, user, pass, from };
+  return null;
+}
 
 export function getNotificationProviderStatus() {
   const twilioReady = Boolean(
@@ -8,11 +34,12 @@ export function getNotificationProviderStatus() {
     process.env.TWILIO_FROM_NUMBER
   );
   const resendReady = Boolean(process.env.RESEND_API_KEY);
+  const smtpReady = Boolean(getSmtpConfig());
   return {
-    smsProvider: twilioReady ? 'twilio' : 'internal-log',
-    emailProvider: resendReady ? 'resend' : 'internal-log',
+    smsProvider: twilioReady ? 'twilio' : 'unconfigured',
+    emailProvider: resendReady ? 'resend' : smtpReady ? 'smtp' : 'unconfigured',
     smsConfigured: twilioReady,
-    emailConfigured: resendReady
+    emailConfigured: resendReady || smtpReady
   };
 }
 
@@ -20,7 +47,7 @@ async function trySendTwilioSms(toPhone, bodyText) {
   const sid = process.env.TWILIO_ACCOUNT_SID;
   const token = process.env.TWILIO_AUTH_TOKEN;
   const from = process.env.TWILIO_FROM_NUMBER;
-  if (!sid || !token || !from || !toPhone) return { delivered: false, provider: 'internal-log' };
+  if (!sid || !token || !from || !toPhone) return { delivered: false, provider: 'unconfigured' };
 
   try {
     const auth = Buffer.from(`${sid}:${token}`).toString('base64');
@@ -39,24 +66,58 @@ async function trySendTwilioSms(toPhone, bodyText) {
   }
 }
 
-async function trySendResendEmail(toEmail, subject, textBody) {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL || 'Vayora Link <care@vayoralink.live>';
-  if (!key || !toEmail) return { delivered: false, provider: 'internal-log' };
+async function trySendEmail(toEmail, subject, textBody, htmlBody = '') {
+  if (!toEmail) return { delivered: false, provider: 'unconfigured' };
 
-  try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ from, to: [toEmail], subject, text: textBody })
-    });
-    return { delivered: res.ok, provider: 'resend' };
-  } catch {
-    return { delivered: false, provider: 'resend-error' };
+  const resendKey = process.env.RESEND_API_KEY;
+  if (resendKey) {
+    const from = process.env.RESEND_FROM_EMAIL || 'Vayora Link <care@vayoralink.live>';
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${resendKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from,
+          to: [toEmail],
+          subject,
+          text: textBody,
+          ...(htmlBody ? { html: htmlBody } : {})
+        })
+      });
+      return { delivered: res.ok, provider: res.ok ? 'resend' : 'resend-error' };
+    } catch {
+      return { delivered: false, provider: 'resend-error' };
+    }
   }
+
+  const smtp = getSmtpConfig();
+  if (smtp) {
+    try {
+      const transporter = smtp.url
+        ? nodemailer.createTransport(smtp.url)
+        : nodemailer.createTransport({
+            host: smtp.host,
+            port: smtp.port,
+            secure: smtp.port === 465,
+            auth: { user: smtp.user, pass: smtp.pass }
+          });
+      await transporter.sendMail({
+        from: smtp.from,
+        to: toEmail,
+        subject,
+        text: textBody,
+        ...(htmlBody ? { html: htmlBody } : {})
+      });
+      return { delivered: true, provider: 'smtp' };
+    } catch {
+      return { delivered: false, provider: 'smtp-error' };
+    }
+  }
+
+  return { delivered: false, provider: 'unconfigured' };
 }
 
 export function recordNotification({ userId = null, channel = 'in_app', recipient = '', subject = '', message = '', provider = 'internal-log', delivered = false }) {
@@ -68,7 +129,8 @@ export function recordNotification({ userId = null, channel = 'in_app', recipien
     channel,
     recipient: String(recipient || ''),
     subject: String(subject || ''),
-    message: String(message || ''),
+    // Redact 6-digit OTPs from stored audit notifications so codes are never exposed via UI logs
+    message: String(message || '').replace(/\b\d{6}\b/g, '••••••'),
     provider,
     delivered: Boolean(delivered),
     createdAt: new Date().toISOString()
@@ -81,7 +143,13 @@ export function recordNotification({ userId = null, channel = 'in_app', recipien
   return item;
 }
 
-export async function dispatchMultiChannelAlert({ userId = null, phone = '', email = '', subject = 'Vayora Link Alert', message = '' }) {
+export function stashTestCodeIfLocal(recipient, code) {
+  if (!process.env.VERCEL && (process.env.DISABLE_REMOTE_GEO === '1' || process.env.NODE_ENV === 'test')) {
+    localTestMailInbox.set(String(recipient || '').trim().toLowerCase(), code);
+  }
+}
+
+export async function dispatchMultiChannelAlert({ userId = null, phone = '', email = '', subject = 'Vayora Link Alert', message = '', html = '' }) {
   const results = [];
   if (phone) {
     const smsRes = await trySendTwilioSms(phone, message);
@@ -98,7 +166,7 @@ export async function dispatchMultiChannelAlert({ userId = null, phone = '', ema
     );
   }
   if (email) {
-    const emailRes = await trySendResendEmail(email, subject, message);
+    const emailRes = await trySendEmail(email, subject, message, html);
     results.push(
       recordNotification({
         userId,

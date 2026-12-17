@@ -1,6 +1,10 @@
 import crypto from 'node:crypto';
 import { hashPassword, readStore, verifyPassword, writeStore } from '../data/store.mjs';
-import { dispatchMultiChannelAlert } from './notificationsService.mjs';
+import {
+  dispatchMultiChannelAlert,
+  getNotificationProviderStatus,
+  stashTestCodeIfLocal
+} from './notificationsService.mjs';
 
 const ALLOWED_GENDERS = new Set(['female', 'male', 'non_binary', 'prefer_not_to_say']);
 const ALLOWED_CABS = new Set(['economy', 'sedan', 'suv', 'luxury']);
@@ -158,6 +162,133 @@ export function signInUser(payload = {}) {
   };
 }
 
+function createEmailVerificationToken(email) {
+  const payloadObj = { email: String(email || '').trim().toLowerCase(), exp: Date.now() + 30 * 60 * 1000 };
+  const payload = Buffer.from(JSON.stringify(payloadObj), 'utf-8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(`email:${payload}`)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyEmailVerificationToken(rawToken, expectedEmail) {
+  if (!rawToken || !String(rawToken).includes('.')) return false;
+  const [payload, sig] = String(rawToken).split('.');
+  const expectedSig = crypto
+    .createHmac('sha256', getSessionSecret())
+    .update(`email:${payload}`)
+    .digest('base64url');
+  try {
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8'));
+    if (!parsed || parsed.exp < Date.now()) return false;
+    return String(parsed.email || '').toLowerCase() === String(expectedEmail || '').trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+export async function sendSignupEmailOtp(rawEmail) {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return { error: 'Please enter a valid email address.', status: 400 };
+  }
+
+  const store = readStore();
+  const existing = store.users.find((u) => String(u.email || '').toLowerCase() === email);
+  if (existing) {
+    return { error: 'An account with this email already exists. Please sign in.', status: 409 };
+  }
+
+  const emailStatus = getNotificationProviderStatus();
+  if (process.env.VERCEL && !emailStatus.emailConfigured) {
+    return {
+      error: 'Email delivery is not configured on the server yet. Add RESEND_API_KEY or SMTP settings in Vercel Environment Variables to send verification emails.',
+      status: 503
+    };
+  }
+
+  const code = String(crypto.randomInt(100000, 999999));
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  store.otpChallenges = store.otpChallenges || {};
+  store.otpChallenges[`signup:${email}`] = {
+    channel: 'email',
+    codeHash: hashPassword(code, 'signupotp'),
+    expiresAt,
+    attempts: 0
+  };
+  writeStore(store);
+
+  stashTestCodeIfLocal(email, code);
+
+  const dispatches = await dispatchMultiChannelAlert({
+    email,
+    subject: 'Your Vayora Link Email Verification Code',
+    message: `Welcome to Vayora Link! Your verification code is ${code}. It expires in 10 minutes.`,
+    html: `<div style="font-family:-apple-system,sans-serif;max-width:460px;padding:20px;background:#faf6ec;color:#071636;border-radius:12px;"><h2 style="margin:0 0 8px;">Vayora Link</h2><p style="margin:0 0 12px;">Use this one-time verification code to verify your email and continue creating your account:</p><div style="font-size:28px;font-weight:800;letter-spacing:6px;background:#071636;color:#faf6ec;padding:12px 18px;border-radius:10px;text-align:center;">${code}</div><p style="margin:12px 0 0;font-size:12px;color:#4d5a73;">This code expires in 10 minutes. Better Journeys, Together.</p></div>`
+  });
+
+  if (process.env.VERCEL && !dispatches.some((d) => d.delivered)) {
+    return {
+      error: 'Could not deliver verification email. Please verify your email provider settings (RESEND_API_KEY or SMTP) and try again.',
+      status: 502
+    };
+  }
+
+  return {
+    status: 200,
+    data: {
+      sent: true,
+      emailMasked: email.replace(/(^.).*(@.*$)/, '$1***$2'),
+      expiresAt,
+      provider: dispatches[0]?.provider || 'smtp'
+    }
+  };
+}
+
+export function verifySignupEmailOtp(rawEmail, rawCode) {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  const code = String(rawCode || '').trim();
+  if (!email || !email.includes('@') || !code) {
+    return { error: 'Email and 6-digit OTP code are required.', status: 400 };
+  }
+
+  const store = readStore();
+  const key = `signup:${email}`;
+  const challenge = (store.otpChallenges || {})[key];
+  if (!challenge) {
+    return { error: 'No active OTP found for this email. Please tap Send OTP first.', status: 400 };
+  }
+  if (new Date(challenge.expiresAt).getTime() < Date.now()) {
+    return { error: 'OTP expired. Please request a fresh code.', status: 400 };
+  }
+  if (challenge.attempts >= 5) {
+    return { error: 'Too many invalid attempts. Please request a fresh OTP.', status: 429 };
+  }
+
+  const ok = verifyPassword(code, challenge.codeHash);
+  if (!ok) {
+    challenge.attempts += 1;
+    writeStore(store);
+    return { error: 'Incorrect OTP code. Please check your email and try again.', status: 400 };
+  }
+
+  delete store.otpChallenges[key];
+  writeStore(store);
+
+  return {
+    status: 200,
+    data: {
+      verified: true,
+      email,
+      emailVerificationToken: createEmailVerificationToken(email)
+    }
+  };
+}
+
 export function signUpUser(payload = {}) {
   const fullName = String(payload.fullName || '').trim();
   const phone = String(payload.phone || '').trim();
@@ -197,6 +328,19 @@ export function signUpUser(payload = {}) {
 
   if (role === 'driver' && (!vehicleModel || !licensePlate)) {
     return { error: 'Driver Partners must provide both vehicle model and license plate.', status: 400 };
+  }
+
+  const requireEmailOtp =
+    process.env.REQUIRE_EMAIL_OTP === '1' ||
+    (Boolean(process.env.VERCEL) && getNotificationProviderStatus().emailConfigured);
+  const emailVerifiedByToken = payload.emailVerificationToken
+    ? verifyEmailVerificationToken(payload.emailVerificationToken, email)
+    : false;
+  if (payload.emailVerificationToken && !emailVerifiedByToken) {
+    return { error: 'Email verification expired or invalid. Please verify your email again.', status: 400 };
+  }
+  if (requireEmailOtp && !emailVerifiedByToken) {
+    return { error: 'Please verify your email with the OTP sent to your inbox first.', status: 400 };
   }
 
   const requireOtp = process.env.REQUIRE_OTP_VERIFICATION === '1';
@@ -242,15 +386,19 @@ export function signUpUser(payload = {}) {
     gender,
     profileCompleted: role === 'driver' ? true : false,
     phoneVerified: !requireOtp,
-    emailVerified: !requireOtp,
-    kycVerified: !requireOtp,
-    kycMethod: requireOtp
-      ? 'OTP Verification Required'
-      : role === 'driver'
-        ? hasDriverDocs
-          ? 'Commercial DL + RC Verified'
-          : 'Commercial DL + RC Registered'
-        : 'Phone + Email Verified',
+    emailVerified: emailVerifiedByToken || !requireOtp,
+    kycVerified: emailVerifiedByToken || !requireOtp,
+    kycMethod: emailVerifiedByToken
+      ? role === 'driver'
+        ? 'Email OTP + Commercial DL/RC'
+        : 'Email OTP Verified'
+      : requireOtp
+        ? 'OTP Verification Required'
+        : role === 'driver'
+          ? hasDriverDocs
+            ? 'Commercial DL + RC Verified'
+            : 'Commercial DL + RC Registered'
+          : 'Phone + Email Verified',
     womenOnlyPreferred: gender === 'female',
     emergencyContactName: '',
     emergencyContactPhone: '',
@@ -417,6 +565,8 @@ export async function sendVerificationOtp(userId, channel = 'phone') {
   };
   writeStore(store);
 
+  stashTestCodeIfLocal(recipient, code);
+
   const dispatches = await dispatchMultiChannelAlert({
     userId: user.id,
     phone: targetChannel === 'phone' ? recipient : '',
@@ -424,7 +574,6 @@ export async function sendVerificationOtp(userId, channel = 'phone') {
     subject: 'Vayora Link Verification OTP',
     message: `Your Vayora Link verification code is ${code}. Valid for 10 minutes.`
   });
-  const deliveredExternally = dispatches.some((d) => d.provider !== 'internal-log' && d.delivered);
 
   return {
     status: 200,
@@ -435,9 +584,7 @@ export async function sendVerificationOtp(userId, channel = 'phone') {
         ? recipient.replace(/(^.).*(@.*$)/, '$1***$2')
         : recipient.replace(/(\d{2})\d+(\d{3})/, '$1***$2'),
       expiresAt,
-      provider: dispatches[0]?.provider || 'internal-log',
-      // Expose preview code only when external SMS/Email provider is not yet connected
-      ...(!deliveredExternally ? { previewOtp: code } : {})
+      provider: dispatches[0]?.provider || 'smtp'
     }
   };
 }
@@ -506,6 +653,8 @@ export async function requestPasswordReset(identifier) {
   };
   writeStore(store);
 
+  stashTestCodeIfLocal(user.email || ident, resetCode);
+
   const dispatches = await dispatchMultiChannelAlert({
     userId: user.id,
     phone: user.phone,
@@ -513,15 +662,14 @@ export async function requestPasswordReset(identifier) {
     subject: 'Vayora Link Password Reset Code',
     message: `Use reset code ${resetCode} to set a new Vayora Link password. Expires in 15 minutes.`
   });
-  const deliveredExternally = dispatches.some((d) => d.provider !== 'internal-log' && d.delivered);
 
   return {
     status: 200,
     data: {
       sent: true,
       expiresAt,
-      message: 'Password reset code dispatched.',
-      ...(!deliveredExternally ? { previewResetCode: resetCode } : {})
+      message: 'If an account matches, a password reset code has been sent to your registered email.',
+      provider: dispatches[0]?.provider || 'smtp'
     }
   };
 }

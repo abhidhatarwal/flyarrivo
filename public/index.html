@@ -403,84 +403,115 @@
 
           <form id="signup-form" class="stack-fields hidden" data-testid="signup-form">
             <h1 class="page-title">Create your account</h1>
-            <p class="subtle">Register as a Passenger or Driver Partner.</p>
-            <div class="grid-2">
-              <label class="field">
-                <span>Account Type</span>
-                <select id="signup-role" class="input-control" data-testid="signup-role-select">
-                  <option value="passenger">Passenger</option>
-                  <option value="driver">Driver Partner</option>
-                </select>
-              </label>
-              <label class="field">
-                <span>Gender</span>
-                <select id="signup-gender" class="input-control" data-testid="signup-gender-select">
-                  <option value="prefer_not_to_say">Prefer not to say</option>
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
-                  <option value="non_binary">Non-binary</option>
-                </select>
-              </label>
+            <p class="subtle">Step 1: Verify your email via OTP, then complete onboarding.</p>
+
+            <div class="auth-tabs" style="margin-bottom:4px;">
+              <button id="signup-step-pill-1" type="button" class="auth-tab active">1. Verify Email</button>
+              <button id="signup-step-pill-2" type="button" class="auth-tab">2. Account Setup</button>
             </div>
-            <label class="field">
-              <span>Full Name</span>
-              <input id="signup-name" type="text" class="input-control" placeholder="Your full name" required data-testid="signup-name-input" />
-            </label>
-            <div class="grid-2">
+
+            <div id="signup-step-email" class="stack-fields" style="margin-top:4px;" data-testid="signup-step-email">
               <label class="field">
-                <span>Phone</span>
-                <input id="signup-phone" type="text" class="input-control" placeholder="Mobile number" required data-testid="signup-phone-input" />
+                <span>Email Address</span>
+                <input id="signup-email" type="email" class="input-control" placeholder="you@example.com" required data-testid="signup-email-input" />
               </label>
-              <label class="field">
-                <span>Email</span>
-                <input id="signup-email" type="email" class="input-control" placeholder="Email address" required data-testid="signup-email-input" />
-              </label>
+              <button id="signup-send-otp-btn" type="button" class="btn btn-navy btn-full" data-testid="signup-send-otp-btn">
+                Send OTP to Email
+              </button>
+
+              <div id="signup-otp-box" class="stack-fields hidden" data-testid="signup-otp-box">
+                <label class="field">
+                  <span>6-Digit Email OTP</span>
+                  <input id="signup-otp-input" type="text" inputmode="numeric" maxlength="6" class="input-control" placeholder="Enter 6-digit code from your email" data-testid="signup-otp-input" />
+                </label>
+                <button id="signup-verify-otp-btn" type="button" class="btn btn-gold btn-full" data-testid="signup-verify-otp-btn">
+                  Verify Email &amp; Continue
+                </button>
+              </div>
+              <div id="signup-otp-status" class="feedback-msg hidden" data-testid="signup-otp-status"></div>
             </div>
-            <div id="signup-driver-fields" class="stack-fields hidden">
+
+            <div id="signup-step-details" class="stack-fields hidden" style="margin-top:4px;" data-testid="signup-step-details">
+              <div class="saved-place-row" style="background:var(--emerald-soft); border-color:var(--sapphire);">
+                <div>
+                  <strong id="signup-verified-email-label" data-testid="signup-verified-email-label">--</strong>
+                  <span class="status-pill confirmed" style="margin-left:6px;">Email Verified</span>
+                </div>
+                <button id="signup-change-email-btn" type="button" class="btn-mini">Change</button>
+              </div>
+
               <div class="grid-2">
                 <label class="field">
-                  <span>Airport Hub (IATA)</span>
-                  <input id="signup-airport" type="text" class="input-control" placeholder="e.g. DEL, BOM, DXB" data-testid="signup-airport-input" />
+                  <span>Account Type</span>
+                  <select id="signup-role" class="input-control" data-testid="signup-role-select">
+                    <option value="passenger">Passenger</option>
+                    <option value="driver">Driver Partner</option>
+                  </select>
                 </label>
                 <label class="field">
-                  <span>Cab Category</span>
-                  <select id="signup-vehicle-cat" class="input-control" data-testid="signup-vehicle-cat-select">
-                    <option value="sedan">Sedan</option>
-                    <option value="economy">Economy</option>
-                    <option value="suv">SUV</option>
-                    <option value="luxury">Luxury</option>
+                  <span>Gender</span>
+                  <select id="signup-gender" class="input-control" data-testid="signup-gender-select">
+                    <option value="prefer_not_to_say">Prefer not to say</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                    <option value="non_binary">Non-binary</option>
                   </select>
                 </label>
               </div>
-              <div class="grid-2">
-                <label class="field">
-                  <span>Vehicle Model</span>
-                  <input id="signup-vehicle-model" type="text" class="input-control" placeholder="e.g. Toyota Innova" data-testid="signup-vehicle-model-input" />
-                </label>
-                <label class="field">
-                  <span>License Plate</span>
-                  <input id="signup-license-plate" type="text" class="input-control" placeholder="Plate number" data-testid="signup-license-plate-input" />
-                </label>
+              <label class="field">
+                <span>Full Name</span>
+                <input id="signup-name" type="text" class="input-control" placeholder="Your full name" required data-testid="signup-name-input" />
+              </label>
+              <label class="field">
+                <span>Mobile Number</span>
+                <input id="signup-phone" type="text" class="input-control" placeholder="Mobile number" required data-testid="signup-phone-input" />
+              </label>
+              <div id="signup-driver-fields" class="stack-fields hidden">
+                <div class="grid-2">
+                  <label class="field">
+                    <span>Airport Hub (IATA)</span>
+                    <input id="signup-airport" type="text" class="input-control" placeholder="e.g. DEL, BOM, DXB" data-testid="signup-airport-input" />
+                  </label>
+                  <label class="field">
+                    <span>Cab Category</span>
+                    <select id="signup-vehicle-cat" class="input-control" data-testid="signup-vehicle-cat-select">
+                      <option value="sedan">Sedan</option>
+                      <option value="economy">Economy</option>
+                      <option value="suv">SUV</option>
+                      <option value="luxury">Luxury</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="grid-2">
+                  <label class="field">
+                    <span>Vehicle Model</span>
+                    <input id="signup-vehicle-model" type="text" class="input-control" placeholder="e.g. Toyota Innova" data-testid="signup-vehicle-model-input" />
+                  </label>
+                  <label class="field">
+                    <span>License Plate</span>
+                    <input id="signup-license-plate" type="text" class="input-control" placeholder="Plate number" data-testid="signup-license-plate-input" />
+                  </label>
+                </div>
+                <div class="grid-2 stack-mobile">
+                  <label class="field">
+                    <span>Driving License (Optional)</span>
+                    <input id="signup-dl-number" type="text" class="input-control" placeholder="DL number" data-testid="signup-dl-input" />
+                  </label>
+                  <label class="field">
+                    <span>Commercial RC (Optional)</span>
+                    <input id="signup-rc-number" type="text" class="input-control" placeholder="RC number" data-testid="signup-rc-input" />
+                  </label>
+                </div>
               </div>
-              <div class="grid-2 stack-mobile">
-                <label class="field">
-                  <span>Driving License (Optional)</span>
-                  <input id="signup-dl-number" type="text" class="input-control" placeholder="DL number" data-testid="signup-dl-input" />
-                </label>
-                <label class="field">
-                  <span>Commercial RC (Optional)</span>
-                  <input id="signup-rc-number" type="text" class="input-control" placeholder="RC number" data-testid="signup-rc-input" />
-                </label>
-              </div>
+              <label class="field">
+                <span>Password</span>
+                <input id="signup-password" type="password" class="input-control" placeholder="Min 4 characters" required data-testid="signup-password-input" />
+              </label>
+              <button type="submit" class="btn btn-gold btn-full" data-testid="signup-submit-btn">
+                Create Account &amp; Continue
+              </button>
             </div>
-            <label class="field">
-              <span>Password</span>
-              <input id="signup-password" type="password" class="input-control" placeholder="Min 4 characters" required data-testid="signup-password-input" />
-            </label>
             <div id="signup-error" class="alert-error hidden" data-testid="signup-error"></div>
-            <button type="submit" class="btn btn-gold btn-full" data-testid="signup-submit-btn">
-              Create Account &amp; Continue
-            </button>
           </form>
         </div>
       </section>
@@ -661,34 +692,22 @@
           </form>
 
           <div class="card" data-testid="profile-security-card">
-            <h2 class="section-title">OTP Verification &amp; Password Security</h2>
-            <p class="subtle">Verify your phone or email via one-time passcode and keep your credentials secure.</p>
-            <div class="stack-fields">
-              <div class="driver-actions-row">
-                <button id="send-phone-otp-btn" type="button" class="btn btn-navy-outline sm" data-testid="send-phone-otp-btn">Send Phone OTP</button>
-                <button id="send-email-otp-btn" type="button" class="btn btn-navy-outline sm" data-testid="send-email-otp-btn">Send Email OTP</button>
+            <h2 class="section-title">Password Security</h2>
+            <p class="subtle">Update your account password anytime.</p>
+            <form id="change-password-form" class="stack-fields">
+              <div class="grid-2 stack-mobile">
+                <label class="field">
+                  <span>Current Password</span>
+                  <input id="cur-password-input" type="password" class="input-control" placeholder="Current password" data-testid="cur-password-input" />
+                </label>
+                <label class="field">
+                  <span>New Password</span>
+                  <input id="new-password-input" type="password" class="input-control" placeholder="New password" data-testid="new-password-input" />
+                </label>
               </div>
-              <div class="saved-place-add" style="margin-top:0;">
-                <input id="account-otp-input" type="text" class="input-control" placeholder="Enter 6-digit OTP" data-testid="account-otp-input" />
-                <button id="verify-account-otp-btn" type="button" class="btn btn-navy-sm" data-testid="verify-account-otp-btn">Verify</button>
-              </div>
-              <div id="account-otp-feedback" class="feedback-msg hidden" data-testid="account-otp-feedback"></div>
-
-              <form id="change-password-form" class="stack-fields" style="border-top:1px solid var(--border); padding-top:12px;">
-                <div class="grid-2 stack-mobile">
-                  <label class="field">
-                    <span>Current Password</span>
-                    <input id="cur-password-input" type="password" class="input-control" placeholder="Current password" data-testid="cur-password-input" />
-                  </label>
-                  <label class="field">
-                    <span>New Password</span>
-                    <input id="new-password-input" type="password" class="input-control" placeholder="New password" data-testid="new-password-input" />
-                  </label>
-                </div>
-                <button type="submit" class="btn btn-ghost btn-full" data-testid="change-password-btn">Update Password</button>
-                <div id="change-password-feedback" class="feedback-msg hidden" data-testid="change-password-feedback"></div>
-              </form>
-            </div>
+              <button type="submit" class="btn btn-ghost btn-full" data-testid="change-password-btn">Update Password</button>
+              <div id="change-password-feedback" class="feedback-msg hidden" data-testid="change-password-feedback"></div>
+            </form>
           </div>
 
           <div class="card" data-testid="profile-notifications-card">

@@ -16,6 +16,10 @@ export const api = {
   getCatalog: () => request('/api/catalog'),
   signIn: (payload) =>
     request('/api/auth/signin', { method: 'POST', body: JSON.stringify(payload) }),
+  sendSignupOtp: (email) =>
+    request('/api/auth/signup/send-otp', { method: 'POST', body: JSON.stringify({ email }) }),
+  verifySignupOtp: (email, code) =>
+    request('/api/auth/signup/verify-otp', { method: 'POST', body: JSON.stringify({ email, code }) }),
   signUp: (payload) =>
     request('/api/auth/signup', { method: 'POST', body: JSON.stringify(payload) }),
   signOut: () => request('/api/auth/signout', { method: 'POST' }),

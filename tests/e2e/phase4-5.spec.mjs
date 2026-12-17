@@ -56,9 +56,15 @@ test.describe('Vayora Link Phase 4 — About Us, Complaints & Self-Registered Dr
 
     await expect(page.getByTestId('page-auth')).toBeVisible();
     await page.getByTestId('tab-signup').click();
+    await page.getByTestId('signup-email-input').fill('devika@example.com');
+    await page.getByTestId('signup-send-otp-btn').click();
+    await expect(page.getByTestId('signup-otp-box')).toBeVisible();
+    const devikaOtp = await (await page.request.get('/api/test/last-otp?email=devika@example.com')).json();
+    await page.getByTestId('signup-otp-input').fill(devikaOtp.code);
+    await page.getByTestId('signup-verify-otp-btn').click();
+    await expect(page.getByTestId('signup-step-details')).toBeVisible();
     await page.getByTestId('signup-name-input').fill('Devika Rao');
     await page.getByTestId('signup-phone-input').fill('+91 98100 33333');
-    await page.getByTestId('signup-email-input').fill('devika@example.com');
     await page.getByTestId('signup-password-input').fill('pass123');
     await page.getByTestId('signup-submit-btn').click();
     await page.getByTestId('save-profile-btn').click();
@@ -73,10 +79,16 @@ test.describe('Vayora Link Phase 4 — About Us, Complaints & Self-Registered Dr
     // 3. Real Driver Partner signs up via Sign Up form
     await page.getByTestId('open-profile-btn').click();
     await page.getByTestId('tab-signup').click();
+    await page.getByTestId('signup-email-input').fill('vikram.drv@vayoralink.live');
+    await page.getByTestId('signup-send-otp-btn').click();
+    await expect(page.getByTestId('signup-otp-box')).toBeVisible();
+    const drvOtp = await (await page.request.get('/api/test/last-otp?email=vikram.drv@vayoralink.live')).json();
+    await page.getByTestId('signup-otp-input').fill(drvOtp.code);
+    await page.getByTestId('signup-verify-otp-btn').click();
+    await expect(page.getByTestId('signup-step-details')).toBeVisible();
     await page.getByTestId('signup-role-select').selectOption('driver');
     await page.getByTestId('signup-name-input').fill('Vikram Singh');
     await page.getByTestId('signup-phone-input').fill('+91 98100 88888');
-    await page.getByTestId('signup-email-input').fill('vikram.drv@vayoralink.live');
     await page.getByTestId('signup-airport-input').fill('DEL');
     await page.getByTestId('signup-vehicle-model-input').fill('Toyota Innova Crysta');
     await page.getByTestId('signup-license-plate-input').fill('DL 1Z D 9042');

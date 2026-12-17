@@ -25,12 +25,14 @@ import {
   getProfileForRequest,
   requestPasswordReset,
   resolveSessionUser,
+  sendSignupEmailOtp,
   sendVerificationOtp,
   signInUser,
   signOutUser,
   signUpUser,
   updateDriverDocuments,
   updateProfile,
+  verifySignupEmailOtp,
   verifyVerificationOtp
 } from './services/profileService.mjs';
 import {
@@ -77,6 +79,8 @@ import {
   verifyAndCapturePayment
 } from './services/paymentService.mjs';
 import {
+  clearTestInbox,
+  getLastTestInboxCode,
   getNotificationProviderStatus,
   listNotificationsForUser
 } from './services/notificationsService.mjs';
@@ -284,6 +288,28 @@ export async function handleAppRequest(req, res) {
         sendJson(res, result.status, result.data, {
           'Set-Cookie': buildAuthCookies(result.fullUser, result.token, { isSecure: secureCookie })
         });
+        return;
+      }
+
+      if (pathname === '/api/auth/signup/send-otp' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = await sendSignupEmailOtp(body.email);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/auth/signup/verify-otp' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = verifySignupEmailOtp(body.email, body.code);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
         return;
       }
 
@@ -844,6 +870,21 @@ export async function handleAppRequest(req, res) {
         return;
       }
 
+      if (pathname === '/api/test/last-otp' && req.method === 'GET') {
+        if (
+          process.env.VERCEL ||
+          process.env.NODE_ENV === 'production' ||
+          process.env.DISABLE_REMOTE_GEO !== '1'
+        ) {
+          sendJson(res, 403, { error: 'Test inbox disabled.' });
+          return;
+        }
+        const email = url.searchParams.get('email') || '';
+        const code = getLastTestInboxCode(email);
+        sendJson(res, code ? 200 : 404, code ? { email, code } : { error: 'No OTP in test inbox.' });
+        return;
+      }
+
       if (pathname === '/api/test/reset' && req.method === 'POST') {
         if (
           process.env.VERCEL_ENV === 'production' ||
@@ -852,6 +893,7 @@ export async function handleAppRequest(req, res) {
           sendJson(res, 403, { error: 'Test reset endpoint is disabled in production.' });
           return;
         }
+        clearTestInbox();
         const fresh = resetStore();
         sendJson(res, 200, { ok: true, users: fresh.users.length }, {
           'Set-Cookie': clearAuthCookies({ isSecure: secureCookie })

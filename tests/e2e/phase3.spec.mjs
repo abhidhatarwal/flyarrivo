@@ -43,9 +43,15 @@ test.describe('Vayora Link Phase 3 — Passenger PIN Display, Safety SOS, Paymen
     await page.getByTestId('open-profile-btn').click();
 
     await page.getByTestId('tab-signup').click();
+    await page.getByTestId('signup-email-input').fill('kabir.sharma@example.com');
+    await page.getByTestId('signup-send-otp-btn').click();
+    await expect(page.getByTestId('signup-otp-box')).toBeVisible();
+    const kabirOtp = await (await page.request.get('/api/test/last-otp?email=kabir.sharma@example.com')).json();
+    await page.getByTestId('signup-otp-input').fill(kabirOtp.code);
+    await page.getByTestId('signup-verify-otp-btn').click();
+    await expect(page.getByTestId('signup-step-details')).toBeVisible();
     await page.getByTestId('signup-name-input').fill('Kabir Sharma');
     await page.getByTestId('signup-phone-input').fill('+91 98100 44210');
-    await page.getByTestId('signup-email-input').fill('kabir.sharma@example.com');
     await page.getByTestId('signup-password-input').fill('pass123');
     await page.getByTestId('signup-submit-btn').click();
 

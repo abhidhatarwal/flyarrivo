@@ -74,10 +74,16 @@ test.describe('Vayora Link Phase 2 — Real Co-Passenger Pooling, Pickup Countdo
     await expect(page.getByTestId('page-auth')).toBeVisible();
     await expect(page.getByTestId('auth-context-banner')).toBeVisible();
     await page.getByTestId('tab-signup').click();
+    await page.getByTestId('signup-email-input').fill('rohan@example.com');
+    await page.getByTestId('signup-send-otp-btn').click();
+    await expect(page.getByTestId('signup-otp-box')).toBeVisible();
+    const rohanOtp = await (await page.request.get('/api/test/last-otp?email=rohan@example.com')).json();
+    await page.getByTestId('signup-otp-input').fill(rohanOtp.code);
+    await page.getByTestId('signup-verify-otp-btn').click();
+    await expect(page.getByTestId('signup-step-details')).toBeVisible();
     await page.getByTestId('signup-name-input').fill('Rohan Verma');
     await page.getByTestId('signup-phone-input').fill('+91 98100 22222');
     await page.getByTestId('signup-gender-select').selectOption('male');
-    await page.getByTestId('signup-email-input').fill('rohan@example.com');
     await page.getByTestId('signup-password-input').fill('pass2');
     await page.getByTestId('signup-submit-btn').click();
 
