@@ -19,6 +19,17 @@ export const api = {
   signUp: (payload) =>
     request('/api/auth/signup', { method: 'POST', body: JSON.stringify(payload) }),
   signOut: () => request('/api/auth/signout', { method: 'POST' }),
+  sendOtp: (channel = 'phone') =>
+    request('/api/auth/send-otp', { method: 'POST', body: JSON.stringify({ channel }) }),
+  verifyOtp: (code) =>
+    request('/api/auth/verify-otp', { method: 'POST', body: JSON.stringify({ code }) }),
+  forgotPassword: (identifier) =>
+    request('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ identifier }) }),
+  resetPassword: (payload) =>
+    request('/api/auth/reset-password', { method: 'POST', body: JSON.stringify(payload) }),
+  changePassword: (payload) =>
+    request('/api/auth/change-password', { method: 'POST', body: JSON.stringify(payload) }),
+  listNotifications: () => request('/api/notifications'),
   getProfile: () => request('/api/profile'),
   updateProfile: (payload) =>
     request('/api/profile', { method: 'PUT', body: JSON.stringify(payload) }),
@@ -42,7 +53,7 @@ export const api = {
     request('/api/pools/match', { method: 'POST', body: JSON.stringify({ bookingId }) }),
   dispatchPool: (poolId) =>
     request(`/api/pools/${encodeURIComponent(poolId)}/dispatch`, { method: 'POST', body: '{}' }),
-  verifyOtp: (poolId, otp) =>
+  verifyOtpBooking: (poolId, otp) =>
     request(`/api/pools/${encodeURIComponent(poolId)}/verify-otp`, {
       method: 'POST',
       body: JSON.stringify({ otp })
@@ -56,6 +67,23 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ note })
     }),
+  listPoolMessages: (poolId) =>
+    request(`/api/pools/${encodeURIComponent(poolId)}/messages`),
+  postPoolMessage: (poolId, message) =>
+    request(`/api/pools/${encodeURIComponent(poolId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ message })
+    }),
+  createPaymentOrder: (poolId, paymentMethod) =>
+    request('/api/payments/create-order', {
+      method: 'POST',
+      body: JSON.stringify({ poolId, paymentMethod })
+    }),
+  verifyPayment: (payload) =>
+    request('/api/payments/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   payPool: (poolId, paymentMethod) =>
     request(`/api/pools/${encodeURIComponent(poolId)}/pay`, {
       method: 'POST',
@@ -67,6 +95,11 @@ export const api = {
     request(`/api/admin/users/${encodeURIComponent(userId)}/kyc`, {
       method: 'POST',
       body: JSON.stringify({ kycVerified })
+    }),
+  adminReviewDriver: (userId, status, note = '') =>
+    request(`/api/admin/users/${encodeURIComponent(userId)}/driver-review`, {
+      method: 'POST',
+      body: JSON.stringify({ status, note })
     }),
   adminAddFlight: (payload) =>
     request('/api/admin/flights', { method: 'POST', body: JSON.stringify(payload) }),
@@ -85,6 +118,8 @@ export const api = {
     request(`/api/admin/bookings/${encodeURIComponent(bookingId)}/backfill`, { method: 'POST', body: '{}' }),
   // Driver Partner Portal
   getDriverQueue: () => request('/api/driver/queue'),
+  updateDriverDocuments: (payload) =>
+    request('/api/driver/documents', { method: 'PUT', body: JSON.stringify(payload) }),
   driverAcceptPool: (poolId) =>
     request(`/api/driver/pools/${encodeURIComponent(poolId)}/accept`, { method: 'POST', body: '{}' }),
   driverArriveBay: (poolId) =>
@@ -96,6 +131,11 @@ export const api = {
     }),
   driverDropNext: (poolId) =>
     request(`/api/driver/pools/${encodeURIComponent(poolId)}/drop-next`, { method: 'POST', body: '{}' }),
+  driverUpdateLocation: (poolId, coords) =>
+    request(`/api/driver/pools/${encodeURIComponent(poolId)}/location`, {
+      method: 'POST',
+      body: JSON.stringify(coords)
+    }),
   // Support & Complaints
   listComplaints: () => request('/api/support/complaints'),
   submitComplaint: (payload) =>

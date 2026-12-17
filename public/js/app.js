@@ -9,6 +9,7 @@ let googleMap = null;
 let googleMarker = null;
 let poolMap = null;
 let poolLayerGroup = null;
+let poolPollTimer = null;
 let searchDebounceTimer = null;
 let flightSearchDebounceTimer = null;
 
@@ -95,11 +96,42 @@ function setPage(page) {
     el('signup-error').classList.add('hidden');
     el('auth-context-banner').classList.toggle('hidden', !appState.pendingBookingConfirm);
   }
-  if (page === 3) renderPoolPage();
+  if (page === 3) {
+    renderPoolPage();
+    startPoolLivePolling();
+  } else {
+    stopPoolLivePolling();
+  }
   if (page === 4) renderPaymentPage();
+  if (page === 'profile' && isSignedIn()) loadAndRenderNotifications();
   if (page === 'admin') loadAndRenderAdmin();
   if (page === 'driver') loadAndRenderDriver();
   if (page === 'about') loadAndRenderComplaints();
+}
+
+function stopPoolLivePolling() {
+  if (poolPollTimer) {
+    clearInterval(poolPollTimer);
+    poolPollTimer = null;
+  }
+}
+
+function startPoolLivePolling() {
+  stopPoolLivePolling();
+  poolPollTimer = setInterval(async () => {
+    if (appState.currentPage !== 3 || !appState.activePool) return;
+    try {
+      const poolsRes = await api.listPools();
+      appState.pools = poolsRes.pools || [];
+      const fresh = appState.pools.find((p) => p.id === appState.activePool.id);
+      if (fresh) {
+        appState.activePool = fresh;
+        renderPoolPage({ skipChatReload: false });
+      }
+    } catch {
+      // silent background poll retry
+    }
+  }, 8000);
 }
 
 function navigateToProtected(targetPage) {
@@ -124,6 +156,7 @@ function switchAuthTab(mode) {
   el('tab-signup').classList.toggle('active', !isSignIn);
   el('signin-form').classList.toggle('hidden', !isSignIn);
   el('signup-form').classList.toggle('hidden', isSignIn);
+  el('forgot-password-panel')?.classList.add('hidden');
 }
 
 function switchMyRidesTab(tab) {
@@ -810,6 +843,20 @@ function renderPoolMap(pool) {
       .addTo(poolLayerGroup);
   }
 
+  if (pool.dispatch?.driverLocation) {
+    const loc = pool.dispatch.driverLocation;
+    points.push([loc.lat, loc.lng]);
+    const cabIcon = window.L.divIcon({
+      className: 'arrivo-map-pin',
+      html: `<div class="driver-cab-marker">CAB</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+    window.L.marker([loc.lat, loc.lng], { icon: cabIcon })
+      .bindTooltip(`${pool.dispatch.driverName} · Live Cab (${loc.speedKmph || 32} km/h)`)
+      .addTo(poolLayerGroup);
+  }
+
   window.L.polyline(points, { color: '#0b214d', weight: 4, dashArray: '8 6' }).addTo(poolLayerGroup);
 
   setTimeout(() => {
@@ -820,7 +867,32 @@ function renderPoolMap(pool) {
   }, 80);
 }
 
-function renderPoolPage() {
+async function loadAndRenderPoolChat(poolId) {
+  const thread = el('pool-chat-messages');
+  if (!thread || !poolId) return;
+  try {
+    const res = await api.listPoolMessages(poolId);
+    const msgs = res.messages || [];
+    if (msgs.length === 0) {
+      thread.innerHTML = `<div class="subtle">No messages yet. Coordinate pickup bay or luggage timing here securely.</div>`;
+      return;
+    }
+    thread.innerHTML = msgs
+      .map(
+        (m) => `
+      <div class="chat-bubble ${m.senderRole === 'driver' ? 'driver' : ''}" data-testid="chat-msg-${m.id}">
+        <div class="chat-meta">${m.senderLabel}</div>
+        <div>${m.message}</div>
+      </div>`
+      )
+      .join('');
+    thread.scrollTop = thread.scrollHeight;
+  } catch {
+    thread.innerHTML = `<div class="subtle">Sign in to coordinate with co-passengers and driver.</div>`;
+  }
+}
+
+function renderPoolPage(opts = {}) {
   const pool = appState.activePool || appState.pools[0] || null;
   const emptyEl = el('pool-empty-state');
   const workspaceEl = el('pool-workspace');
@@ -923,7 +995,7 @@ function renderPoolPage() {
     el('driver-name').textContent = d.driverName;
     el('driver-rating').textContent = String(d.driverRating);
     el('driver-vehicle').textContent = `${d.vehicleModel} · ${d.tripsCompleted} trips`;
-    el('driver-plate').textContent = `${d.licensePlate} · ${d.phoneMasked}`;
+    el('driver-plate').textContent = `${d.licensePlate} · ${d.phoneMasked}${d.driverLocation ? ` · Live GPS updated` : ''}`;
     el('boarding-otp-display').textContent = d.boardingOtp;
   } else {
     el('driver-name').textContent = 'Awaiting Online Driver';
@@ -973,6 +1045,9 @@ function renderPoolPage() {
     pay.status === 'PAID' ? 'View Payment & Receipt' : `Proceed to Payment (${formatInr(totalPayable)})`;
 
   renderPoolMap(pool);
+  if (!opts.skipChatReload) {
+    loadAndRenderPoolChat(pool.id);
+  }
 }
 
 function renderPaymentPage() {
@@ -1056,6 +1131,24 @@ function renderAdminConsole() {
     <div class="admin-metric-card"><small>Active SOS</small><strong style="color:${m.activeSosCount > 0 ? '#9f1239' : 'var(--sapphire)'}">${m.activeSosCount}</strong></div>
     <div class="admin-metric-card"><small>Revenue</small><strong>${formatInr(m.totalRevenue)}</strong></div>
   `;
+
+  const integ = data.integrations || {};
+  const strip = el('admin-integrations-strip');
+  if (strip) {
+    strip.innerHTML = `
+      <div class="card-header-tight" style="margin-bottom:6px;">
+        <strong style="font-size:0.82rem;">Production Integrations</strong>
+        <span class="meta-pill">${integ.storage || 'local'}</span>
+      </div>
+      <div class="int-chips-row">
+        <span class="int-chip ${integ.storage === 'supabase-postgres' ? 'live' : ''}">DB: ${integ.storage === 'supabase-postgres' ? 'Supabase' : integ.storage || 'File'}</span>
+        <span class="int-chip ${integ.payment?.configured ? 'live' : ''}">Pay: ${integ.payment?.provider || 'checkout'}</span>
+        <span class="int-chip ${integ.notifications?.smsConfigured ? 'live' : ''}">SMS: ${integ.notifications?.smsProvider || 'log'}</span>
+        <span class="int-chip ${integ.notifications?.emailConfigured ? 'live' : ''}">Email: ${integ.notifications?.emailProvider || 'log'}</span>
+        <span class="int-chip ${integ.aviationStackConfigured ? 'live' : ''}">Flights: ${integ.aviationStackConfigured ? 'API+Sync' : 'Sync'}</span>
+      </div>
+    `;
+  }
 
   document.querySelectorAll('.admin-tab').forEach((tab) => {
     tab.classList.toggle('active', tab.getAttribute('data-admin-tab') === appState.adminTab);
@@ -1168,9 +1261,9 @@ function renderAdminConsole() {
 
   const usersPanel = el('admin-panel-users');
   usersPanel.innerHTML = `
-    <h2 class="section-title" style="margin-bottom:10px;">Registered Users</h2>
+    <h2 class="section-title" style="margin-bottom:10px;">Registered Users &amp; Driver Approvals</h2>
     <div class="table-scroll"><table class="admin-table">
-      <thead><tr><th>Name</th><th>Email / Phone</th><th>Role</th><th>Verified</th><th>Action</th></tr></thead>
+      <thead><tr><th>Name</th><th>Email / Phone</th><th>Role / Docs</th><th>Verified</th><th>Action</th></tr></thead>
       <tbody>
         ${data.users
           .map(
@@ -1178,12 +1271,18 @@ function renderAdminConsole() {
           <tr>
             <td><strong>${u.fullName}</strong></td>
             <td>${u.email} · ${u.phone}</td>
-            <td>${u.role}</td>
-            <td>${u.kycVerified ? 'Verified' : 'Pending'}</td>
-            <td>
+            <td>${u.role}${u.driverDocuments?.dlNumber ? `<br/><span class="subtle">DL: ${u.driverDocuments.dlNumber} · RC: ${u.driverDocuments.rcNumber || '-'}</span>` : ''}</td>
+            <td>${u.kycVerified ? 'Verified' : 'Pending'}${u.role === 'driver' ? `<br/><span class="subtle">${u.verificationStatus || 'APPROVED'}</span>` : ''}</td>
+            <td class="place-actions">
               <button type="button" class="btn-mini" data-kyc-user="${u.id}" data-kyc-next="${!u.kycVerified}">
                 ${u.kycVerified ? 'Revoke' : 'Verify'}
               </button>
+              ${
+                u.role === 'driver'
+                  ? `<button type="button" class="btn-mini" data-drv-review="${u.id}" data-drv-status="APPROVED" data-testid="admin-approve-driver-${u.id}">Approve</button>
+                     <button type="button" class="btn-cancel" data-drv-review="${u.id}" data-drv-status="REJECTED">Reject</button>`
+                  : ''
+              }
             </td>
           </tr>`
           )
@@ -1196,6 +1295,15 @@ function renderAdminConsole() {
       await api.adminToggleKyc(
         btn.getAttribute('data-kyc-user'),
         btn.getAttribute('data-kyc-next') === 'true'
+      );
+      await loadAndRenderAdmin();
+    });
+  });
+  usersPanel.querySelectorAll('[data-drv-review]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await api.adminReviewDriver(
+        btn.getAttribute('data-drv-review'),
+        btn.getAttribute('data-drv-status')
       );
       await loadAndRenderAdmin();
     });
@@ -1256,6 +1364,19 @@ function renderDriverPortal() {
   if (!data) return;
 
   el('driver-portal-heading').textContent = `Pickup Queue · ${data.driver.name}`;
+  const approvalPill = el('driver-approval-pill');
+  if (approvalPill) {
+    const vStatus = data.driver.verificationStatus || 'APPROVED';
+    approvalPill.textContent = vStatus.replace(/_/g, ' ');
+    approvalPill.className = `status-pill ${vStatus === 'APPROVED' ? 'confirmed' : vStatus === 'REJECTED' ? 'delayed' : 'pending'}`;
+  }
+  if (data.driver.driverDocuments) {
+    if (el('drv-dl-input')) el('drv-dl-input').value = data.driver.driverDocuments.dlNumber || '';
+    if (el('drv-rc-input')) el('drv-rc-input').value = data.driver.driverDocuments.rcNumber || '';
+    if (el('drv-ins-input')) el('drv-ins-input').value = data.driver.driverDocuments.insurancePolicy || '';
+    if (el('drv-permit-input')) el('drv-permit-input').value = data.driver.driverDocuments.commercialPermit || '';
+  }
+
   const list = el('driver-queue-list');
   const pools = data.assignedPools || [];
   if (pools.length === 0) {
@@ -1272,6 +1393,7 @@ function renderDriverPortal() {
       const delayNotes = p.stops
         .filter((s) => s.delayMinutes > 0)
         .map((s) => `${s.flightNumber} +${s.delayMinutes}m`);
+      const gpsLoc = p.dispatch?.driverLocation;
 
       return `
         <div class="card driver-pool-card" data-testid="driver-pool-${p.id}">
@@ -1286,6 +1408,11 @@ function renderDriverPortal() {
           ${
             delayNotes.length > 0
               ? `<div class="alert-warning">Live Flight Delay Alert: ${delayNotes.join(', ')}</div>`
+              : ''
+          }
+          ${
+            gpsLoc
+              ? `<div class="subtle" data-testid="driver-gps-badge-${p.id}">Live GPS shared: ${gpsLoc.lat}, ${gpsLoc.lng}</div>`
               : ''
           }
 
@@ -1314,6 +1441,7 @@ function renderDriverPortal() {
                       ? `<button type="button" class="btn btn-navy" data-drv-bay="${p.id}" data-testid="drv-bay-${p.id}">Arrive at ${p.meetupPoint.bay}</button>`
                       : `<span class="status-pill confirmed">At Pickup Bay</span>`
                   }
+                  <button type="button" class="btn btn-navy-outline sm" data-drv-gps="${p.id}" data-testid="drv-gps-${p.id}">Share Live GPS</button>
                   ${
                     !otpVerified
                       ? `<input type="text" class="input-control" style="max-width:140px;" placeholder="OTP (${p.dispatch?.boardingOtp || '----'})" data-drv-otp-input="${p.id}" data-testid="drv-otp-input-${p.id}" />
@@ -1332,8 +1460,12 @@ function renderDriverPortal() {
 
   list.querySelectorAll('[data-drv-accept]').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      await api.driverAcceptPool(btn.getAttribute('data-drv-accept'));
-      await loadAndRenderDriver();
+      try {
+        await api.driverAcceptPool(btn.getAttribute('data-drv-accept'));
+        await loadAndRenderDriver();
+      } catch (err) {
+        alert(err.message);
+      }
     });
   });
 
@@ -1341,6 +1473,28 @@ function renderDriverPortal() {
     btn.addEventListener('click', async () => {
       await api.driverArriveBay(btn.getAttribute('data-drv-bay'));
       await loadAndRenderDriver();
+    });
+  });
+
+  list.querySelectorAll('[data-drv-gps]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const poolId = btn.getAttribute('data-drv-gps');
+      const pool = pools.find((x) => x.id === poolId);
+      const fallbackLat = pool?.meetupPoint?.pickupLat || 28.5562;
+      const fallbackLng = pool?.meetupPoint?.pickupLng || 77.1000;
+      const sendCoords = async (lat, lng) => {
+        await api.driverUpdateLocation(poolId, { lat, lng, speedKmph: 34 });
+        await loadAndRenderDriver();
+      };
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => sendCoords(pos.coords.latitude, pos.coords.longitude),
+          () => sendCoords(fallbackLat, fallbackLng),
+          { timeout: 2500 }
+        );
+      } else {
+        await sendCoords(fallbackLat, fallbackLng);
+      }
     });
   });
 
@@ -1361,7 +1515,41 @@ function renderDriverPortal() {
   });
 }
 
-/* ---------- About Us & Complaints ---------- */
+/* ---------- About Us, Legal SLAs, Notifications & Complaints ---------- */
+const LEGAL_POLICIES = {
+  sla: `<strong>Cancellation &amp; Refund SLA:</strong> Full refund (0 fee) on cancellations before cab dispatch. Post-dispatch cancellations incur up to ₹99 convenience fee, with remaining balance refunded to original payment method within 3–5 business days.<br /><br /><strong>Airport Pickup Wait SLA:</strong> Live flight sync shifts your cab ready window automatically if delayed. Assigned drivers wait up to 30 minutes free past deplaning + baggage buffer.`,
+  terms: `<strong>Vayora Link Terms of Service:</strong> Passengers must hold valid flight details and adhere to seat/luggage capacity guidelines. Women-Only pools are strictly enforced for verified female passengers. Misuse of SOS, abusive conduct, or deliberate no-shows may result in account suspension.`,
+  privacy: `<strong>Vayora Link Privacy Policy:</strong> Phone numbers and full last names are masked across shared pools and driver queues. Trip share links reveal route stops and cab location only to authorized holders. Account credentials and emergency contacts are encrypted at rest in Supabase Postgres.`
+};
+
+async function loadAndRenderNotifications() {
+  const list = el('profile-notifications-list');
+  if (!list) return;
+  try {
+    const res = await api.listNotifications();
+    const items = res.notifications || [];
+    if (items.length === 0) {
+      list.innerHTML = `<p class="subtle">No alerts yet.</p>`;
+      return;
+    }
+    list.innerHTML = items
+      .slice(0, 8)
+      .map(
+        (n) => `
+      <div class="booking-item" data-testid="notification-item-${n.id}">
+        <div>
+          <strong>${n.subject}</strong>
+          <div class="subtle">${n.message}</div>
+          <div class="subtle">${n.channel.toUpperCase()} · ${n.provider}</div>
+        </div>
+      </div>`
+      )
+      .join('');
+  } catch {
+    list.innerHTML = `<p class="subtle">Alerts appear here after trips or verification.</p>`;
+  }
+}
+
 async function loadAndRenderComplaints() {
   const res = await api.listComplaints().catch(() => ({ complaints: [] }));
   const list = el('complaints-list');
@@ -1655,6 +1843,8 @@ function wireEvents() {
         vehicleCategory: el('signup-vehicle-cat').value,
         vehicleModel: el('signup-vehicle-model').value,
         licensePlate: el('signup-license-plate').value,
+        dlNumber: el('signup-dl-number')?.value || '',
+        rcNumber: el('signup-rc-number')?.value || '',
         password: el('signup-password').value
       });
       appState.needsProfileSetup = role !== 'driver';
@@ -1664,6 +1854,119 @@ function wireEvents() {
       errEl.textContent = err.message;
       errEl.classList.remove('hidden');
     }
+  });
+
+  el('forgot-pwd-open-btn')?.addEventListener('click', () => {
+    el('signin-form').classList.add('hidden');
+    el('forgot-password-panel').classList.remove('hidden');
+    el('reset-code-step').classList.add('hidden');
+    el('reset-feedback').classList.add('hidden');
+  });
+
+  el('forgot-pwd-back-btn')?.addEventListener('click', () => switchAuthTab('signin'));
+
+  el('request-reset-btn')?.addEventListener('click', async () => {
+    const fb = el('reset-feedback');
+    fb.classList.remove('hidden');
+    try {
+      const res = await api.forgotPassword(el('reset-identifier').value);
+      el('reset-code-step').classList.remove('hidden');
+      fb.textContent = res.previewResetCode
+        ? `${res.message} Code: ${res.previewResetCode}`
+        : res.message;
+    } catch (err) {
+      fb.textContent = err.message;
+    }
+  });
+
+  el('forgot-password-panel')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = el('reset-feedback');
+    fb.classList.remove('hidden');
+    try {
+      const res = await api.resetPassword({
+        identifier: el('reset-identifier').value,
+        code: el('reset-code-input').value,
+        newPassword: el('reset-new-password').value
+      });
+      fb.textContent = res.message;
+      setTimeout(() => switchAuthTab('signin'), 700);
+    } catch (err) {
+      fb.textContent = err.message;
+    }
+  });
+
+  const handleSendOtp = async (channel) => {
+    const fb = el('account-otp-feedback');
+    fb.classList.remove('hidden');
+    try {
+      const res = await api.sendOtp(channel);
+      fb.textContent = res.previewOtp
+        ? `OTP sent to ${res.recipientMasked}. Code: ${res.previewOtp}`
+        : `OTP dispatched to ${res.recipientMasked} via ${res.provider}.`;
+      loadAndRenderNotifications();
+    } catch (err) {
+      fb.textContent = err.message;
+    }
+  };
+  el('send-phone-otp-btn')?.addEventListener('click', () => handleSendOtp('phone'));
+  el('send-email-otp-btn')?.addEventListener('click', () => handleSendOtp('email'));
+
+  el('verify-account-otp-btn')?.addEventListener('click', async () => {
+    const fb = el('account-otp-feedback');
+    fb.classList.remove('hidden');
+    try {
+      appState.profile = await api.verifyOtp(el('account-otp-input').value);
+      renderProfile();
+      fb.textContent = 'Account OTP verified cleanly.';
+    } catch (err) {
+      fb.textContent = err.message;
+    }
+  });
+
+  el('change-password-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = el('change-password-feedback');
+    fb.classList.remove('hidden');
+    try {
+      const res = await api.changePassword({
+        currentPassword: el('cur-password-input').value,
+        newPassword: el('new-password-input').value
+      });
+      el('cur-password-input').value = '';
+      el('new-password-input').value = '';
+      fb.textContent = res.message;
+    } catch (err) {
+      fb.textContent = err.message;
+    }
+  });
+
+  el('driver-docs-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = el('drv-docs-feedback');
+    fb.classList.remove('hidden');
+    try {
+      await api.updateDriverDocuments({
+        dlNumber: el('drv-dl-input').value,
+        rcNumber: el('drv-rc-input').value,
+        insurancePolicy: el('drv-ins-input').value,
+        commercialPermit: el('drv-permit-input').value
+      });
+      fb.textContent = 'Documents saved and submitted for fleet review.';
+      await loadAndRenderDriver();
+    } catch (err) {
+      fb.textContent = err.message;
+    }
+  });
+
+  document.querySelectorAll('[data-policy-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.getAttribute('data-policy-tab');
+      document.querySelectorAll('[data-policy-tab]').forEach((t) => t.classList.toggle('active', t === tab));
+      if (el('legal-policy-content') && LEGAL_POLICIES[key]) {
+        el('legal-policy-content').innerHTML = LEGAL_POLICIES[key];
+      }
+    });
   });
 
   el('signout-btn').addEventListener('click', async () => {
@@ -1931,9 +2234,55 @@ function wireEvents() {
     box.textContent = `SOS Alert ${res.incident.id} escalated to Safety Ops & ${res.incident.emergencyContact}.`;
   });
 
+  el('masked-call-btn')?.addEventListener('click', () => {
+    const box = el('masked-call-box');
+    const drv = appState.activePool?.dispatch;
+    box.classList.remove('hidden');
+    box.textContent = drv
+      ? `Masked Safety Bridge ready for ${drv.driverName} (${drv.licensePlate}) via 1800-112-900. Phone numbers remain private.`
+      : 'Masked Safety Helpline 1800-112-900 ready once driver accepts.';
+  });
+
+  el('pool-chat-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = el('pool-chat-input');
+    const text = input.value.trim();
+    if (!text || !appState.activePool) return;
+    await api.postPoolMessage(appState.activePool.id, text);
+    input.value = '';
+    await loadAndRenderPoolChat(appState.activePool.id);
+  });
+
   el('pay-btn').addEventListener('click', async () => {
     const method = el('pay-method-select')?.value || appState.profile?.preferredPaymentMethod || 'upi';
-    const updated = await api.payPool(appState.activePool.id, method);
+    const order = await api.createPaymentOrder(appState.activePool.id, method);
+    if (order.provider === 'razorpay' && window.Razorpay && order.razorpayKeyId) {
+      const rzp = new window.Razorpay({
+        key: order.razorpayKeyId,
+        amount: order.amountPaise,
+        currency: 'INR',
+        name: 'Vayora Link',
+        description: `Airport Pool ${appState.activePool.id}`,
+        order_id: order.orderId,
+        handler: async (resp) => {
+          appState.activePool = await api.verifyPayment({
+            poolId: appState.activePool.id,
+            paymentMethod: method,
+            orderId: resp.razorpay_order_id,
+            paymentId: resp.razorpay_payment_id,
+            signature: resp.razorpay_signature
+          });
+          renderPaymentPage();
+        }
+      });
+      rzp.open();
+      return;
+    }
+    const updated = await api.verifyPayment({
+      poolId: appState.activePool.id,
+      paymentMethod: method,
+      orderId: order.orderId
+    });
     appState.activePool = updated;
     renderPaymentPage();
   });

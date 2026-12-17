@@ -365,6 +365,40 @@
             <button type="submit" class="btn btn-gold btn-full" data-testid="signin-submit-btn">
               Sign In &amp; Continue
             </button>
+            <button id="forgot-pwd-open-btn" type="button" class="btn-link-subtle" data-testid="forgot-pwd-open-btn">
+              Forgot Password? Reset via Code
+            </button>
+          </form>
+
+          <form id="forgot-password-panel" class="stack-fields hidden" data-testid="forgot-password-panel">
+            <h2 class="section-title">Reset Password</h2>
+            <p class="subtle">Enter your registered email or phone to receive a one-time reset code.</p>
+            <label class="field">
+              <span>Registered Email or Phone</span>
+              <input id="reset-identifier" type="text" class="input-control" placeholder="Email or phone number" data-testid="reset-identifier-input" />
+            </label>
+            <button id="request-reset-btn" type="button" class="btn btn-navy btn-full" data-testid="request-reset-btn">
+              Send Reset Code
+            </button>
+            <div id="reset-code-step" class="stack-fields hidden">
+              <div class="grid-2 stack-mobile">
+                <label class="field">
+                  <span>Reset Code</span>
+                  <input id="reset-code-input" type="text" class="input-control" placeholder="6-character code" data-testid="reset-code-input" />
+                </label>
+                <label class="field">
+                  <span>New Password</span>
+                  <input id="reset-new-password" type="password" class="input-control" placeholder="Min 4 characters" data-testid="reset-new-password-input" />
+                </label>
+              </div>
+              <button id="confirm-reset-btn" type="submit" class="btn btn-gold btn-full" data-testid="confirm-reset-btn">
+                Update Password &amp; Return to Sign In
+              </button>
+            </div>
+            <div id="reset-feedback" class="feedback-msg hidden" data-testid="reset-feedback"></div>
+            <button id="forgot-pwd-back-btn" type="button" class="btn btn-ghost btn-full" data-testid="forgot-pwd-back-btn">
+              Back to Sign In
+            </button>
           </form>
 
           <form id="signup-form" class="stack-fields hidden" data-testid="signup-form">
@@ -426,6 +460,16 @@
                 <label class="field">
                   <span>License Plate</span>
                   <input id="signup-license-plate" type="text" class="input-control" placeholder="Plate number" data-testid="signup-license-plate-input" />
+                </label>
+              </div>
+              <div class="grid-2 stack-mobile">
+                <label class="field">
+                  <span>Driving License (Optional)</span>
+                  <input id="signup-dl-number" type="text" class="input-control" placeholder="DL number" data-testid="signup-dl-input" />
+                </label>
+                <label class="field">
+                  <span>Commercial RC (Optional)</span>
+                  <input id="signup-rc-number" type="text" class="input-control" placeholder="RC number" data-testid="signup-rc-input" />
                 </label>
               </div>
             </div>
@@ -615,6 +659,43 @@
               </div>
             </div>
           </form>
+
+          <div class="card" data-testid="profile-security-card">
+            <h2 class="section-title">OTP Verification &amp; Password Security</h2>
+            <p class="subtle">Verify your phone or email via one-time passcode and keep your credentials secure.</p>
+            <div class="stack-fields">
+              <div class="driver-actions-row">
+                <button id="send-phone-otp-btn" type="button" class="btn btn-navy-outline sm" data-testid="send-phone-otp-btn">Send Phone OTP</button>
+                <button id="send-email-otp-btn" type="button" class="btn btn-navy-outline sm" data-testid="send-email-otp-btn">Send Email OTP</button>
+              </div>
+              <div class="saved-place-add" style="margin-top:0;">
+                <input id="account-otp-input" type="text" class="input-control" placeholder="Enter 6-digit OTP" data-testid="account-otp-input" />
+                <button id="verify-account-otp-btn" type="button" class="btn btn-navy-sm" data-testid="verify-account-otp-btn">Verify</button>
+              </div>
+              <div id="account-otp-feedback" class="feedback-msg hidden" data-testid="account-otp-feedback"></div>
+
+              <form id="change-password-form" class="stack-fields" style="border-top:1px solid var(--border); padding-top:12px;">
+                <div class="grid-2 stack-mobile">
+                  <label class="field">
+                    <span>Current Password</span>
+                    <input id="cur-password-input" type="password" class="input-control" placeholder="Current password" data-testid="cur-password-input" />
+                  </label>
+                  <label class="field">
+                    <span>New Password</span>
+                    <input id="new-password-input" type="password" class="input-control" placeholder="New password" data-testid="new-password-input" />
+                  </label>
+                </div>
+                <button type="submit" class="btn btn-ghost btn-full" data-testid="change-password-btn">Update Password</button>
+                <div id="change-password-feedback" class="feedback-msg hidden" data-testid="change-password-feedback"></div>
+              </form>
+            </div>
+          </div>
+
+          <div class="card" data-testid="profile-notifications-card">
+            <h2 class="section-title">Safety &amp; Trip Notifications</h2>
+            <p class="subtle">Live alerts for pickup bay arrivals, flight updates, OTP codes, and SOS escalations.</p>
+            <div id="profile-notifications-list" class="bookings-list" style="margin-top:10px;" data-testid="profile-notifications-list"></div>
+          </div>
         </div>
       </section>
 
@@ -696,6 +777,20 @@
               </button>
             </form>
             <div id="complaints-list" class="bookings-list" style="margin-top: 12px;" data-testid="complaints-list"></div>
+          </div>
+
+          <div class="card" data-testid="legal-policies-card">
+            <h2 class="section-title">Legal, Privacy &amp; Service SLAs</h2>
+            <p class="subtle">Transparent terms governing airport pickups, refunds, wait windows, and rider data.</p>
+            <div class="policy-tabs" style="margin-top:10px;">
+              <button type="button" class="auth-tab active" data-policy-tab="sla" data-testid="policy-tab-sla">Refund SLA</button>
+              <button type="button" class="auth-tab" data-policy-tab="terms" data-testid="policy-tab-terms">Terms</button>
+              <button type="button" class="auth-tab" data-policy-tab="privacy" data-testid="policy-tab-privacy">Privacy</button>
+            </div>
+            <div id="legal-policy-content" class="meetup-unlocked-box" style="margin-top:10px; font-size:0.82rem; line-height:1.5;" data-testid="legal-policy-content">
+              <strong>Cancellation &amp; Refund SLA:</strong> Full refund (0 fee) on cancellations before cab dispatch. Post-dispatch cancellations incur up to ₹99 convenience fee, with remaining balance refunded to original payment method within 3–5 business days.<br /><br />
+              <strong>Airport Pickup Wait SLA:</strong> Live flight sync shifts your cab ready window automatically if delayed. Assigned drivers wait up to 30 minutes free past deplaning + baggage buffer.
+            </div>
           </div>
         </div>
       </section>
@@ -1037,12 +1132,28 @@
             <div id="pool-stops-list" class="stops-list" data-testid="pool-stops-list"></div>
           </div>
 
+          <section class="card" data-testid="pool-chat-card">
+            <div class="card-header-tight">
+              <h2 class="section-title">Pool Coordination Chat</h2>
+              <span class="meta-pill">Numbers masked</span>
+            </div>
+            <div id="pool-chat-messages" class="chat-thread" data-testid="pool-chat-messages"></div>
+            <form id="pool-chat-form" class="saved-place-add">
+              <input id="pool-chat-input" type="text" class="input-control" placeholder="Message driver or co-riders (phones auto-masked)..." data-testid="pool-chat-input" />
+              <button id="pool-chat-send-btn" type="submit" class="btn btn-navy-sm" data-testid="pool-chat-send-btn">Send</button>
+            </form>
+          </section>
+
           <section class="card" data-testid="safety-card">
             <h2 class="section-title">Safety &amp; Emergency</h2>
             <div class="safety-actions-row">
               <button id="share-trip-btn" type="button" class="btn btn-ghost" data-testid="share-trip-btn">Share Trip</button>
               <button id="sos-btn" type="button" class="btn btn-sos" data-testid="sos-btn">Emergency SOS</button>
             </div>
+            <button id="masked-call-btn" type="button" class="btn btn-navy-outline btn-full" style="margin-top:8px;" data-testid="masked-call-btn">
+              Masked Safety Call Bridge (1800-112-900)
+            </button>
+            <div id="masked-call-box" class="share-link-box hidden" data-testid="masked-call-box"></div>
             <div id="share-link-box" class="share-link-box hidden" data-testid="share-link-box"></div>
             <div id="sos-alert-box" class="alert-error hidden" style="margin-top: 10px;" data-testid="sos-alert-box"></div>
           </section>
@@ -1102,6 +1213,10 @@
             </button>
 
             <div id="receipt-box" class="receipt-box hidden" style="margin-top: 12px;" data-testid="receipt-box"></div>
+
+            <div class="subtle" style="margin-top:10px; font-size:0.74rem;" data-testid="payment-sla-note">
+              Includes 5% GST &amp; platform protection fee. Free refund prior to cab dispatch; max ₹99 fee post-dispatch per Vayora Link Cancellation SLA.
+            </div>
           </section>
 
           <div class="page2-actions">
@@ -1128,6 +1243,8 @@
 
           <div id="admin-metrics-grid" class="admin-metrics-grid" data-testid="admin-metrics-grid"></div>
 
+          <div id="admin-integrations-strip" class="card" style="padding:12px;" data-testid="admin-integrations-strip"></div>
+
           <div class="admin-tabs">
             <button type="button" class="admin-tab active" data-admin-tab="pools" data-testid="admin-tab-pools">Pools</button>
             <button type="button" class="admin-tab" data-admin-tab="flights" data-testid="admin-tab-flights">Flights</button>
@@ -1151,6 +1268,37 @@
               <h1 id="driver-portal-heading" class="page-title light">Pickup Queue</h1>
             </div>
             <button id="driver-refresh-btn" type="button" class="btn-hero-ghost sm" data-testid="driver-refresh-btn">Refresh</button>
+          </div>
+
+          <div class="card" data-testid="driver-docs-card">
+            <div class="card-header-tight">
+              <h2 class="section-title">Driver KYC &amp; Compliance Documents</h2>
+              <span id="driver-approval-pill" class="status-pill pending" data-testid="driver-approval-pill">PENDING</span>
+            </div>
+            <form id="driver-docs-form" class="stack-fields">
+              <div class="grid-2 stack-mobile">
+                <label class="field">
+                  <span>Driving License (DL)</span>
+                  <input id="drv-dl-input" type="text" class="input-control" placeholder="DL number" data-testid="drv-dl-input" />
+                </label>
+                <label class="field">
+                  <span>Vehicle RC Number</span>
+                  <input id="drv-rc-input" type="text" class="input-control" placeholder="RC number" data-testid="drv-rc-input" />
+                </label>
+              </div>
+              <div class="grid-2 stack-mobile">
+                <label class="field">
+                  <span>Commercial Insurance</span>
+                  <input id="drv-ins-input" type="text" class="input-control" placeholder="Policy number" data-testid="drv-ins-input" />
+                </label>
+                <label class="field">
+                  <span>Airport Commercial Permit</span>
+                  <input id="drv-permit-input" type="text" class="input-control" placeholder="Permit number" data-testid="drv-permit-input" />
+                </label>
+              </div>
+              <button type="submit" class="btn btn-navy btn-full" data-testid="drv-docs-submit-btn">Save &amp; Submit Documents</button>
+              <div id="drv-docs-feedback" class="feedback-msg hidden" data-testid="drv-docs-feedback"></div>
+            </form>
           </div>
 
           <div id="driver-queue-list" class="driver-queue-list" data-testid="driver-queue-list"></div>

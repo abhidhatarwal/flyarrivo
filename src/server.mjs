@@ -19,17 +19,23 @@ import {
 } from './data/store.mjs';
 import {
   buildAuthCookies,
+  changeUserPassword,
   clearAuthCookies,
+  completePasswordReset,
   getProfileForRequest,
+  requestPasswordReset,
   resolveSessionUser,
+  sendVerificationOtp,
   signInUser,
   signOutUser,
   signUpUser,
-  updateProfile
+  updateDriverDocuments,
+  updateProfile,
+  verifyVerificationOtp
 } from './services/profileService.mjs';
 import {
   buildQuote,
-  cancelBooking,
+  cancelBookingWithRefund,
   createBooking,
   listBookings,
   lookupFlightOrPnr
@@ -41,7 +47,9 @@ import {
   advanceTripProgress,
   createTripShare,
   dispatchPoolCab,
+  listPoolMessages,
   payPoolShare,
+  postPoolMessage,
   triggerSosAlert,
   verifyBoardingOtp
 } from './services/dispatchService.mjs';
@@ -50,6 +58,7 @@ import {
   adminBackfillPool,
   adminDispatchPool,
   adminResolveSos,
+  adminReviewDriver,
   adminToggleUserKyc,
   adminUpdateFlightDelay,
   getAdminOverview
@@ -59,8 +68,18 @@ import {
   driverArriveAtBay,
   driverDropNextStop,
   driverVerifyBoard,
-  getDriverQueue
+  getDriverQueue,
+  updateDriverLocation
 } from './services/driverService.mjs';
+import {
+  createPoolPaymentOrder,
+  getPaymentGatewayConfig,
+  verifyAndCapturePayment
+} from './services/paymentService.mjs';
+import {
+  getNotificationProviderStatus,
+  listNotificationsForUser
+} from './services/notificationsService.mjs';
 import {
   createHotelConciergeTransfer,
   getAirlineTransferOffer,
@@ -184,13 +203,17 @@ function renderPublicTripTrackPage(pool) {
   const driver = pool.dispatch?.driverName || 'Assigned Driver';
   const vehicle = pool.dispatch ? `${pool.dispatch.vehicleModel} · ${pool.dispatch.licensePlate}` : 'Dispatching';
   const stage = pool.trip?.stage || pool.status || 'SCHEDULED';
+  const loc = pool.dispatch?.driverLocation;
+  const locHtml = loc
+    ? `<div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:#e7eef9;color:#071636;font-size:13px;"><strong>Live Cab GPS:</strong> ${escapeHtml(loc.lat)}, ${escapeHtml(loc.lng)} · ${escapeHtml(loc.speedKmph || 30)} km/h <br/><a href="https://maps.google.com/?q=${escapeHtml(loc.lat)},${escapeHtml(loc.lng)}" target="_blank" rel="noopener" style="color:#0b214d;font-weight:700;">Open Live Pin in Maps →</a></div>`
+    : `<div style="margin:12px 0;padding:10px 12px;border-radius:10px;background:#f0eadb;color:#4d5a73;font-size:13px;">Live cab GPS awaiting driver update · Page auto-refreshes every 15s.</div>`;
   const stopsHtml = (pool.stops || [])
     .map(
       (s, i) =>
-        `<li style="margin:6px 0;"><strong>Stop ${i + 1}:</strong> ${escapeHtml(s.dropAreaLabel || 'Drop Point')} · ${escapeHtml(s.passengerMasked || 'Traveler')}</li>`
+        `<li style="margin:6px 0;"><strong>Stop ${i + 1}:</strong> ${escapeHtml(s.dropAreaLabel || 'Drop Point')} · ${escapeHtml(s.displayName || 'Traveler')}</li>`
     )
     .join('');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Live Trip ${escapeHtml(pool.id)} · Vayora Link</title></head><body style="margin:0;font-family:-apple-system,sans-serif;background:#071636;color:#faf6ec;min-height:100vh;padding:24px 16px;"><div style="max-width:460px;margin:0 auto;background:#fffdf9;color:#0c172e;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);"><div style="font-size:12px;font-weight:800;letter-spacing:0.08em;color:#0b214d;">VAYORA LINK LIVE TRIP</div><h1 style="margin:6px 0 4px;font-size:20px;">${escapeHtml(pool.airportCode)} ${escapeHtml(pool.terminal || '')} · ${escapeHtml(stage)}</h1><p style="margin:0 0 14px;color:#4d5a73;font-size:14px;">Pool ${escapeHtml(pool.id)} · Driver: <strong>${escapeHtml(driver)}</strong> (${escapeHtml(vehicle)})</p><div style="background:#faf6ec;border:1px solid #dcd5c3;border-radius:12px;padding:12px;"><div style="font-weight:700;margin-bottom:6px;">Scheduled Stops</div><ol style="margin:0;padding-left:18px;font-size:14px;">${stopsHtml}</ol></div><p style="margin:14px 0 0;font-size:13px;color:#4d5a73;">24/7 Safety Desk: +91 11 4000 9112</p></div></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta http-equiv="refresh" content="15"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>Live Trip ${escapeHtml(pool.id)} · Vayora Link</title></head><body style="margin:0;font-family:-apple-system,sans-serif;background:#071636;color:#faf6ec;min-height:100vh;padding:24px 16px;"><div style="max-width:460px;margin:0 auto;background:#fffdf9;color:#0c172e;border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);"><div style="font-size:12px;font-weight:800;letter-spacing:0.08em;color:#0b214d;">VAYORA LINK LIVE TRIP</div><h1 style="margin:6px 0 4px;font-size:20px;">${escapeHtml(pool.airportCode)} ${escapeHtml(pool.terminal || '')} · ${escapeHtml(stage)}</h1><p style="margin:0 0 14px;color:#4d5a73;font-size:14px;">Pool ${escapeHtml(pool.id)} · Driver: <strong>${escapeHtml(driver)}</strong> (${escapeHtml(vehicle)})</p>${locHtml}<div style="background:#faf6ec;border:1px solid #dcd5c3;border-radius:12px;padding:12px;"><div style="font-weight:700;margin-bottom:6px;">Scheduled Stops</div><ol style="margin:0;padding-left:18px;font-size:14px;">${stopsHtml}</ol></div><p style="margin:14px 0 0;font-size:13px;color:#4d5a73;">24/7 Safety Desk: +91 11 4000 9112 · Passenger Helpline: 1800-112-900</p></div></body></html>`;
 }
 
 export async function handleAppRequest(req, res) {
@@ -225,9 +248,17 @@ export async function handleAppRequest(req, res) {
     }
 
       if (pathname === '/api/config' && req.method === 'GET') {
+        const gw = getPaymentGatewayConfig();
         sendJson(res, 200, {
           googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || null,
-          mapMode: process.env.GOOGLE_MAPS_API_KEY ? 'google' : 'leaflet-google-tiles'
+          mapMode: process.env.GOOGLE_MAPS_API_KEY ? 'google' : 'leaflet-google-tiles',
+          paymentGateway: {
+            provider: gw.provider,
+            configured: gw.configured,
+            razorpayKeyId: gw.razorpayKeyId
+          },
+          notifications: getNotificationProviderStatus(),
+          aviationStackConfigured: Boolean(process.env.AVIATIONSTACK_API_KEY)
         });
         return;
       }
@@ -275,6 +306,79 @@ export async function handleAppRequest(req, res) {
         sendJson(res, result.status, result.data, {
           'Set-Cookie': clearAuthCookies({ isSecure: secureCookie })
         });
+        return;
+      }
+
+      if (pathname === '/api/auth/send-otp' && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const body = await readJsonBody(req);
+        const result = await sendVerificationOtp(user.id, body.channel || 'phone');
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/auth/verify-otp' && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const body = await readJsonBody(req);
+        const result = verifyVerificationOtp(user.id, body.code);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data, {
+          'Set-Cookie': buildAuthCookies(result.fullUser, crypto.randomBytes(24).toString('hex'), { isSecure: secureCookie })
+        });
+        return;
+      }
+
+      if (pathname === '/api/auth/forgot-password' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = await requestPasswordReset(body.identifier);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/auth/reset-password' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        const result = completePasswordReset(body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/auth/change-password' && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const body = await readJsonBody(req);
+        const result = changeUserPassword(user.id, body.currentPassword, body.newPassword);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/notifications' && req.method === 'GET') {
+        const { user } = resolveSessionUser(req);
+        if (!user) {
+          sendJson(res, 200, { notifications: [] });
+          return;
+        }
+        sendJson(res, 200, { notifications: listNotificationsForUser(user.id) });
         return;
       }
 
@@ -385,7 +489,7 @@ export async function handleAppRequest(req, res) {
         const user = requireUser(req, res);
         if (!user) return;
         const id = decodeURIComponent(pathname.replace('/api/bookings/', ''));
-        const result = cancelBooking(id, user.id, user.role === 'admin');
+        const result = await cancelBookingWithRefund(id, user.id, user.role === 'admin');
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
@@ -420,6 +524,58 @@ export async function handleAppRequest(req, res) {
         return;
       }
 
+      if (pathname === '/api/payments/create-order' && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const body = await readJsonBody(req);
+        const result = await createPoolPaymentOrder(body.poolId, body.paymentMethod, user);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      if (pathname === '/api/payments/verify' && req.method === 'POST') {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const body = await readJsonBody(req);
+        const result = await verifyAndCapturePayment(body.poolId, body, user);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      const poolChatMatch = /^\/api\/pools\/([^/]+)\/messages$/.exec(pathname);
+      if (poolChatMatch) {
+        const user = requireUser(req, res);
+        if (!user) return;
+        const poolId = decodeURIComponent(poolChatMatch[1]);
+        if (req.method === 'GET') {
+          const result = listPoolMessages(poolId, user);
+          if (result.error) {
+            sendJson(res, result.status, { error: result.error });
+            return;
+          }
+          sendJson(res, result.status, result.data);
+          return;
+        }
+        if (req.method === 'POST') {
+          const body = await readJsonBody(req);
+          const result = postPoolMessage(poolId, body.message, user);
+          if (result.error) {
+            sendJson(res, result.status, { error: result.error });
+            return;
+          }
+          sendJson(res, result.status, result.data);
+          return;
+        }
+      }
+
       const poolActionMatch = /^\/api\/pools\/([^/]+)\/(dispatch|verify-otp|advance-trip|share|sos|pay)$/.exec(pathname);
       if (poolActionMatch && req.method === 'POST') {
         const user = requireUser(req, res);
@@ -438,9 +594,9 @@ export async function handleAppRequest(req, res) {
         } else if (action === 'share') {
           result = createTripShare(poolId, user.id);
         } else if (action === 'sos') {
-          result = triggerSosAlert(poolId, body.note, user);
+          result = await triggerSosAlert(poolId, body.note, user);
         } else if (action === 'pay') {
-          result = payPoolShare(poolId, body.paymentMethod, user);
+          result = await payPoolShare(poolId, body.paymentMethod, user);
         }
 
         if (result.error) {
@@ -465,6 +621,20 @@ export async function handleAppRequest(req, res) {
         if (!admin) return;
         const body = await readJsonBody(req);
         const result = adminToggleUserKyc(decodeURIComponent(adminKycMatch[1]), body.kycVerified);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      const adminDrvReviewMatch = /^\/api\/admin\/users\/([^/]+)\/driver-review$/.exec(pathname);
+      if (adminDrvReviewMatch && req.method === 'POST') {
+        const admin = requireAdmin(req, res);
+        if (!admin) return;
+        const body = await readJsonBody(req);
+        const result = adminReviewDriver(decodeURIComponent(adminDrvReviewMatch[1]), body.status, body.note);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
@@ -529,7 +699,7 @@ export async function handleAppRequest(req, res) {
       if (adminBookDelMatch && req.method === 'DELETE') {
         const admin = requireAdmin(req, res);
         if (!admin) return;
-        const result = cancelBooking(decodeURIComponent(adminBookDelMatch[1]), null, true);
+        const result = await cancelBookingWithRefund(decodeURIComponent(adminBookDelMatch[1]), null, true);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;
@@ -559,7 +729,20 @@ export async function handleAppRequest(req, res) {
         return;
       }
 
-      const driverActionMatch = /^\/api\/driver\/pools\/([^/]+)\/(accept|arrive-bay|board|drop-next)$/.exec(pathname);
+      if (pathname === '/api/driver/documents' && req.method === 'PUT') {
+        const driver = requireDriver(req, res);
+        if (!driver) return;
+        const body = await readJsonBody(req);
+        const result = updateDriverDocuments(driver.id, body);
+        if (result.error) {
+          sendJson(res, result.status, { error: result.error });
+          return;
+        }
+        sendJson(res, result.status, result.data);
+        return;
+      }
+
+      const driverActionMatch = /^\/api\/driver\/pools\/([^/]+)\/(accept|arrive-bay|board|drop-next|location)$/.exec(pathname);
       if (driverActionMatch && req.method === 'POST') {
         const driver = requireDriver(req, res);
         if (!driver) return;
@@ -568,9 +751,10 @@ export async function handleAppRequest(req, res) {
         const body = await readJsonBody(req);
         let result;
         if (action === 'accept') result = driverAcceptPool(poolId, driver);
-        else if (action === 'arrive-bay') result = driverArriveAtBay(poolId);
+        else if (action === 'arrive-bay') result = await driverArriveAtBay(poolId);
         else if (action === 'board') result = driverVerifyBoard(poolId, body.otp);
         else if (action === 'drop-next') result = driverDropNextStop(poolId);
+        else if (action === 'location') result = updateDriverLocation(poolId, body, driver);
         if (result.error) {
           sendJson(res, result.status, { error: result.error });
           return;

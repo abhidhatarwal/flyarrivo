@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { hashPassword, readStore, verifyPassword, writeStore } from '../data/store.mjs';
+import { dispatchMultiChannelAlert } from './notificationsService.mjs';
 
 const ALLOWED_GENDERS = new Set(['female', 'male', 'non_binary', 'prefer_not_to_say']);
 const ALLOWED_CABS = new Set(['economy', 'sedan', 'suv', 'luxury']);
@@ -198,6 +199,13 @@ export function signUpUser(payload = {}) {
     return { error: 'Driver Partners must provide both vehicle model and license plate.', status: 400 };
   }
 
+  const requireOtp = process.env.REQUIRE_OTP_VERIFICATION === '1';
+  const dlNumber = String(payload.dlNumber || '').trim().toUpperCase();
+  const rcNumber = String(payload.rcNumber || '').trim().toUpperCase();
+  const insurancePolicy = String(payload.insurancePolicy || '').trim().toUpperCase();
+  const commercialPermit = String(payload.commercialPermit || '').trim().toUpperCase();
+  const hasDriverDocs = Boolean(dlNumber && rcNumber);
+
   const now = new Date().toISOString();
   const newUser = {
     id: `usr-${crypto.randomBytes(4).toString('hex')}`,
@@ -211,7 +219,20 @@ export function signUpUser(payload = {}) {
           licensePlate,
           femaleDriver: gender === 'female',
           rating: 5.0,
-          tripsCompleted: 0
+          tripsCompleted: 0,
+          verificationStatus:
+            process.env.REQUIRE_DRIVER_APPROVAL === '1'
+              ? 'PENDING_APPROVAL'
+              : hasDriverDocs
+                ? 'APPROVED'
+                : 'PENDING_REVIEW',
+          driverDocuments: {
+            dlNumber,
+            rcNumber,
+            insurancePolicy,
+            commercialPermit,
+            submittedAt: hasDriverDocs ? now : null
+          }
         }
       : {}),
     fullName,
@@ -220,8 +241,16 @@ export function signUpUser(payload = {}) {
     passwordHash: hashPassword(password),
     gender,
     profileCompleted: role === 'driver' ? true : false,
-    kycVerified: true,
-    kycMethod: role === 'driver' ? 'Commercial DL + RC Registered' : 'Phone + Email Verified',
+    phoneVerified: !requireOtp,
+    emailVerified: !requireOtp,
+    kycVerified: !requireOtp,
+    kycMethod: requireOtp
+      ? 'OTP Verification Required'
+      : role === 'driver'
+        ? hasDriverDocs
+          ? 'Commercial DL + RC Verified'
+          : 'Commercial DL + RC Registered'
+        : 'Phone + Email Verified',
     womenOnlyPreferred: gender === 'female',
     emergencyContactName: '',
     emergencyContactPhone: '',
@@ -366,4 +395,213 @@ export function updateProfile(userId, payload = {}) {
   store.users[idx] = updated;
   writeStore(store);
   return { fullUser: updated, data: { ...sanitizeUser(updated), signedIn: true }, status: 200 };
+}
+
+export async function sendVerificationOtp(userId, channel = 'phone') {
+  const store = readStore();
+  const user = store.users.find((u) => u.id === userId);
+  if (!user) return { error: 'User not found.', status: 404 };
+
+  const targetChannel = channel === 'email' ? 'email' : 'phone';
+  const recipient = targetChannel === 'email' ? user.email : user.phone;
+  if (!recipient) return { error: `No ${targetChannel} on file.`, status: 400 };
+
+  const code = String(crypto.randomInt(100000, 999999));
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  store.otpChallenges = store.otpChallenges || {};
+  store.otpChallenges[user.id] = {
+    channel: targetChannel,
+    codeHash: hashPassword(code, 'otpchallenge'),
+    expiresAt,
+    attempts: 0
+  };
+  writeStore(store);
+
+  const dispatches = await dispatchMultiChannelAlert({
+    userId: user.id,
+    phone: targetChannel === 'phone' ? recipient : '',
+    email: targetChannel === 'email' ? recipient : '',
+    subject: 'Vayora Link Verification OTP',
+    message: `Your Vayora Link verification code is ${code}. Valid for 10 minutes.`
+  });
+  const deliveredExternally = dispatches.some((d) => d.provider !== 'internal-log' && d.delivered);
+
+  return {
+    status: 200,
+    data: {
+      sent: true,
+      channel: targetChannel,
+      recipientMasked: targetChannel === 'email'
+        ? recipient.replace(/(^.).*(@.*$)/, '$1***$2')
+        : recipient.replace(/(\d{2})\d+(\d{3})/, '$1***$2'),
+      expiresAt,
+      provider: dispatches[0]?.provider || 'internal-log',
+      // Expose preview code only when external SMS/Email provider is not yet connected
+      ...(!deliveredExternally ? { previewOtp: code } : {})
+    }
+  };
+}
+
+export function verifyVerificationOtp(userId, codeInput) {
+  const store = readStore();
+  const idx = store.users.findIndex((u) => u.id === userId);
+  if (idx === -1) return { error: 'User not found.', status: 404 };
+
+  const challenge = (store.otpChallenges || {})[userId];
+  if (!challenge) return { error: 'No active OTP challenge. Please request a new code.', status: 400 };
+  if (new Date(challenge.expiresAt).getTime() < Date.now()) {
+    return { error: 'OTP expired. Please request a new code.', status: 400 };
+  }
+  if (challenge.attempts >= 5) {
+    return { error: 'Too many invalid attempts. Request a fresh OTP.', status: 429 };
+  }
+
+  const ok = verifyPassword(String(codeInput || '').trim(), challenge.codeHash);
+  if (!ok) {
+    challenge.attempts += 1;
+    writeStore(store);
+    return { error: 'Invalid OTP code.', status: 400 };
+  }
+
+  const user = store.users[idx];
+  if (challenge.channel === 'email') user.emailVerified = true;
+  else user.phoneVerified = true;
+  user.kycVerified = true;
+  user.kycMethod = challenge.channel === 'email' ? 'Email OTP + Profile Verified' : 'Phone OTP + Profile Verified';
+  user.updatedAt = new Date().toISOString();
+  delete store.otpChallenges[userId];
+  writeStore(store);
+
+  return { status: 200, fullUser: user, data: { ...sanitizeUser(user), signedIn: true } };
+}
+
+export async function requestPasswordReset(identifier) {
+  const ident = String(identifier || '').trim().toLowerCase();
+  if (!ident) return { error: 'Enter your registered email or phone number.', status: 400 };
+
+  const store = readStore();
+  const user = store.users.find(
+    (u) =>
+      String(u.email || '').toLowerCase() === ident ||
+      String(u.phone || '').replace(/\s+/g, '').toLowerCase() === ident.replace(/\s+/g, '')
+  );
+
+  // Generic success shape even if not found, unless demo/test preview needed
+  if (!user) {
+    return {
+      status: 200,
+      data: {
+        sent: true,
+        message: 'If an account matches that email or phone, reset instructions were issued.'
+      }
+    };
+  }
+
+  const resetCode = crypto.randomBytes(3).toString('hex').toUpperCase();
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  store.passwordResets = store.passwordResets || {};
+  store.passwordResets[user.id] = {
+    codeHash: hashPassword(resetCode, 'pwdreset'),
+    expiresAt
+  };
+  writeStore(store);
+
+  const dispatches = await dispatchMultiChannelAlert({
+    userId: user.id,
+    phone: user.phone,
+    email: user.email,
+    subject: 'Vayora Link Password Reset Code',
+    message: `Use reset code ${resetCode} to set a new Vayora Link password. Expires in 15 minutes.`
+  });
+  const deliveredExternally = dispatches.some((d) => d.provider !== 'internal-log' && d.delivered);
+
+  return {
+    status: 200,
+    data: {
+      sent: true,
+      expiresAt,
+      message: 'Password reset code dispatched.',
+      ...(!deliveredExternally ? { previewResetCode: resetCode } : {})
+    }
+  };
+}
+
+export function completePasswordReset({ identifier, code, newPassword }) {
+  const ident = String(identifier || '').trim().toLowerCase();
+  const nextPwd = String(newPassword || '');
+  if (!ident || !code || nextPwd.length < 4) {
+    return { error: 'Identifier, reset code, and new password (min 4 chars) are required.', status: 400 };
+  }
+
+  const store = readStore();
+  const idx = store.users.findIndex(
+    (u) =>
+      String(u.email || '').toLowerCase() === ident ||
+      String(u.phone || '').replace(/\s+/g, '').toLowerCase() === ident.replace(/\s+/g, '')
+  );
+  if (idx === -1) return { error: 'Invalid reset request.', status: 400 };
+
+  const user = store.users[idx];
+  const entry = (store.passwordResets || {})[user.id];
+  if (!entry || new Date(entry.expiresAt).getTime() < Date.now()) {
+    return { error: 'Reset code missing or expired.', status: 400 };
+  }
+  if (!verifyPassword(String(code).trim().toUpperCase(), entry.codeHash)) {
+    return { error: 'Invalid reset code.', status: 400 };
+  }
+
+  user.passwordHash = hashPassword(nextPwd);
+  user.updatedAt = new Date().toISOString();
+  delete store.passwordResets[user.id];
+  writeStore(store);
+
+  return { status: 200, data: { reset: true, message: 'Password updated. You may now sign in.' } };
+}
+
+export function changeUserPassword(userId, currentPassword, newPassword) {
+  if (!newPassword || String(newPassword).length < 4) {
+    return { error: 'New password must be at least 4 characters.', status: 400 };
+  }
+  const store = readStore();
+  const idx = store.users.findIndex((u) => u.id === userId);
+  if (idx === -1) return { error: 'User not found.', status: 404 };
+  const user = store.users[idx];
+  if (!verifyPassword(String(currentPassword || ''), user.passwordHash)) {
+    return { error: 'Current password is incorrect.', status: 400 };
+  }
+  user.passwordHash = hashPassword(String(newPassword));
+  user.updatedAt = new Date().toISOString();
+  writeStore(store);
+  return { status: 200, data: { changed: true, message: 'Password changed successfully.' } };
+}
+
+export function updateDriverDocuments(userId, docs = {}) {
+  const store = readStore();
+  const idx = store.users.findIndex((u) => u.id === userId);
+  if (idx === -1) return { error: 'User not found.', status: 404 };
+  const user = store.users[idx];
+  if (user.role !== 'driver') return { error: 'Driver account required.', status: 403 };
+
+  const dlNumber = String(docs.dlNumber || '').trim().toUpperCase();
+  const rcNumber = String(docs.rcNumber || '').trim().toUpperCase();
+  const insurancePolicy = String(docs.insurancePolicy || '').trim().toUpperCase();
+  const commercialPermit = String(docs.commercialPermit || '').trim().toUpperCase();
+
+  if (!dlNumber || !rcNumber) {
+    return { error: 'Driving License (DL) and Registration Certificate (RC) numbers are required.', status: 400 };
+  }
+
+  user.driverDocuments = {
+    dlNumber,
+    rcNumber,
+    insurancePolicy,
+    commercialPermit,
+    submittedAt: new Date().toISOString()
+  };
+  if (user.verificationStatus !== 'APPROVED') {
+    user.verificationStatus = 'PENDING_APPROVAL';
+  }
+  user.updatedAt = new Date().toISOString();
+  writeStore(store);
+  return { status: 200, fullUser: user, data: { ...sanitizeUser(user), signedIn: true } };
 }

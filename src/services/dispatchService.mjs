@@ -1,5 +1,7 @@
 import crypto from 'node:crypto';
 import { readStore, writeStore } from '../data/store.mjs';
+import { dispatchMultiChannelAlert } from './notificationsService.mjs';
+import { verifyAndCapturePayment } from './paymentService.mjs';
 
 function buildDriverObject(user) {
   if (!user) return null;
@@ -234,7 +236,7 @@ export function createTripShare(poolId, userId = null) {
   return { status: 200, data: { pool, shareUrl: pool.trip.shareUrl } };
 }
 
-export function triggerSosAlert(poolId, note = '', user = null) {
+export async function triggerSosAlert(poolId, note = '', user = null) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
@@ -248,15 +250,27 @@ export function triggerSosAlert(poolId, note = '', user = null) {
   }
 
   const profile = user || store.users.find((u) => u.id === pool.userId) || store.users[0];
+  const baseUrl = String(process.env.PUBLIC_BASE_URL || 'https://www.vayoralink.live').replace(/\/+$/, '');
+  if (!pool.trip) pool.trip = {};
+  if (!pool.trip.shareToken) {
+    pool.trip.shareToken = crypto.randomBytes(4).toString('hex').toUpperCase();
+    pool.trip.shareUrl = `${baseUrl}/track/${pool.trip.shareToken}`;
+  }
+
+  const emergencyPhone = profile?.emergencyContactPhone || '';
+  const emergencyName = profile?.emergencyContactName || '';
+  const emergencyLabel = emergencyName ? `${emergencyName} (${emergencyPhone})` : 'Not specified';
+
   const incident = {
     id: `SOS-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
     poolId: pool.id,
     userId: profile?.id || null,
     passengerName: profile?.fullName || 'Passenger',
-    emergencyContact: profile?.emergencyContactName
-      ? `${profile.emergencyContactName} (${profile.emergencyContactPhone})`
-      : 'Not specified',
+    emergencyContact: emergencyLabel,
     airportCode: pool.airportCode,
+    driverName: pool.dispatch?.driverName || 'Assigned Driver',
+    licensePlate: pool.dispatch?.licensePlate || 'Pending',
+    shareUrl: pool.trip.shareUrl,
     note: String(note || 'Emergency SOS triggered from live trip console.').trim(),
     status: 'ACTIVE',
     createdAt: new Date().toISOString()
@@ -273,51 +287,91 @@ export function triggerSosAlert(poolId, note = '', user = null) {
   pool.updatedAt = new Date().toISOString();
   writeStore(store);
 
-  return { status: 201, data: { incident, pool } };
+  const alertMessage = `VAYORA LINK EMERGENCY SOS (${incident.id}): ${incident.passengerName} triggered SOS for ${pool.id} (${incident.driverName} · ${incident.licensePlate}). Live link: ${pool.trip.shareUrl}`;
+  const notificationsSent = await dispatchMultiChannelAlert({
+    userId: profile?.id || null,
+    phone: emergencyPhone,
+    email: 'care@vayoralink.live',
+    subject: `URGENT SOS ${incident.id} · Pool ${pool.id}`,
+    message: alertMessage
+  });
+
+  // Refresh latest store reference after dispatchMultiChannelAlert wrote notification logs
+  const afterStore = readStore();
+  const savedInc = afterStore.sosIncidents.find((s) => s.id === incident.id);
+  if (savedInc) {
+    savedInc.notificationsSent = notificationsSent.map((n) => ({
+      id: n.id,
+      channel: n.channel,
+      recipient: n.recipient,
+      provider: n.provider,
+      delivered: n.delivered
+    }));
+    writeStore(afterStore);
+  }
+
+  return { status: 201, data: { incident: savedInc || incident, pool, notificationsSent } };
 }
 
-export function payPoolShare(poolId, paymentMethod = 'upi', user = null) {
+export async function payPoolShare(poolId, paymentMethod = 'upi', user = null) {
+  return verifyAndCapturePayment(poolId, { paymentMethod }, user);
+}
+
+function maskSenderName(fullName) {
+  const parts = String(fullName || 'Traveler').trim().split(/\s+/);
+  if (parts.length <= 1) return parts[0];
+  return `${parts[0]} ${parts[parts.length - 1].charAt(0)}.`;
+}
+
+function redactRawPhones(text) {
+  return String(text || '').replace(/(\+?\d[\d\s-]{7,}\d)/g, '[protected number]');
+}
+
+function hasPoolChatAccess(pool, user) {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'driver') {
+    const myDriverId = user.driverId || user.id;
+    return !pool.dispatch || pool.dispatch.driverId === myDriverId || pool.dispatch.driverUserId === user.id;
+  }
+  return (
+    !pool.userId ||
+    pool.userId === user.id ||
+    (pool.memberUserIds || []).includes(user.id)
+  );
+}
+
+export function listPoolMessages(poolId, user) {
   const store = readStore();
   const pool = store.pools.find((p) => p.id === poolId);
   if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
-  if (
-    user &&
-    pool.userId &&
-    pool.userId !== user.id &&
-    !(pool.memberUserIds || []).includes(user.id)
-  ) {
-    return { error: 'Not authorized.', status: 403 };
-  }
+  if (user && !hasPoolChatAccess(pool, user)) return { error: 'Not authorized.', status: 403 };
+  const messages = (store.poolMessages || [])
+    .filter((m) => m.poolId === poolId)
+    .slice(-50);
+  return { status: 200, data: { poolId, messages } };
+}
 
-  const myStop = pool.stops.find((s) => s.memberUserId === user?.id || s.isPrimaryUser) || pool.stops[0];
-  const amount = myStop?.fareShare || pool.totalPoolFare;
-  const platformFee = 25;
-  const gst = Math.round((amount + platformFee) * 0.05);
-  const totalPaid = amount + platformFee + gst;
-  const booking = store.bookings.find((b) => b.id === pool.primaryBookingId);
-  const soloBench = booking?.fare?.soloBenchmarkFare || totalPaid;
-  const savings = Math.max(0, soloBench - totalPaid);
+export function postPoolMessage(poolId, messageText, user) {
+  const cleanText = redactRawPhones(String(messageText || '').trim()).slice(0, 320);
+  if (!cleanText) return { error: 'Message cannot be empty.', status: 400 };
+  const store = readStore();
+  const pool = store.pools.find((p) => p.id === poolId);
+  if (!pool) return { error: `Pool ${poolId} not found.`, status: 404 };
+  if (user && !hasPoolChatAccess(pool, user)) return { error: 'Not authorized.', status: 403 };
 
-  pool.payment = {
-    status: 'PAID',
-    method: paymentMethod || 'upi',
-    baseShare: amount,
-    platformFee,
-    gstAmount: gst,
-    totalPaid,
-    savings,
-    receiptId: `INV-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
-    paidAt: new Date().toISOString()
+  const senderRole = user?.role === 'driver' ? 'driver' : user?.role === 'admin' ? 'ops' : 'passenger';
+  const msg = {
+    id: `MSG-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+    poolId,
+    senderUserId: user?.id || null,
+    senderLabel: `${maskSenderName(user?.fullName || 'Traveler')} · ${senderRole === 'driver' ? 'Driver' : senderRole === 'ops' ? 'Safety Ops' : 'Co-Rider'}`,
+    senderRole,
+    message: cleanText,
+    createdAt: new Date().toISOString()
   };
-  pool.events = [
-    ...(pool.events || []),
-    {
-      timestamp: new Date().toISOString(),
-      message: `Fare settled via ${String(paymentMethod).toUpperCase()} · Receipt ${pool.payment.receiptId} (₹${totalPaid}).`
-    }
-  ];
-  pool.updatedAt = new Date().toISOString();
+  store.poolMessages = store.poolMessages || [];
+  store.poolMessages.push(msg);
   writeStore(store);
-
-  return { status: 200, data: pool };
+  return { status: 201, data: msg };
 }

@@ -10,6 +10,7 @@ import { readStore, writeStore } from '../data/store.mjs';
 import { synthesizeCustomPlace } from './geoService.mjs';
 import { getAirportMetadata, lookupFlightOrPnrAsync } from './flightService.mjs';
 import { evaluateCorporatePolicyForEmail } from './b2bService.mjs';
+import { processBookingCancellationRefund } from './paymentService.mjs';
 
 function addMinutesToTime(hhmm, minutesToAdd) {
   const match = /^(\d{2}):(\d{2})$/.exec(hhmm || '');
@@ -414,6 +415,21 @@ export function cancelBooking(bookingId, userId = null, isAdmin = false) {
   if (!isAdmin && userId && target.userId && target.userId !== userId) {
     return { error: 'Not authorized to cancel this booking.', status: 403 };
   }
+  const matchingPool = (store.pools || []).find(
+    (p) => p.primaryBookingId === bookingId || (p.memberBookingIds || []).includes(bookingId)
+  );
+  let refundSummary = { refunded: false, refundAmount: 0, cancellationFee: 0, status: 'NO_PAYMENT' };
+  if (matchingPool?.payment?.status === 'PAID') {
+    const totalPaid = Number(matchingPool.payment.totalPaid || 0);
+    const cancellationFee = matchingPool.dispatch && matchingPool.trip?.stage !== 'PRE_LANDING' ? Math.min(99, totalPaid) : 0;
+    const refundAmount = Math.max(0, totalPaid - cancellationFee);
+    refundSummary = {
+      refunded: refundAmount > 0,
+      refundAmount,
+      cancellationFee,
+      status: refundAmount > 0 ? 'REFUND_INITIATED' : 'ZERO_REFUND'
+    };
+  }
   const [removed] = store.bookings.splice(idx, 1);
   if (Array.isArray(store.pools)) {
     store.pools = store.pools.filter(
@@ -421,5 +437,29 @@ export function cancelBooking(bookingId, userId = null, isAdmin = false) {
     );
   }
   writeStore(store);
-  return { status: 200, data: { cancelled: removed } };
+  return { status: 200, data: { cancelled: removed, refund: refundSummary } };
+}
+
+export async function cancelBookingWithRefund(bookingId, userId = null, isAdmin = false) {
+  const store = readStore();
+  const idx = store.bookings.findIndex((b) => b.id === bookingId);
+  if (idx === -1) {
+    return { error: `Booking ${bookingId} not found.`, status: 404 };
+  }
+  const target = store.bookings[idx];
+  if (!isAdmin && userId && target.userId && target.userId !== userId) {
+    return { error: 'Not authorized to cancel this booking.', status: 403 };
+  }
+  const matchingPool = (store.pools || []).find(
+    (p) => p.primaryBookingId === bookingId || (p.memberBookingIds || []).includes(bookingId)
+  );
+  const refund = await processBookingCancellationRefund(target, matchingPool, store);
+  const [removed] = store.bookings.splice(idx, 1);
+  if (Array.isArray(store.pools)) {
+    store.pools = store.pools.filter(
+      (p) => p.primaryBookingId !== bookingId && !(p.memberBookingIds || []).includes(bookingId)
+    );
+  }
+  writeStore(store);
+  return { status: 200, data: { cancelled: removed, refund } };
 }

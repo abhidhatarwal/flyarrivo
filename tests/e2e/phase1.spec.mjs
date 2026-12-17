@@ -283,6 +283,7 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await page.getByTestId('signin-password-input').fill('admin123');
     await page.getByTestId('signin-submit-btn').click();
     await expect(page.getByTestId('page-admin')).toBeVisible();
+    await expect(page.getByTestId('admin-integrations-strip')).toContainText('Production Integrations');
     await assertNoOverflow('admin-pools');
     await page.getByTestId('admin-tab-flights').click();
     await assertNoOverflow('admin-flights');
@@ -290,6 +291,13 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await assertNoOverflow('admin-users');
     await page.getByTestId('admin-tab-sos').click();
     await assertNoOverflow('admin-sos');
+
+    // Driver Portal 375px check
+    await page.getByTestId('open-driver-btn').click();
+    await expect(page.getByTestId('page-driver')).toBeVisible();
+    await page.getByTestId('drv-dl-input').fill('DL012026001');
+    await page.getByTestId('drv-rc-input').fill('DL1ZARC001');
+    await assertNoOverflow('driver-portal');
 
     // 5. Book Ride Step 1 (Flight+Date, Passengers+Luggage, Cab Category, Switches)
     await page.getByTestId('bnav-book').click();
@@ -306,15 +314,21 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await expect(page.getByTestId('page-2')).toBeVisible();
     await assertNoOverflow('book-step2');
 
-    // 7. Confirm Drop -> Step 3 Live Ride -> Step 4 Payment
+    // 7. Confirm Drop -> Step 3 Live Ride (Chat + Masked Call) -> Step 4 Payment (SLA)
     await page.getByTestId('confirm-drop-btn').click();
     await expect(page.getByTestId('confirm-booking-btn')).toBeEnabled();
     await page.getByTestId('confirm-booking-btn').click();
     await expect(page.getByTestId('page-3-pool')).toBeVisible();
+    await page.getByTestId('masked-call-btn').click();
+    await expect(page.getByTestId('masked-call-box')).toBeVisible();
+    await page.getByTestId('pool-chat-input').fill('Reaching bay shortly, call +91 98100 00001');
+    await page.getByTestId('pool-chat-send-btn').click();
+    await expect(page.getByTestId('pool-chat-messages')).toContainText('[protected number]');
     await assertNoOverflow('book-step3-pool');
 
     await page.getByTestId('go-to-payment-btn').click();
     await expect(page.getByTestId('page-4-payment')).toBeVisible();
+    await expect(page.getByTestId('payment-sla-note')).toContainText('Cancellation SLA');
     await assertNoOverflow('book-step4-payment');
 
     // 8. My Rides & My Places
@@ -325,16 +339,22 @@ test.describe('Vayora Link Phase 1 — Pure Emerald & Ivory Theme, Dark/Light To
     await expect(page.getByTestId('my-places-panel')).toBeVisible();
     await assertNoOverflow('rides-places');
 
-    // 9. Profile
+    // 9. Profile (OTP send/verify & Notifications)
     await page.getByTestId('bnav-account').click();
     await expect(page.getByTestId('page-profile')).toBeVisible();
+    await page.getByTestId('send-phone-otp-btn').click();
+    await expect(page.getByTestId('account-otp-feedback')).toContainText('Code:');
     await assertNoOverflow('profile');
 
-    // 10. Drawer & About Us
+    // 10. Drawer & About Us (Legal/SLA tabs)
     await page.getByTestId('menu-open-btn').click();
     await expect(page.getByTestId('app-drawer')).toBeVisible();
     await page.getByTestId('drawer-about').click();
     await expect(page.getByTestId('page-about')).toBeVisible();
+    await page.getByTestId('policy-tab-terms').click();
+    await expect(page.getByTestId('legal-policy-content')).toContainText('Terms of Service');
+    await page.getByTestId('policy-tab-privacy').click();
+    await expect(page.getByTestId('legal-policy-content')).toContainText('Privacy Policy');
     await assertNoOverflow('about-us');
   });
 });

@@ -1,8 +1,10 @@
-import { readStore, writeStore } from '../data/store.mjs';
+import { getStorageMode, readStore, writeStore } from '../data/store.mjs';
 import { getAllFlightsMerged } from './flightService.mjs';
 import { sanitizeUser } from './profileService.mjs';
 import { dispatchPoolCab } from './dispatchService.mjs';
 import { matchBookingIntoPool, simulateFlightDelay } from './poolService.mjs';
+import { getPaymentGatewayConfig } from './paymentService.mjs';
+import { getNotificationProviderStatus } from './notificationsService.mjs';
 
 export function getAdminOverview() {
   const store = readStore();
@@ -44,9 +46,35 @@ export function getAdminOverview() {
     ),
     flights,
     sosIncidents: store.sosIncidents,
+    complaints: store.complaints || [],
+    payments: store.payments || [],
+    notifications: (store.notifications || []).slice(0, 30),
+    integrations: {
+      storage: getStorageMode(),
+      payment: getPaymentGatewayConfig(),
+      notifications: getNotificationProviderStatus(),
+      googleMapsConfigured: Boolean(process.env.GOOGLE_MAPS_API_KEY),
+      aviationStackConfigured: Boolean(process.env.AVIATIONSTACK_API_KEY)
+    },
     corporatePolicies: store.corporatePolicies || [],
     b2bDispatches: store.b2bDispatches || []
   };
+}
+
+export function adminReviewDriver(userId, statusInput = 'APPROVED', note = '') {
+  const store = readStore();
+  const user = store.users.find((u) => u.id === userId);
+  if (!user) return { error: 'User not found.', status: 404 };
+  const nextStatus = statusInput === 'REJECTED' ? 'REJECTED' : 'APPROVED';
+  user.verificationStatus = nextStatus;
+  user.kycVerified = nextStatus === 'APPROVED';
+  user.kycMethod =
+    nextStatus === 'APPROVED'
+      ? `Admin Approved DL/RC${note ? ` · ${note}` : ''}`
+      : `Rejected${note ? ` · ${note}` : ''}`;
+  user.updatedAt = new Date().toISOString();
+  writeStore(store);
+  return { status: 200, data: sanitizeUser(user) };
 }
 
 export function adminToggleUserKyc(userId, kycVerified) {

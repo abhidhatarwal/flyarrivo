@@ -28,7 +28,7 @@ test.after(() => {
   if (fs.existsSync(p)) fs.unlinkSync(p);
 });
 
-test('Phase 4: Registered Driver Partner accepts open pool, verifies OTP, completes drops & Admin checks analytics', () => {
+test('Phase 4: Registered Driver Partner accepts open pool, verifies OTP, completes drops & Admin checks analytics', async () => {
   const passenger = signUpUser({
     fullName: 'Meera Flyer',
     phone: '+91 98100 66601',
@@ -75,7 +75,7 @@ test('Phase 4: Registered Driver Partner accepts open pool, verifies OTP, comple
   assert.equal(accepted.status, 200);
   assert.ok(accepted.data.dispatch.boardingOtp);
 
-  const arrived = driverArriveAtBay(pool.id);
+  const arrived = await driverArriveAtBay(pool.id);
   assert.equal(arrived.status, 200);
   assert.equal(arrived.data.dispatch.arrivedAtBay, true);
 

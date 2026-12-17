@@ -98,6 +98,11 @@ function createInitialState() {
     complaints: [],
     corporatePolicies: [],
     b2bDispatches: [],
+    payments: [],
+    poolMessages: [],
+    otpChallenges: {},
+    passwordResets: {},
+    notifications: [],
     poolCandidates: []
   };
 }
@@ -120,6 +125,13 @@ function normalizeParsedState(parsed) {
     complaints: Array.isArray(parsed?.complaints) ? parsed.complaints : [],
     corporatePolicies: Array.isArray(parsed?.corporatePolicies) ? parsed.corporatePolicies : [],
     b2bDispatches: Array.isArray(parsed?.b2bDispatches) ? parsed.b2bDispatches : [],
+    payments: Array.isArray(parsed?.payments) ? parsed.payments : [],
+    poolMessages: Array.isArray(parsed?.poolMessages) ? parsed.poolMessages : [],
+    otpChallenges:
+      parsed?.otpChallenges && typeof parsed.otpChallenges === 'object' ? parsed.otpChallenges : {},
+    passwordResets:
+      parsed?.passwordResets && typeof parsed.passwordResets === 'object' ? parsed.passwordResets : {},
+    notifications: Array.isArray(parsed?.notifications) ? parsed.notifications : [],
     poolCandidates: []
   };
 }
@@ -368,7 +380,12 @@ async function syncStateToSupabase(sb, prevState, nextState) {
     sosIncidents: [],
     complaints: [],
     corporatePolicies: [],
-    b2bDispatches: []
+    b2bDispatches: [],
+    payments: [],
+    poolMessages: [],
+    otpChallenges: {},
+    passwordResets: {},
+    notifications: []
   };
 
   // 1. Users first (referenced by sessions, bookings, pools, sos, complaints)
@@ -419,20 +436,26 @@ async function syncStateToSupabase(sb, prevState, nextState) {
     (d) => ({ id: d.id, data: d, created_at: d.createdAt || new Date().toISOString() })
   );
 
+  const kvKeys = [
+    ['airportsCache', {}],
+    ['flightDelays', {}],
+    ['payments', []],
+    ['poolMessages', []],
+    ['otpChallenges', {}],
+    ['passwordResets', {}],
+    ['notifications', []]
+  ];
   const kvUpserts = [];
-  if (JSON.stringify(prev.airportsCache || {}) !== JSON.stringify(nextState.airportsCache || {})) {
-    kvUpserts.push({
-      key: 'airportsCache',
-      value: nextState.airportsCache || {},
-      updated_at: new Date().toISOString()
-    });
-  }
-  if (JSON.stringify(prev.flightDelays || {}) !== JSON.stringify(nextState.flightDelays || {})) {
-    kvUpserts.push({
-      key: 'flightDelays',
-      value: nextState.flightDelays || {},
-      updated_at: new Date().toISOString()
-    });
+  for (const [k, defVal] of kvKeys) {
+    const prevVal = prev[k] ?? defVal;
+    const nextVal = nextState[k] ?? defVal;
+    if (JSON.stringify(prevVal) !== JSON.stringify(nextVal)) {
+      kvUpserts.push({
+        key: k,
+        value: nextVal,
+        updated_at: new Date().toISOString()
+      });
+    }
   }
 
   await Promise.all([
@@ -502,7 +525,12 @@ async function hydrateFromSupabase(sb) {
     corporatePolicies: (policiesRows || []).map((r) => r.data).filter(Boolean),
     b2bDispatches: (b2bRows || []).map((r) => r.data).filter(Boolean),
     airportsCache: kvMap.airportsCache || {},
-    flightDelays: kvMap.flightDelays || {}
+    flightDelays: kvMap.flightDelays || {},
+    payments: Array.isArray(kvMap.payments) ? kvMap.payments : [],
+    poolMessages: Array.isArray(kvMap.poolMessages) ? kvMap.poolMessages : [],
+    otpChallenges: kvMap.otpChallenges || {},
+    passwordResets: kvMap.passwordResets || {},
+    notifications: Array.isArray(kvMap.notifications) ? kvMap.notifications : []
   });
 
   // If the Supabase users table had no rows yet, ensure bootstrap admin user is seeded remotely
